@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { restUrl } from "./gateway";
+import { readSkinStoreKey, writeSkinStoreKey } from "./skinStore";
 import type { ProfileRecord } from "./useProfiles";
 import { writeWorkflow } from "./useWorkflow";
 
@@ -16,24 +16,17 @@ interface SelectProfileInput {
 }
 
 const DEFAULT_FAVORITES: Favorites = { favoriteIds: [], oneOffReturnId: null };
-const favoritesUrl = restUrl("/store/decent-skin/favorites");
 const favoritesKey = ["favorites"] as const;
 const favoritesScope = { id: "favorites" };
 
 async function readFavorites(): Promise<Favorites> {
-  const res = await fetch(favoritesUrl);
-  if (res.status === 404) return DEFAULT_FAVORITES;
-  if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
-  return { ...DEFAULT_FAVORITES, ...((await res.json()) as Partial<Favorites>) };
+  const saved = await readSkinStoreKey("favorites");
+  if (saved === undefined) return DEFAULT_FAVORITES;
+  return { ...DEFAULT_FAVORITES, ...(saved as Partial<Favorites>) };
 }
 
 async function saveFavorites(favorites: Favorites) {
-  const res = await fetch(favoritesUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(favorites),
-  });
-  if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
+  await writeSkinStoreKey("favorites", favorites);
 }
 
 export function useFavorites(): Favorites {

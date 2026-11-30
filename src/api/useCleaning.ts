@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "./gateway";
+import { deleteSkinStoreKey, readSkinStoreKey, writeSkinStoreKey } from "./skinStore";
 import { isCleaningProfile, resolveCleaningProfile, type CleaningProfileRecord } from "./cleaningPlan";
 
 /**
@@ -16,29 +17,21 @@ interface WorkflowSnapshot {
 
 // The espresso profile to put back, kept in the skin store so a reload or a
 // closed wizard cannot lose it.
-const restoreUrl = restUrl("/store/decent-skin/cleaning-restore");
 const restoreKey = ["cleaning-restore"] as const;
 
 async function readPendingRestore(): Promise<SavedProfile | null> {
-  const res = await fetch(restoreUrl);
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
-  const body = (await res.json()) as { profile?: SavedProfile | null } | null;
+  const saved = await readSkinStoreKey("cleaning-restore");
+  if (saved === undefined) return null;
+  const body = saved as { profile?: SavedProfile | null } | null;
   return body?.profile ?? null;
 }
 
 async function savePendingRestore(profile: SavedProfile) {
-  const res = await fetch(restoreUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ profile }),
-  });
-  if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
+  await writeSkinStoreKey("cleaning-restore", { profile });
 }
 
 async function clearPendingRestore() {
-  const res = await fetch(restoreUrl, { method: "DELETE" });
-  if (!res.ok && res.status !== 404) throw new Error(`Gateway returned ${res.status}`);
+  await deleteSkinStoreKey("cleaning-restore");
 }
 
 /**

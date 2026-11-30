@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { restUrl } from "./gateway";
+import { readSkinStoreKey, writeSkinStoreKey } from "./skinStore";
 import { writeWorkflow, type WorkflowPatch } from "./useWorkflow";
 
 export interface SteamPreset {
@@ -36,7 +36,6 @@ export const DEFAULT_DRINK_PRESETS: DrinkPresets = {
   activeWaterId: "medium",
 };
 
-const presetsUrl = restUrl("/store/decent-skin/drink-presets");
 const presetsKey = ["drink-presets"] as const;
 const presetsScope = { id: "drink-presets" };
 
@@ -76,18 +75,17 @@ function activeId(presets: SteamPreset[], saved: unknown, fallback: string): str
 }
 
 async function readDrinkPresets(): Promise<DrinkPresets> {
-  const res = await fetch(presetsUrl);
-  if (res.status === 404) return DEFAULT_DRINK_PRESETS;
-  if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
+  const saved = await readSkinStoreKey("drink-presets");
+  if (saved === undefined) return DEFAULT_DRINK_PRESETS;
 
-  const saved = asRecord(await res.json());
-  const steam = mergePresets(DEFAULT_DRINK_PRESETS.steam, saved.steam, mergeSteam);
-  const water = mergePresets(DEFAULT_DRINK_PRESETS.water, saved.water, mergeWater);
+  const record = asRecord(saved);
+  const steam = mergePresets(DEFAULT_DRINK_PRESETS.steam, record.steam, mergeSteam);
+  const water = mergePresets(DEFAULT_DRINK_PRESETS.water, record.water, mergeWater);
   return {
     steam,
-    activeSteamId: activeId(steam, saved.activeSteamId, DEFAULT_DRINK_PRESETS.activeSteamId),
+    activeSteamId: activeId(steam, record.activeSteamId, DEFAULT_DRINK_PRESETS.activeSteamId),
     water,
-    activeWaterId: activeId(water, saved.activeWaterId, DEFAULT_DRINK_PRESETS.activeWaterId),
+    activeWaterId: activeId(water, record.activeWaterId, DEFAULT_DRINK_PRESETS.activeWaterId),
   };
 }
 
@@ -106,12 +104,7 @@ function waterWorkflowPatch({ targetTemperature, volume, duration, flow }: Water
 }
 
 async function saveDrinkPresets(presets: DrinkPresets) {
-  const res = await fetch(presetsUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(presets),
-  });
-  if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
+  await writeSkinStoreKey("drink-presets", presets);
 }
 
 function useDrinkPresetMutation<Input>(
