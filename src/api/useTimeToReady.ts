@@ -13,7 +13,6 @@ export interface TimeToReadyFrame {
   message?: string | null;
 }
 
-/** Formats a remaining time as "m:ss", or null when there is no countdown yet. */
 export function formatReadyIn(remainingTimeMs: number | null | undefined): string | null {
   if (typeof remainingTimeMs !== "number" || !Number.isFinite(remainingTimeMs) || remainingTimeMs <= 0) {
     return null;

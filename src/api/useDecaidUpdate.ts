@@ -25,11 +25,7 @@ export interface UpdateNotice {
   url: string | null;
 }
 
-/**
- * The notice to show when Decaid has an update available, or null. Only the
- * `available` phase means "an update is available"; `latestVersion` is required
- * to name it. This never sends a check or install command.
- */
+/** Read-only: Cubby never sends Decaid's check or install commands. */
 export function updateNotice(state: DecaidUpdateState | null | undefined): UpdateNotice | null {
   if (!state || state.phase !== "available" || !state.latestVersion) return null;
   return { text: `Decaid ${state.latestVersion} is available`, url: state.releaseUrl ?? null };

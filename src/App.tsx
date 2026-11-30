@@ -137,9 +137,7 @@ export default function App() {
   const showClock = resting && tab === "Brew";
   const pulling = isBrewMode(state) && tab === "Brew" && !finishedId;
 
-  // Signal presence so the machine does not auto-sleep while Cubby is in use.
   useHeartbeat(resting);
-  // Heat-up countdown from the time-to-ready plugin; null while not heating.
   const timeToReady = useTimeToReady();
   const readyIn = timeToReadyLabel(timeToReady);
 

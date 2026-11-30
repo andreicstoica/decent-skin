@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "./gateway";
 
-/** The fields Decaid documents for presence/sleep (see Skins.md "Presence & Sleep"). */
 export interface PresenceSettings {
   userPresenceEnabled: boolean;
   sleepTimeoutMinutes: number;
@@ -45,15 +44,11 @@ export function useSavePresenceSettings() {
   });
 }
 
-/** How often user interaction may signal presence to the machine. */
 const HEARTBEAT_INTERVAL_MS = 60_000;
 
 /**
- * Signals user presence so the machine does not auto-sleep while someone uses
- * Cubby. Only a real tap or key press counts: the tablet stays open all day,
- * so a timer or visibility-driven heartbeat would keep the boiler hot overnight. Posts once on mount and then on pointer/key activity, throttled to at
- * most one POST per minute, and never while the document is hidden or the
- * machine is asleep.
+ * Only taps and key presses count. The tablet keeps Cubby open all day, so a
+ * timer or visibility-driven heartbeat would keep the boiler hot overnight.
  */
 export function useHeartbeat(asleep: boolean) {
   const last = useRef(0);

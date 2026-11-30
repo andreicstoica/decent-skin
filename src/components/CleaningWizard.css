@@ -1,7 +1,3 @@
-/* Full-screen cleaning wizard: a fixed overlay above the whole app (topbar
-   included) on a solid background, one centered card, large touch targets. Reuses the
-   design tokens from index.css; nothing here is newer than Chrome 90/Safari 14. */
-
 .clean {
   position: fixed;
   inset: 0;

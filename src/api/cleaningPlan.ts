@@ -1,11 +1,5 @@
-/**
- * Pure helpers for the cleaning wizard, kept free of gateway imports so the
- * Node test runner can load them.
- */
-
 export type CleaningKind = "full" | "light";
 
-/** One gate step in the wizard's numbered flow. "done" is a terminal screen. */
 export type CleaningStepId =
   | "prepare"
   | "cycle"
@@ -26,7 +20,6 @@ export interface CleaningStep {
   temperature?: number;
 }
 
-/** The profile JSON the gateway returns inside a profile record. */
 export interface CleaningProfile {
   title: string;
   beverage_type?: string;
@@ -36,7 +29,6 @@ export interface CleaningProfile {
   steps?: CleaningStep[];
 }
 
-/** A `/profiles` record. `visibility` is absent on the existing ProfileRecord. */
 export interface CleaningProfileRecord {
   id: string;
   isDefault?: boolean;
@@ -64,7 +56,6 @@ export function isCleaningProfile(profile: { beverage_type?: string } | null | u
   return (profile?.beverage_type ?? "").toLowerCase() === "cleaning";
 }
 
-/** The ordered, numbered steps for a full or light clean (see the wizard). */
 export function cleaningSteps(kind: CleaningKind): CleaningStepId[] {
   return kind === "full"
     ? ["prepare", "cycle1", "dump", "flush", "refit", "cycle2", "finalFlush"]

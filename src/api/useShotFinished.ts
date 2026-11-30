@@ -54,7 +54,6 @@ async function readLatestId(): Promise<string | null | undefined> {
  */
 export function useShotFinished(snapshot: MachineSnapshot | null, minShotSeconds = 5) {
   const [finishedId, setFinishedId] = useState<string | null>(null);
-  // Why Decaid blocked the last shot, shown briefly; one socket feeds both.
   const [blocked, setBlocked] = useState<string | null>(null);
   const blockedTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(blockedTimer.current), []);
