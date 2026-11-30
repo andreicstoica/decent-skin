@@ -4,7 +4,7 @@ import { restUrl } from "./gateway";
 import { fiveSecondCycle, isCleaningProfile, resolveCleaningProfile, type CleaningProfileRecord } from "./cleaningPlan";
 
 /**
- * Loads Decaid's "Cleaning/Forward Flush x5" profile shortened to 5 s steps,
+ * Loads Decaid's "Cleaning/Forward Flush x5" profile shortened to 5 sec steps,
  * and restores the espresso profile that was active before it.
  */
 

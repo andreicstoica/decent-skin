@@ -81,6 +81,10 @@ Settings and forms. Label column: `.row__title` plus optional
 - Keep Stop available until the machine reports idle, even if a local
   timer reached zero (`UtilityReadout` shows "Waiting for machine to
   stop…").
+- A running mode (espresso, steam, hot water, flush) takes over the Brew
+  screen: the top bar and the deck (mode bar, presets, dials) hide, and
+  only live values and Stop remain. Idle panes show settings only, never an
+  empty readout.
 - The skin cannot start espresso (the group head controller owns it). Say
   "Press the espresso button on the group head", never show a Start button
   for espresso.

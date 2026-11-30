@@ -63,7 +63,7 @@ test("isCleaningProfile matches the cleaning beverage type in any case", () => {
 
 test("fiveSecondCycle shortens every step and relabels the profile", () => {
   const out = fiveSecondCycle(forwardFlush.profile);
-  assert.equal(out.title, "Cleaning/Forward Flush x5 (5 s)");
+  assert.equal(out.title, "Cleaning/Forward Flush x5 (5s)");
   assert.equal(out.beverage_type, "cleaning");
   assert.deepEqual(out.steps?.map((s) => s.seconds), [5, 5]);
   assert.equal(out.steps?.[0].name, "Pressure rise 1");

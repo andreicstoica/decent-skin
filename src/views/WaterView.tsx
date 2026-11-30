@@ -124,7 +124,7 @@ export function Tank({ water, tankFullMm }: { water: Water; tankFullMm: number }
   );
 }
 
-export function Cleaning({ state }: { state: MachineState }) {
+export function Cleaning({ state, onCleaned }: { state: MachineState; onCleaned?: () => void }) {
   const { shotsSinceClean, cleanIntervalShots, lastCleanedAt, due, capped, countUnavailable, isLoading } = useMaintenance();
   const markCleaned = useMarkCleaned();
   const setCleanInterval = useSetCleanInterval();
@@ -246,7 +246,16 @@ export function Cleaning({ state }: { state: MachineState }) {
         </div>
       )}
       {leftover.restoreError && <p className="err" role="alert">Could not restore your espresso profile.</p>}
-      {cleaningOpen && <CleaningWizard state={state} onClose={() => setCleaningOpen(false)} />}
+      {cleaningOpen && (
+        <CleaningWizard
+          state={state}
+          onClose={() => setCleaningOpen(false)}
+          onFinished={() => {
+            setCleaningOpen(false);
+            onCleaned?.();
+          }}
+        />
+      )}
     </section>
   );
 }

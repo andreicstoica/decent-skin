@@ -23,6 +23,8 @@ const TABS = ["Brew", "Shots", "Beans", "Profiles", "Settings"] as const;
 type Tab = (typeof TABS)[number];
 
 const RESTING: ReadonlySet<MachineState> = new Set(["sleeping", "schedIdle"]);
+/** Modes that take over the Brew screen while they run. */
+const TAKEOVER: ReadonlySet<MachineState> = new Set(["espresso", "steam", "hotWater", "flush"]);
 
 /**
  * Deep links such as `?tab=beans&add=1` come from the phone QR code. They are
@@ -124,7 +126,7 @@ export default function App() {
     }
   };
   const showClock = resting && tab === "Brew";
-  const pulling = state === "espresso" && tab === "Brew" && !finishedId;
+  const pulling = !!state && TAKEOVER.has(state) && tab === "Brew" && !finishedId;
 
   return (
     <div className={`app ${pulling ? "app--pulling" : ""}`}>
@@ -182,7 +184,7 @@ export default function App() {
       ) : tab === "Profiles" ? (
         <ProfilesView onOneOffLoaded={() => go("Brew")} />
       ) : tab === "Settings" ? (
-        <SettingsView state={snapshot?.state.state} water={water} tankFullMm={settings.tankFullMm} />
+        <SettingsView state={snapshot?.state.state} water={water} tankFullMm={settings.tankFullMm} onCleaned={() => go("Brew")} />
       ) : !snapshot ? (
         <div className="panel">
           <div className="empty">

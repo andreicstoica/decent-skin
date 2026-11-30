@@ -31,7 +31,7 @@
 
 `npm run dev:mock` serves the skin on port 5193 against a simulated Decaid
 and DE1 (`src/dev/mockGateway.ts`). A panel at the bottom left has
-**Group head** (start or stop a pull of the loaded profile), **3 s shot**,
+**Group head** (start or stop a pull of the loaded profile), **3s shot**,
 **Speed** (×5 runs cycles faster; stored shot lengths stay real), and
 **Reset**. State survives a reload. Like Decaid, the mock answers
 `finished` with an id for cleaning pulls but saves no record, and refuses

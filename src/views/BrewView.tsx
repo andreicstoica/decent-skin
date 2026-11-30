@@ -431,13 +431,16 @@ export function BrewView({
   const flushLeft = useCountdown(flushing, flushSeconds, () => void stop());
 
   const pulling = state === "espresso";
-  const utility = isMode(state) && state !== "espresso" ? state : pane !== "espresso" && !pulling ? pane : null;
-  const showTrace = utility === null;
+  // Any running mode takes over the screen: the deck (mode bar, presets,
+  // dials) gives way to live values and Stop.
+  const takeover = isMode(state);
+  const runningUtility = takeover && state !== "espresso" ? state : null;
+  const idleUtility = !takeover && pane !== "espresso";
   const beanMeta = [ctx?.coffeeRoaster, roast].filter(Boolean).join(" · ");
 
   return (
-    <div className={`brew ${pulling ? "brew--pulling" : ""} ${showTrace ? "" : "brew--utility"}`}>
-      <div className="deck" aria-hidden={pulling || undefined} inert={pulling}>
+    <div className={`brew ${takeover ? "brew--pulling" : ""} ${runningUtility ? "brew--takeover" : ""} ${idleUtility ? "brew--utility" : ""}`}>
+      <div className="deck" aria-hidden={takeover || undefined} inert={takeover}>
         <div className="deck__top">
           <button
             type="button"
@@ -506,10 +509,10 @@ export function BrewView({
         </div>
       </div>
 
-      {utility ? <UtilityReadout key={utility} mode={utility} running={state === utility}
-        duration={utility === "steam" ? workflow?.steamSettings?.duration : workflow?.hotWaterData?.duration}
+      {runningUtility ? <UtilityReadout key={runningUtility} mode={runningUtility}
+        duration={runningUtility === "steam" ? workflow?.steamSettings?.duration : workflow?.hotWaterData?.duration}
         flushLeft={flushLeft} weight={scaleConnected ? weight : null} onStop={() => void stop()}
-        stopping={stopping} stopError={stopError} /> : <div className="live">
+        stopping={stopping} stopError={stopError} /> : idleUtility ? null : <div className="live">
         <BrewGraph workflow={workflow} trace={trace} live={pulling} elapsed={elapsed} timestamp={snapshot.timestamp}>
           {(ghost) => (
             <div className="read">

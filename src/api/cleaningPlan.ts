@@ -71,7 +71,7 @@ export function isCleaningProfile(profile: { beverage_type?: string } | null | u
 export function fiveSecondCycle(profile: CleaningProfile): CleaningProfile {
   return {
     ...profile,
-    title: `${profile.title} (5 s)`,
+    title: `${profile.title} (5s)`,
     beverage_type: "cleaning",
     steps: (profile.steps ?? []).map((step) => ({ ...step, seconds: 5 })),
   };

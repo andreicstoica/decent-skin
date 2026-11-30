@@ -22,7 +22,12 @@ const CYCLE_STEPS: ReadonlySet<CleaningStepId> = new Set(["cycle", "cycle1", "cy
 
 type CycleStatus = "waiting" | "running" | "done";
 
-export function CleaningWizard({ state, onClose }: { state: MachineState; onClose: () => void }) {
+export function CleaningWizard({ state, onClose, onFinished }: {
+  state: MachineState;
+  onClose: () => void;
+  /** Finish after a completed clean; defaults to onClose. */
+  onFinished?: () => void;
+}) {
   const { load, restore, loading, restoring, loadError, restoreError, noProfile, loaded } = useCleaning();
   const command = useMachineCommand();
   const markCleaned = useMarkCleaned();
@@ -209,7 +214,7 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
                 <p className="clean__sub">Your espresso profile is back. You're all set.</p>
                 {markCleaned.isError && <p className="clean__err" role="alert">Could not mark the machine cleaned.</p>}
                 <div className="clean__actions">
-                  <button type="button" className="btn" onClick={onClose}>
+                  <button type="button" className="btn" onClick={onFinished ?? onClose}>
                     Finish
                   </button>
                 </div>
@@ -244,7 +249,7 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
               </>
             ) : CYCLE_STEPS.has(current!) ? (
               <>
-                <p className="clean__sub">Press the espresso button on the group head. The machine runs 5 s on, 5 s off, five times.</p>
+                <p className="clean__sub">Press the espresso button on the group head. The machine runs 5 sec on, 5 sec off, five times.</p>
                 <div className="clean__live">
                   <span className={`clean__state ${cycleStatus === "running" ? "clean__state--running" : cycleStatus === "done" ? "clean__state--done" : ""}`}>
                     {cycleStatus === "waiting" ? "Waiting for the group head" : cycleStatus === "running" ? "Running" : "Done"}

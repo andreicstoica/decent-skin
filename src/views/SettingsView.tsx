@@ -434,10 +434,13 @@ export function SettingsView({
   state,
   water,
   tankFullMm,
+  onCleaned,
 }: {
   state?: MachineState;
   water: ReturnType<typeof useWater>;
   tankFullMm: number;
+  /** After a finished clean, so the user lands back on their recipe. */
+  onCleaned?: () => void;
 }) {
   const skin = useSettings();
   const saveSkin = useSaveSettings();
@@ -452,7 +455,7 @@ export function SettingsView({
         <div className="settings__col">
           <DeviceSettings />
           <Tank water={water} tankFullMm={tankFullMm} />
-          {state && <Cleaning state={state} />}
+          {state && <Cleaning state={state} onCleaned={onCleaned} />}
           <GrinderSetup />
         </div>
 

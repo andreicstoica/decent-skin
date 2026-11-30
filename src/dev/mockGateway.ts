@@ -230,8 +230,17 @@ window.WebSocket = MockSocket as unknown as typeof WebSocket;
 
 const panel = document.createElement("div");
 panel.setAttribute("style", "position:fixed;left:12px;bottom:12px;z-index:9999;display:flex;gap:6px;align-items:center;padding:8px;border-radius:8px;font:12px ui-monospace,monospace;background:#111;color:#eee;box-shadow:0 2px 10px rgba(0,0,0,.4)");
+let collapsed = false;
 function render() {
   panel.innerHTML = "";
+  if (collapsed) {
+    const open = document.createElement("button");
+    open.textContent = `mock: ${state.machine}`;
+    open.setAttribute("style", "font:inherit;padding:4px 6px;border:0;background:none;color:#eee;cursor:pointer");
+    open.onclick = () => { collapsed = false; render(); };
+    panel.append(open);
+    return;
+  }
   const label = document.createElement("span");
   label.textContent = `mock DE1: ${state.machine}${state.machine === "espresso" ? ` (${state.workflow.profile.title})` : ""}`;
   panel.append(label);
@@ -243,9 +252,10 @@ function render() {
     panel.append(b);
   };
   button("Group head", () => (state.machine === "espresso" ? requestState("idle") : pressGroupHead()));
-  button("3 s shot", () => pressGroupHead(3));
+  button("3s shot", () => pressGroupHead(3));
   button(`Speed ×${state.speed}`, () => { state.speed = state.speed === 1 ? 5 : 1; save(); render(); });
   button("Reset", () => { localStorage.removeItem(KEY); location.reload(); });
+  button("–", () => { collapsed = true; render(); });
 }
 render();
 document.addEventListener("DOMContentLoaded", () => document.body.append(panel));

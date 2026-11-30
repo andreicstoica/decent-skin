@@ -33,7 +33,10 @@ Read the topic file for the task you are doing. Each one traces to code.
 6. **Machine state wins over decoration.** Anything that controls the pump
    (Stop, cleaning steps) gets the largest target on screen and stays
    visible while the machine runs.
-7. **Phone rules live only in the `max-width: 760px` and `640px` blocks** at
+7. **Durations: "5 sec" in sentences, "5s" in tight spots** (labels,
+   buttons, titles, readouts, preset summaries). A space in a narrow pill
+   wraps or truncates the unit away from its number.
+8. **Phone rules live only in the `max-width: 760px` and `640px` blocks** at
    the end of `src/index.css`. Do not change tablet layout to fix the phone.
 
 ## Before you ship UI

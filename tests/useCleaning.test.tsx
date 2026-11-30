@@ -44,7 +44,7 @@ describe("useCleaning", () => {
 
     const writes = gw.calls.filter((c) => !c.startsWith("GET"));
     expect(writes).toEqual(["POST /store/decent-skin/cleaning-restore", "PUT /workflow", "POST /machine/profile"]);
-    expect(state.onMachine).toBe("Cleaning/Forward Flush x5 (5 s)");
+    expect(state.onMachine).toBe("Cleaning/Forward Flush x5 (5s)");
     expect(state.store).toEqual({ profile: espresso });
   });
 
@@ -85,7 +85,7 @@ describe("useCleaning", () => {
     const { state } = machine();
     const earlier = { title: "Sey Turbo", beverage_type: "espresso" };
     state.store = { profile: earlier };
-    state.workflow = { profile: { title: "Cleaning/Forward Flush x5 (5 s)", beverage_type: "cleaning" } };
+    state.workflow = { profile: { title: "Cleaning/Forward Flush x5 (5s)", beverage_type: "cleaning" } };
     const { result } = renderHook(() => useCleaning(), { wrapper: queryWrapper() });
 
     await act(async () => expect(await result.current.load()).toBe(true));
