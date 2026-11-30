@@ -1,5 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { restUrl } from "./api/gateway";
+import { useJsonSocket } from "./api/useJsonSocket";
+import { useHeartbeat } from "./api/usePresence";
+import { timeToReadyLabel, useTimeToReady } from "./api/useTimeToReady";
+import { abortMessage } from "./api/machineMessages";
 import { useMachineSnapshot, useScale } from "./api/useTelemetry";
 import { useShotTimer } from "./api/useShotTimer";
 import { useShotTrace } from "./api/useShotTrace";
@@ -17,7 +21,7 @@ import { ProfilesView } from "./views/ProfilesView";
 import { RateShotView } from "./views/RateShotView";
 import { SleepScreen } from "./components/SleepScreen";
 import { MoonIcon } from "./components/icons";
-import { stateLabel, WORKING, type MachineSnapshot, type MachineState } from "./api/types";
+import { stateLabel, WORKING, type MachineSnapshot, type MachineState, type ShotStateEvent } from "./api/types";
 
 const TABS = ["Brew", "Shots", "Beans", "Profiles", "Settings"] as const;
 type Tab = (typeof TABS)[number];
@@ -37,7 +41,7 @@ function readLaunch(): { tab: Tab; add: boolean } {
   return { tab, add: tab === "Beans" && params.get("add") === "1" };
 }
 
-function MachineStatus({ snapshot }: { snapshot: MachineSnapshot | null }) {
+function MachineStatus({ snapshot, readyIn }: { snapshot: MachineSnapshot | null; readyIn: string | null }) {
   if (!snapshot) {
     return (
       <span className="status status--off">
@@ -48,6 +52,15 @@ function MachineStatus({ snapshot }: { snapshot: MachineSnapshot | null }) {
   }
   const state = snapshot.state.state;
   if (WORKING.has(state)) {
+    if (readyIn) {
+      return (
+        <span className="status status--warm" title={stateLabel(state)}>
+          <span className="status__dot" aria-hidden />
+          <span className="num">Ready in {readyIn}</span>
+          <span className="sr-only"> {stateLabel(state)}</span>
+        </span>
+      );
+    }
     return (
       <span className="status status--warm" title={stateLabel(state)}>
         <span className="status__dot" aria-hidden />
@@ -128,11 +141,29 @@ export default function App() {
   const showClock = resting && tab === "Brew";
   const pulling = !!state && TAKEOVER.has(state) && tab === "Brew" && !finishedId;
 
+  // Signal presence so the machine does not auto-sleep while Cubby is in use.
+  useHeartbeat(resting);
+  // Heat-up countdown from the time-to-ready plugin; null while not heating.
+  const timeToReady = useTimeToReady();
+  const readyIn = timeToReadyLabel(timeToReady);
+  // A blocked shot surfaces its reason in the top bar for a few seconds.
+  const [abort, setAbort] = useState<string | null>(null);
+  const abortTimer = useRef<number | undefined>(undefined);
+  useJsonSocket<ShotStateEvent>("/machine/shotState", (ev) => {
+    if (ev.decision?.kind !== "abort") return;
+    const message = abortMessage(ev.decision.reason);
+    if (!message) return;
+    setAbort(message);
+    window.clearTimeout(abortTimer.current);
+    abortTimer.current = window.setTimeout(() => setAbort(null), 8_000);
+  });
+  useEffect(() => () => window.clearTimeout(abortTimer.current), []);
+
   return (
     <div className={`app ${pulling ? "app--pulling" : ""}`}>
       {!showClock && <header className="topbar" aria-hidden={pulling || undefined} inert={pulling}>
         <div className="topbar__id">
-          <MachineStatus snapshot={snapshot} />
+          <MachineStatus snapshot={snapshot} readyIn={readyIn} />
         </div>
 
         <nav className="topbar__tabs" aria-label="Sections">
@@ -151,6 +182,7 @@ export default function App() {
 
         <div className="topbar__end">
           <div className="alerts">
+            {abort && <span className="alert alert--urgent" role="alert">{abort}</span>}
             {powerError && !pulling && <span className="alert alert--urgent" role="alert">{powerError}</span>}
             {socket !== "open" && <span className="alert alert--urgent">Gateway offline</span>}
             {water?.status === "refill" && <span className="alert alert--urgent">Refill water</span>}
