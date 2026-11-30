@@ -12,6 +12,8 @@ import type { MachineState } from "../api/types";
 import type { useWater } from "../api/useWater";
 import { useWorkflow } from "../api/useWorkflow";
 import { useAddGrinder, useGrinders, useSelectGrinder, type GrinderRecord } from "../api/useGrinders";
+import { usePresenceSettings, useSavePresenceSettings } from "../api/usePresence";
+import { updateNotice, useDecaidUpdate } from "../api/useDecaidUpdate";
 import { Cleaning, Tank } from "./WaterView";
 import { DeviceSettings } from "../components/DeviceSettings";
 import { WakeSchedules } from "../components/WakeSchedules";
@@ -230,6 +232,62 @@ function CubbyUpdates() {
             {failures.map(({ item, error }) => <p className="err" key={item}>{item === "decent-skin" ? "Cubby" : item}: {error ?? "Update failed."}</p>)}
           </>
         )}
+      </div>
+    </Group>
+  );
+}
+
+function PresenceSettings() {
+  const { data } = usePresenceSettings();
+  const save = useSavePresenceSettings();
+  if (!data) return null;
+  return (
+    <Group title="Presence">
+      <Row
+        label="Auto-sleep after"
+        unit="min"
+        control={({ id }) => (
+          <Num
+            id={id}
+            value={data.sleepTimeoutMinutes}
+            step={1}
+            onCommit={(sleepTimeoutMinutes) =>
+              save.mutate({ sleepTimeoutMinutes: Math.round(Math.min(240, Math.max(0, sleepTimeoutMinutes))) })
+            }
+          />
+        )}
+      />
+      <Row
+        label="Detect presence"
+        control={({ labelId }) => (
+          <Toggle
+            labelId={labelId}
+            on={data.userPresenceEnabled}
+            disabled={save.isPending}
+            onChange={(userPresenceEnabled) => save.mutate({ userPresenceEnabled })}
+          />
+        )}
+      />
+      <p className="row__sub">0 disables the idle sleep timer.</p>
+      {save.isError && <p className="err" role="alert">Could not save presence settings.</p>}
+    </Group>
+  );
+}
+
+function DecaidUpdateNotice() {
+  const update = useDecaidUpdate();
+  const notice = updateNotice(update);
+  if (!notice) return null;
+  return (
+    <Group title="Decaid update">
+      <div className="field">
+        <div className="field__label">
+          {notice.url ? (
+            <a className="update-link" href={notice.url} rel="noreferrer">{notice.text}</a>
+          ) : (
+            <span className="row__title">{notice.text}</span>
+          )}
+        </div>
       </div>
     </Group>
   );
@@ -577,6 +635,8 @@ export function SettingsView({
           </Group>
 
           <WakeSchedules />
+          <PresenceSettings />
+          <DecaidUpdateNotice />
           <CubbyUpdates />
           <SkinSwitcher />
         </div>
