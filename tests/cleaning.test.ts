@@ -32,9 +32,16 @@ test("resolveCleaningProfile prefers the forward-flush profile by title", () => 
   assert.equal(resolveCleaningProfile([otherCleaning, forwardFlush, espresso])?.id, "forward-flush");
 });
 
-test("resolveCleaningProfile matches the forward-flush title loosely", () => {
-  const spaced = { ...forwardFlush, profile: { ...forwardFlush.profile, title: "cleaning / forward  flush  x 5" } };
-  assert.equal(resolveCleaningProfile([spaced])?.id, "forward-flush");
+test("resolveCleaningProfile matches the exact title, ignoring case and outer spaces", () => {
+  const cased = { ...forwardFlush, profile: { ...forwardFlush.profile, title: "  cleaning/forward flush X5 " } };
+  assert.equal(resolveCleaningProfile([cased])?.id, "forward-flush");
+});
+
+test("resolveCleaningProfile rejects near-miss titles", () => {
+  for (const title of ["Cleaning/Forward Flush x50", "My Cleaning/Forward Flush x5 copy", "Cleaning/Forward flush"]) {
+    const near = { ...forwardFlush, profile: { ...forwardFlush.profile, title } };
+    assert.equal(resolveCleaningProfile([near]), null, title);
+  }
 });
 
 test("resolveCleaningProfile ignores deleted records", () => {
@@ -78,6 +85,6 @@ test("fiveSecondCycle does not mutate its input", () => {
 });
 
 test("cleaningSteps lists the full and light flows in order", () => {
-  assert.deepEqual(cleaningSteps("full"), ["prepare", "cycle1", "dump", "flush", "refit", "cycle2"]);
+  assert.deepEqual(cleaningSteps("full"), ["prepare", "cycle1", "dump", "flush", "refit", "cycle2", "finalFlush"]);
   assert.deepEqual(cleaningSteps("light"), ["prepare", "cycle"]);
 });

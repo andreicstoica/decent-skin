@@ -6,6 +6,38 @@ import { useJsonSocket } from "./useJsonSocket";
 import { shouldDiscardShot, storedShotSeconds } from "./shotDiscard";
 import type { ShotDetail } from "./useShots";
 
+export const RECORD_RETRY_MS = [300, 700, 1500];
+
+/**
+ * The stored shot, "missing" when Decaid answers 404 after the retries, or
+ * "unknown" when the gateway fails some other way (the shot is then kept).
+ */
+async function readStoredShot(id: string, delays = RECORD_RETRY_MS): Promise<ShotDetail | "missing" | "unknown"> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(restUrl(`/shots/${encodeURIComponent(id)}`));
+      if (res.ok) return (await res.json()) as ShotDetail;
+      if (res.status !== 404) return "unknown";
+    } catch {
+      return "unknown";
+    }
+    if (attempt >= delays.length) return "missing";
+    await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+  }
+}
+
+/** The latest stored shot id, null when there is none, undefined when the lookup failed. */
+async function readLatestId(): Promise<string | null | undefined> {
+  try {
+    const res = await fetch(restUrl("/shots/latest"));
+    if (res.status === 404) return null;
+    if (!res.ok) return undefined;
+    return ((await res.json()) as { id?: string } | null)?.id ?? null;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Fires once per completed shot with the stored record's id.
  *
@@ -28,15 +60,12 @@ export function useShotFinished(snapshot: MachineSnapshot | null, minShotSeconds
 
   const finish = useCallback(
     async (id: string) => {
-      let duration: number | null = null;
-      if (minShotSeconds > 0) {
-        try {
-          const res = await fetch(restUrl(`/shots/${encodeURIComponent(id)}`));
-          if (res.ok) duration = storedShotSeconds(((await res.json()) as ShotDetail).measurements);
-        } catch {
-          // Unknown length: keep the shot.
-        }
-      }
+      // Decaid sends `finished` with an id for every pull, including cleaning
+      // pulls it never saves, and may save a real shot just after the event.
+      // Only a stored record is rated; one that never appears is ignored.
+      const record = await readStoredShot(id);
+      if (record === "missing") return;
+      const duration = record === "unknown" ? null : storedShotSeconds(record.measurements);
       if (duration === null || !shouldDiscardShot(duration, minShotSeconds)) {
         setFinishedId(id);
         return;
@@ -73,39 +102,36 @@ export function useShotFinished(snapshot: MachineSnapshot | null, minShotSeconds
   });
 
   const extracting = !!snapshot && EXTRACTING.has(snapshot.state.substate);
-  // Gateway time, so the guard below compares two gateway clocks; a phone's
-  // own clock can be off by more than the guard's margin.
-  const snapshotTime = snapshot ? Date.parse(snapshot.timestamp) : Number.NaN;
-  const extractionStart = useEffectEvent(() => (Number.isFinite(snapshotTime) ? snapshotTime : Date.now()));
+  // The latest stored shot when this extraction began. Afterwards only a
+  // different record can belong to it; a cleaning pull saves none, so the
+  // latest id stays the same and nothing is rated. No clocks are compared.
+  const latestBefore = useRef<Promise<string | null | undefined> | null>(null);
 
   useEffect(() => {
     if (extracting) {
-      startedAt.current ??= extractionStart();
+      if (startedAt.current === null) {
+        startedAt.current = Date.now();
+        latestBefore.current = readLatestId();
+      }
       return;
     }
 
     const began = startedAt.current;
+    const before = latestBefore.current;
     startedAt.current = null;
+    latestBefore.current = null;
     // The sequencer reports its own shots; without an observed start there is
     // nothing to look up.
-    if (began === null || sawSequencerShot.current) return;
+    if (began === null || before === null || sawSequencerShot.current) return;
 
     let cancelled = false;
     const timer = window.setTimeout(async () => {
-      try {
-        const res = await fetch(restUrl("/shots/latest"));
-        if (!res.ok) return;
-        const shot = (await res.json()) as { id?: string; timestamp?: string } | null;
-        if (cancelled || !shot?.id || shot.id === lastHandledId.current) return;
-        // Reject a record that predates this extraction: a cleaning pull has no
-        // shot record, so `/shots/latest` would otherwise return an older shot.
-        const ts = shot.timestamp ? Date.parse(shot.timestamp) : Number.NaN;
-        if (!Number.isFinite(ts) || ts < began - 5000) return;
-        lastHandledId.current = shot.id;
-        void finishLatest(shot.id);
-      } catch {
-        // Recoverable from the Shots tab.
-      }
+      const previous = await before;
+      const latest = await readLatestId();
+      // Without the earlier id there is no safe way to tell which shot is new.
+      if (cancelled || previous === undefined || !latest || latest === previous || latest === lastHandledId.current) return;
+      lastHandledId.current = latest;
+      void finishLatest(latest);
     }, 1200);
 
     return () => {

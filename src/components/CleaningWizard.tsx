@@ -14,6 +14,7 @@ function stepTitle(step: CleaningStepId): string {
     case "dump": return "Dump and rinse";
     case "flush": return "Flush";
     case "refit": return "Refit";
+    case "finalFlush": return "Final flush";
   }
 }
 
@@ -108,6 +109,10 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
     onClose();
   };
 
+  // While a stop or restore is in flight, the user cannot back out of
+  // cancelling, or the idle transition could finish the clean.
+  const stopping = command.isPending || restoring;
+
   const keepGoing = () => {
     setConfirming(false);
     setCancelling(false);
@@ -131,7 +136,7 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
           <button
             type="button"
             className="clean__cancel"
-            disabled={loading}
+            disabled={loading || stopping}
             onClick={() => (confirming ? keepGoing() : setConfirming(true))}
           >
             Cancel
@@ -157,7 +162,7 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
               <>
                 <p className="clean__sub">Your espresso profile will be restored.</p>
                 <div className="clean__actions">
-                  <button type="button" className="btn btn--quiet" onClick={keepGoing}>
+                  <button type="button" className="btn btn--quiet" disabled={stopping} onClick={keepGoing}>
                     Keep going
                   </button>
                   <button
@@ -281,9 +286,13 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
                   </button>
                 </div>
               </>
-            ) : current === "flush" ? (
+            ) : current === "flush" || current === "finalFlush" ? (
               <>
-                <p className="clean__sub">Flush the group to clear any remaining water.</p>
+                <p className="clean__sub">
+                  {current === "flush"
+                    ? "Flush the group to clear any remaining water."
+                    : "Remove the portafilter and flush for about 20 seconds, until the water runs clear. Flush again if yours is shorter."}
+                </p>
                 {command.isError && <p className="clean__err" role="alert">Could not flush the group.</p>}
                 <div className="clean__actions">
                   {state === "flush" ? (
@@ -305,7 +314,11 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
                       Flush group
                     </button>
                   )}
-                  {canSkip && (
+                  {current === "finalFlush" && sawFlush && state === "idle" ? (
+                    <button type="button" className="btn btn--quiet" onClick={advance}>
+                      Done flushing
+                    </button>
+                  ) : canSkip && (
                     <button type="button" className="btn btn--quiet" onClick={advance}>
                       Skip
                     </button>

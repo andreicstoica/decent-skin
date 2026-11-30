@@ -39,10 +39,26 @@ describe("useShotFinished", () => {
     expect(gw.calls).not.toContain("DELETE /shots/shot-1");
   });
 
-  test("a threshold of 0 keeps every shot without reading it", async () => {
-    const { gw, result } = await finishShot(0, () => {});
+  test("a threshold of 0 keeps every stored shot", async () => {
+    const { gw, result } = await finishShot(0, (gw) => gw.on("GET /shots/shot-1", () => ({ json: shotLasting(3) })));
     await waitFor(() => expect(result.current.finishedId).toBe("shot-1"));
-    expect(gw.calls).toEqual([]);
+    expect(gw.calls).not.toContain("DELETE /shots/shot-1");
+  });
+
+  test("a cleaning pull Decaid never saves opens no rating screen", async () => {
+    const { gw, result } = await finishShot(5, () => {});
+    await waitFor(() => expect(gw.calls.filter((c) => c === "GET /shots/shot-1")).toHaveLength(4), { timeout: 4000 });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(result.current.finishedId).toBeNull();
+    expect(gw.calls).not.toContain("DELETE /shots/shot-1");
+  });
+
+  test("rates a shot Decaid saves just after the finished event", async () => {
+    let reads = 0;
+    const { result } = await finishShot(5, (gw) =>
+      gw.on("GET /shots/shot-1", () => (++reads < 2 ? { status: 404 } : { json: shotLasting(28) })),
+    );
+    await waitFor(() => expect(result.current.finishedId).toBe("shot-1"), { timeout: 2000 });
   });
 
   test("keeps and rates the shot when its record cannot be read", async () => {

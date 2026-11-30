@@ -40,6 +40,8 @@ export function useMinShotSeconds() {
 export function useSaveSettings() {
   const client = useQueryClient();
   return useMutation({
+    // Saves run one at a time, so each reads the previous one's result.
+    scope: { id: "skin-settings" },
     mutationFn: async (next: Partial<SkinSettings>) => {
       // Read fresh so a failed earlier read cannot write defaults over saved values.
       const current = await settingsQuery.queryFn();

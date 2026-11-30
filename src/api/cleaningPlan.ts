@@ -13,7 +13,8 @@ export type CleaningStepId =
   | "cycle2"
   | "dump"
   | "flush"
-  | "refit";
+  | "refit"
+  | "finalFlush";
 
 /** A profile step. Decaid accepts `seconds` as a number or a numeric string. */
 export interface CleaningStep {
@@ -47,11 +48,14 @@ export interface CleaningProfileRecord {
  * The bundled "Cleaning/Forward Flush x5" profile, and only that one: the wizard
  * promises five rises, so another cleaning program would not match its steps.
  */
+export const CLEANING_PROFILE_TITLE = "Cleaning/Forward Flush x5";
+
 export function resolveCleaningProfile(
   records: readonly CleaningProfileRecord[],
 ): CleaningProfileRecord | null {
+  const wanted = CLEANING_PROFILE_TITLE.toLowerCase();
   return records.find((record) =>
-    record.visibility !== "deleted" && /forward\s*flush\s*x\s*5/i.test(record.profile.title ?? ""),
+    record.visibility !== "deleted" && (record.profile.title ?? "").trim().toLowerCase() === wanted,
   ) ?? null;
 }
 
@@ -76,6 +80,6 @@ export function fiveSecondCycle(profile: CleaningProfile): CleaningProfile {
 /** The ordered, numbered steps for a full or light clean (see the wizard). */
 export function cleaningSteps(kind: CleaningKind): CleaningStepId[] {
   return kind === "full"
-    ? ["prepare", "cycle1", "dump", "flush", "refit", "cycle2"]
+    ? ["prepare", "cycle1", "dump", "flush", "refit", "cycle2", "finalFlush"]
     : ["prepare", "cycle"];
 }
