@@ -1,6 +1,13 @@
 import { afterEach } from "vitest";
 import { cleanup } from "@testing-library/react";
 
+// jsdom has no layout; components that measure (the shot chart) only need it to exist.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
 const realFetch = globalThis.fetch;
 const realWebSocket = globalThis.WebSocket;
 

@@ -369,8 +369,8 @@ interface BrewViewProps {
 
 /**
  * The group head buttons start every mode, so the mode bar only picks which
- * settings the deck shows. A running mode shows its own pane; tapping its
- * segment stops it.
+ * settings the deck shows. A running mode takes over the screen without
+ * changing that choice, so the deck returns to the pane the user left.
  */
 export function BrewView({
   snapshot,
@@ -394,12 +394,10 @@ export function BrewView({
   const stopInFlight = useRef(false);
 
   const [pane, setPane] = useState<Mode>("espresso");
-  // Follow a mode started at the group head, once, so the bar can still move away.
   const [seen, setSeen] = useState(state);
   if (seen !== state) {
     setSeen(state);
     setStopError(null);
-    if (isMode(state)) setPane(state);
   }
 
   const stop = async () => {
