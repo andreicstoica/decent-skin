@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "./gateway";
+import { readSkinStoreKey, writeSkinStoreKey } from "./skinStore";
 import type { MachineState } from "./types";
 import { readShotPage, SHOT_PAGE_LIMIT, useShotPage } from "./useShots";
 
@@ -17,24 +18,17 @@ export type MachineCommand = Extract<MachineState,
 const DEFAULT_MAINTENANCE: MaintenanceSettings = { lastCleanedAt: null, cleanIntervalShots: 50 };
 const MIN_CLEAN_INTERVAL = 10;
 const MAX_CLEAN_INTERVAL = 500;
-const maintenanceUrl = restUrl("/store/decent-skin/maintenance");
 const maintenanceKey = ["maintenance"] as const;
 const maintenanceScope = { id: "maintenance" };
 
 async function readMaintenance(): Promise<MaintenanceSettings> {
-  const res = await fetch(maintenanceUrl);
-  if (res.status === 404) return DEFAULT_MAINTENANCE;
-  if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
-  return { ...DEFAULT_MAINTENANCE, ...((await res.json()) as Partial<MaintenanceSettings>) };
+  const saved = await readSkinStoreKey("maintenance");
+  if (saved === undefined) return DEFAULT_MAINTENANCE;
+  return { ...DEFAULT_MAINTENANCE, ...(saved as Partial<MaintenanceSettings>) };
 }
 
 async function saveMaintenance(settings: MaintenanceSettings) {
-  const res = await fetch(maintenanceUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(settings),
-  });
-  if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
+  await writeSkinStoreKey("maintenance", settings);
 }
 
 export function useMaintenance() {

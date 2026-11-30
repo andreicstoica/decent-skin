@@ -1,15 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "./gateway";
+import { readSkinStoreKey, writeSkinStoreKey } from "./skinStore";
 import { useWorkflow, writeWorkflow } from "./useWorkflow";
 import { activeFlushId, editFlushPreset, isFlushValues, parseFlushPresets, type FlushPresetId, type FlushValues } from "./flushPresets";
 
 const key = ["flush-presets"] as const;
-const url = restUrl("/store/decent-skin/flush-presets");
 async function read() {
-  const res = await fetch(url);
-  if (res.status === 404) return parseFlushPresets(null);
-  if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
-  return parseFlushPresets(await res.json());
+  const saved = await readSkinStoreKey("flush-presets");
+  if (saved === undefined) return parseFlushPresets(null);
+  return parseFlushPresets(saved);
 }
 type Action = { id: FlushPresetId; patch?: Partial<FlushValues> };
 export function useFlushPresets() {
@@ -33,10 +32,7 @@ export function useFlushPresets() {
         ? editFlushPreset(saved, id, current, patch)
         : { ...saved, activeId: id, [id]: saved[id] ?? current };
       await writeWorkflow({ rinseData: next[id]! });
-      const res = await fetch(url, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next),
-      });
-      if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
+      await writeSkinStoreKey("flush-presets", next);
     },
     onSettled: async () => {
       await Promise.all([

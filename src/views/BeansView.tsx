@@ -9,6 +9,7 @@ import {
 } from "../api/useBeans";
 import { useShots, type ShotSummary } from "../api/useShots";
 import { useWorkflow } from "../api/useWorkflow";
+import { listRoasters, matchesRoaster } from "../api/beanFilters";
 import { BagModal } from "../components/BagModal";
 import { QrModal } from "../components/QrModal";
 
@@ -92,6 +93,7 @@ export function BeansView({ initialAdd = false }: { initialAdd?: boolean }) {
   >(initialAdd ? { mode: "add" } : null);
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<Order>("recent");
+  const [roaster, setRoaster] = useState("");
 
   const closeQr = () => {
     setQr(false);
@@ -104,7 +106,11 @@ export function BeansView({ initialAdd = false }: { initialAdd?: boolean }) {
 
   const lastShot = useMemo(() => lastShotByBean(items ?? [], shots ?? []), [items, shots]);
   const q = fold(query);
-  const shown = useMemo(() => (items ?? []).filter((item) => matches(item, q)), [items, q]);
+  const roasters = useMemo(() => listRoasters(items ?? []), [items]);
+  const shown = useMemo(
+    () => (items ?? []).filter((item) => matches(item, q) && matchesRoaster(item.bean, roaster)),
+    [items, q, roaster],
+  );
 
   const recent = useMemo(() => {
     const rank = (item: BeanWithBatches) => [
@@ -283,10 +289,40 @@ export function BeansView({ initialAdd = false }: { initialAdd?: boolean }) {
           </button>
         </div>
 
+        {roasters.length > 1 && (
+          <div className="beans__filters" role="group" aria-label="Filter by roaster">
+            <button
+              type="button"
+              className={`chip ${roaster === "" ? "chip--on" : ""}`}
+              aria-pressed={roaster === ""}
+              onClick={() => setRoaster("")}
+            >
+              All roasters
+            </button>
+            {roasters.map((name) => (
+              <button
+                type="button"
+                key={name}
+                className={`chip ${roaster === name ? "chip--on" : ""}`}
+                aria-pressed={roaster === name}
+                onClick={() => setRoaster(name)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
+
         {shown.length === 0 ? (
           <div className="empty empty--inline">
-            <h2 className="empty__h">Nothing matches “{query}”</h2>
-            <p className="empty__p">Clear the search to see all {items?.length ?? 0} bags.</p>
+            <h2 className="empty__h">
+              {query.trim()
+                ? `Nothing matches “${query}”`
+                : `No bags from ${roaster}`}
+            </h2>
+            <p className="empty__p">
+              {query.trim() ? "Clear the search" : "Choose “All roasters”"} to see all {items?.length ?? 0} bags.
+            </p>
           </div>
         ) : order === "recent" ? (
           <div className="rows">{recent.map((item) => renderRow(item, true))}</div>

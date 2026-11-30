@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { endedEarly, stopLabel, useShots } from "../api/useShots";
+import { endedEarly, TOP_RATED_MIN_ENJOYMENT, stopLabel, useShots } from "../api/useShots";
 import { useBeans, type Bean } from "../api/useBeans";
 import { fromDecaidEnjoyment } from "../api/tasteVocab";
 import { shortName } from "../api/profileStyle";
@@ -9,7 +9,8 @@ const DATE: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
 const TIME: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
 
 export function ShotsView() {
-  const { data: shots, isLoading, isError, refetch } = useShots(100);
+  const [topRated, setTopRated] = useState(false);
+  const { data: shots, isLoading, isError, refetch } = useShots(100, topRated ? TOP_RATED_MIN_ENJOYMENT : undefined);
   const { data: beans } = useBeans();
   const [open, setOpen] = useState<string | null>(null);
   const [filter, setFilter] = useState({ roaster: "", bean: "", active: false, instant: false });
@@ -67,9 +68,11 @@ export function ShotsView() {
   };
 
   if (open) return <ShotDetailView id={open} onBack={() => setOpen(null)} />;
-  if (isLoading) return <div className="panel" />;
+  if (isLoading && !shots) return <div className="panel" />;
 
-  if (!shots?.length) {
+  // The full empty states describe the unfiltered view. With "Rated 8+" active
+  // the controls stay visible so the user can switch back to "All".
+  if (!topRated && !shots?.length) {
     return (
       <div className="panel">
         <div className="empty">
@@ -87,6 +90,26 @@ export function ShotsView() {
   return (
     <div className="panel" ref={panel}>
       <div className="shots__filters">
+        <div className="shots__filter">
+          <div className="seg" role="group" aria-label="Filter by rating">
+            <button
+              type="button"
+              className={`seg__b ${!topRated ? "seg__b--on" : ""}`}
+              aria-pressed={!topRated}
+              onClick={() => setTopRated(false)}
+            >
+              All
+            </button>
+            <button
+              type="button"
+              className={`seg__b ${topRated ? "seg__b--on" : ""}`}
+              aria-pressed={topRated}
+              onClick={() => setTopRated(true)}
+            >
+              Rated 8+
+            </button>
+          </div>
+        </div>
         <div className="shots__filter" role="group" aria-label="Filter by roaster">
           <button
             type="button"
@@ -136,6 +159,16 @@ export function ShotsView() {
         </div>
       </div>
 
+      {entries.length === 0 ? (
+        <div className="empty empty--inline">
+          <h2 className="empty__h">{isError ? "Could not load shots" : "No shots rated 4+"}</h2>
+          {isError ? (
+            <button type="button" className="btn btn--quiet" onClick={() => void refetch()}>Try again</button>
+          ) : (
+            <p className="empty__p">Choose “All” to see every shot.</p>
+          )}
+        </div>
+      ) : (
       <div className="rows">
         <div className="shot shot--head">
           <span className="lbl shot__when">When</span>
@@ -188,6 +221,7 @@ export function ShotsView() {
           );
         })}
       </div>
+      )}
     </div>
   );
 }

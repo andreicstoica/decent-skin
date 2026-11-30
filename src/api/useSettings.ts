@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { restUrl } from "./gateway";
+import { readSkinStoreKey, writeSkinStoreKey } from "./skinStore";
 
 /**
  * The only genuinely skin-local setting. Everything else mirrors Decaid's own
@@ -12,16 +12,13 @@ export interface SkinSettings {
 
 export const DEFAULTS: SkinSettings = { tankFullMm: 70, minShotSeconds: 5 };
 
-const KEY = restUrl("/store/decent-skin/settings");
-
 const settingsQuery = {
   queryKey: ["skin-settings"],
   queryFn: async (): Promise<SkinSettings> => {
-    const res = await fetch(KEY);
+    const saved = await readSkinStoreKey("settings");
     // 404 means nothing saved yet; any other failure leaves the settings unknown.
-    if (res.status === 404) return DEFAULTS;
-    if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
-    return { ...DEFAULTS, ...((await res.json()) as Partial<SkinSettings>) };
+    if (saved === undefined) return DEFAULTS;
+    return { ...DEFAULTS, ...(saved as Partial<SkinSettings>) };
   },
   staleTime: Infinity,
 };
@@ -45,12 +42,7 @@ export function useSaveSettings() {
     mutationFn: async (next: Partial<SkinSettings>) => {
       // Read fresh so a failed earlier read cannot write defaults over saved values.
       const current = await settingsQuery.queryFn();
-      const res = await fetch(KEY, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...current, ...next }),
-      });
-      if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
+      await writeSkinStoreKey("settings", { ...current, ...next });
     },
     onSuccess: () => client.invalidateQueries({ queryKey: ["skin-settings"] }),
   });

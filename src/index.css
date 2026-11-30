@@ -1407,6 +1407,7 @@ button, input, textarea, select { touch-action: manipulation; }
   padding-bottom: 16px;
 }
 .beans__bar .search { flex: 1 1 220px; width: auto; min-width: 0; }
+.beans__filters { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; }
 .bagform__flags { display: flex; gap: 8px; flex-wrap: wrap; }
 .modal--bag { max-width: 720px; }
 .modal--pad { max-width: 360px; }

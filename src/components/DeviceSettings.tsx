@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "../api/gateway";
 import { useDecaidSettings, useSaveDecaidSettings } from "../api/useDecaidSettings";
+import { formatDeviceError, useDeviceConnectionError } from "../api/useDevices";
 
 interface Device {
   id: string;
@@ -17,6 +18,7 @@ export function DeviceSettings() {
   const client = useQueryClient();
   const settings = useDecaidSettings();
   const save = useSaveDecaidSettings();
+  const deviceErrorLine = formatDeviceError(useDeviceConnectionError());
   const devices = useQuery({
     queryKey: devicesKey,
     queryFn: async ({ signal }): Promise<Device[]> => {
@@ -53,6 +55,7 @@ export function DeviceSettings() {
       {devices.isError && <p className="err" role="alert">Could not load devices from Decaid.</p>}
       {action.isError && <p className="err" role="alert">{action.variables === null ? "Device scan failed." : "Could not connect to the device."}</p>}
       {save.isError && <p className="err" role="alert">Could not save the preferred device.</p>}
+      {deviceErrorLine && <p className="err" role="alert">{deviceErrorLine}</p>}
       {devices.isLoading && <p className="row__sub">Checking devices…</p>}
       {devices.isSuccess && !inventory.length && <p className="row__sub">No machines or scales found. Tap Scan to look nearby.</p>}
       {inventory.map((device) => {

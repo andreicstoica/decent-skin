@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "./gateway";
 import { saveShotBean, type ShotBeanSelection } from "./shotBean";
 
@@ -32,8 +32,20 @@ export interface ShotSummary {
 
 export const SHOT_PAGE_LIMIT = 100;
 
-export async function readShotPage(limit: number, offset: number, signal?: AbortSignal) {
-  const res = await fetch(restUrl(`/shots?limit=${limit}&offset=${offset}`), { signal });
+/** "Rated 8+" on the same 0–10 scale the rating screen uses. */
+export const TOP_RATED_MIN_ENJOYMENT = 8;
+
+/** Builds the /shots query string; an absent or zero minEnjoyment is omitted. */
+export function shotsQuery(limit: number, offset: number, minEnjoyment?: number): string {
+  const params = new URLSearchParams();
+  params.set("limit", String(limit));
+  params.set("offset", String(offset));
+  if (minEnjoyment !== undefined && minEnjoyment > 0) params.set("minEnjoyment", String(minEnjoyment));
+  return params.toString();
+}
+
+export async function readShotPage(limit: number, offset: number, signal?: AbortSignal, minEnjoyment?: number) {
+  const res = await fetch(restUrl(`/shots?${shotsQuery(limit, offset, minEnjoyment)}`), { signal });
   if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
   return (await res.json()) as { items: ShotSummary[]; total: number };
 }
@@ -42,16 +54,20 @@ export function useShotPage(limit: number) {
   return useQuery(shotPageOptions(limit));
 }
 
-function shotPageOptions(limit: number) {
+function shotPageOptions(limit: number, minEnjoyment?: number) {
   return {
-    queryKey: ["shots", limit],
-    queryFn: ({ signal }: { signal: AbortSignal }) => readShotPage(limit, 0, signal),
+    queryKey: ["shots", limit, minEnjoyment ?? 0],
+    queryFn: ({ signal }: { signal: AbortSignal }) => readShotPage(limit, 0, signal, minEnjoyment),
     refetchInterval: 30_000,
   };
 }
 
-export function useShots(limit = 40) {
-  return useQuery({ ...shotPageOptions(limit), select: (page) => page.items });
+export function useShots(limit = 40, minEnjoyment?: number) {
+  return useQuery({
+    ...shotPageOptions(limit, minEnjoyment),
+    select: (page) => page.items,
+    placeholderData: keepPreviousData,
+  });
 }
 export interface Measurement {
   machine?: { timestamp: string; flow?: number; pressure?: number; targetPressure?: number; targetFlow?: number; profileFrame?: number; state?: { substate?: string } };
