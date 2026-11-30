@@ -50,7 +50,8 @@ const HEARTBEAT_INTERVAL_MS = 60_000;
 
 /**
  * Signals user presence so the machine does not auto-sleep while someone uses
- * Cubby. Posts once on mount and then on pointer/key activity, throttled to at
+ * Cubby. Only a real tap or key press counts: the tablet stays open all day,
+ * so a timer or visibility-driven heartbeat would keep the boiler hot overnight. Posts once on mount and then on pointer/key activity, throttled to at
  * most one POST per minute, and never while the document is hidden or the
  * machine is asleep.
  */

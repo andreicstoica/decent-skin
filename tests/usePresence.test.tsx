@@ -15,6 +15,17 @@ describe("useHeartbeat", () => {
     expect(gw.calls).toEqual(["POST /machine/heartbeat"]);
   });
 
+  test("an idle page sends nothing after mount, so the machine can still auto-sleep", () => {
+    vi.useFakeTimers();
+    const gw = fakeGateway();
+    renderHook(() => useHeartbeat(false));
+    // A tablet left open overnight with no taps.
+    vi.advanceTimersByTime(12 * 60 * 60 * 1000);
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    act(() => window.dispatchEvent(new Event("focus")));
+    expect(gw.calls).toEqual(["POST /machine/heartbeat"]);
+  });
+
   test("throttles interaction to once per 60 seconds", () => {
     vi.useFakeTimers();
     const gw = fakeGateway();
