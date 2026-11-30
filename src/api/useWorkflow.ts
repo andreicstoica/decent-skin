@@ -72,7 +72,7 @@ export function useWorkflow(refetchInterval = 15_000) {
  * Partial update: Decaid merges what you send and re-uploads to the machine.
  * Note: Decaid rejects `targetYield: null` on PUT (use `0` to disable SAW).
  */
-export async function writeWorkflow(patch: WorkflowPatch) {
+export async function writeWorkflow(patch: WorkflowPatch): Promise<Workflow> {
   const body = patch.context?.targetYield === null
     ? { ...patch, context: { ...patch.context, targetYield: 0 } }
     : patch;
@@ -82,6 +82,7 @@ export async function writeWorkflow(patch: WorkflowPatch) {
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
+  return (await res.json()) as Workflow;
 }
 
 export function useUpdateWorkflow() {

@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "./gateway";
+import { writeWorkflow } from "./useWorkflow";
 import { deleteSkinStoreKey, readSkinStoreKey, writeSkinStoreKey } from "./skinStore";
 import { isCleaningProfile, resolveCleaningProfile, type CleaningProfileRecord } from "./cleaningPlan";
 
@@ -41,13 +42,7 @@ async function clearPendingRestore() {
  * the machine holds it.
  */
 async function loadOnMachine(profile: SavedProfile) {
-  const put = await fetch(restUrl("/workflow"), {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ profile }),
-  });
-  if (!put.ok) throw new Error(`Gateway returned ${put.status}`);
-  const merged = ((await put.json()) as WorkflowSnapshot).profile ?? profile;
+  const merged = (await writeWorkflow({ profile })).profile ?? profile;
   const push = await fetch(restUrl("/machine/profile"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
