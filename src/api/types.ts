@@ -92,6 +92,12 @@ export const STATE_LABEL: Record<MachineState, string> = {
 
 export const stateLabel = (state: MachineState): string => STATE_LABEL[state] ?? state;
 
+/** Modes the Brew screen offers; while one runs it takes over the screen. */
+export type BrewMode = "espresso" | "steam" | "hotWater" | "flush";
+export const BREW_MODES: readonly BrewMode[] = ["espresso", "steam", "hotWater", "flush"];
+export const isBrewMode = (state: MachineState | undefined): state is BrewMode =>
+  BREW_MODES.includes(state as BrewMode);
+
 /** States where the machine is working toward readiness rather than waiting. */
 export const WORKING: ReadonlySet<MachineState> = new Set([
   "heating",

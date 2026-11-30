@@ -4,6 +4,7 @@ import { restUrl } from "./gateway";
 import { EXTRACTING, type MachineSnapshot, type ShotStateEvent } from "./types";
 import { useJsonSocket } from "./useJsonSocket";
 import { shouldDiscardShot, storedShotSeconds } from "./shotDiscard";
+import { abortMessage } from "./machineMessages";
 import type { ShotDetail } from "./useShots";
 
 export const RECORD_RETRY_MS = [300, 700, 1500];
@@ -53,6 +54,10 @@ async function readLatestId(): Promise<string | null | undefined> {
  */
 export function useShotFinished(snapshot: MachineSnapshot | null, minShotSeconds = 5) {
   const [finishedId, setFinishedId] = useState<string | null>(null);
+  // Why Decaid blocked the last shot, shown briefly; one socket feeds both.
+  const [blocked, setBlocked] = useState<string | null>(null);
+  const blockedTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(blockedTimer.current), []);
   const client = useQueryClient();
   const startedAt = useRef<number | null>(null);
   const lastHandledId = useRef<string | null>(null);
@@ -87,6 +92,12 @@ export function useShotFinished(snapshot: MachineSnapshot | null, minShotSeconds
   const finishLatest = useEffectEvent(finish);
 
   useJsonSocket<ShotStateEvent>("/machine/shotState", (ev) => {
+    const reason = ev.decision?.kind === "abort" ? abortMessage(ev.decision.reason) : null;
+    if (reason) {
+      setBlocked(reason);
+      window.clearTimeout(blockedTimer.current);
+      blockedTimer.current = window.setTimeout(() => setBlocked(null), 8_000);
+    }
     if (ev.state === "pouring" || ev.state === "stopping") {
       sawSequencerShot.current = true;
     }
@@ -140,5 +151,5 @@ export function useShotFinished(snapshot: MachineSnapshot | null, minShotSeconds
     };
   }, [extracting]);
 
-  return { finishedId, dismiss: () => setFinishedId(null) };
+  return { finishedId, dismiss: () => setFinishedId(null), blocked };
 }

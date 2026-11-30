@@ -74,4 +74,16 @@ describe("useShotFinished", () => {
     });
     await waitFor(() => expect(result.current.finishedId).toBe("shot-1"));
   });
+
+  test("explains a shot Decaid blocked, on the same socket", async () => {
+    fakeGateway();
+    const sockets = fakeSockets();
+    const { result } = renderHook(() => useShotFinished(null, 5), { wrapper: queryWrapper() });
+    await act(async () => {
+      await Promise.resolve();
+      sockets.push("/machine/shotState", { event: "decision", state: "idle", shotId: null, decision: { kind: "abort", reason: "noScale" }, scaleConnected: false, scaleLost: false, machineHasAutonomousSAW: false, timestamp: "" });
+    });
+    expect(result.current.blocked).toBe("Shot blocked: connect the scale");
+    expect(result.current.finishedId).toBeNull();
+  });
 });

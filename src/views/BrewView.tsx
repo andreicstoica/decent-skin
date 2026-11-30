@@ -11,7 +11,7 @@ import { useFavorites, useSelectProfile } from "../api/useFavorites";
 import { useConnectScale, useTareScale } from "../api/useScaleActions";
 import { shortName } from "../api/profileStyle";
 import type { TracePoint } from "../api/useShotTrace";
-import type { MachineSnapshot, MachineState, MachineSubstate } from "../api/types";
+import { BREW_MODES, isBrewMode, type BrewMode, type MachineSnapshot, type MachineSubstate } from "../api/types";
 import { useMachineSettings } from "../api/useDecaidSettings";
 import { useCountdown } from "../api/useCountdown";
 import { ConnectScaleIcon } from "../components/icons";
@@ -31,16 +31,11 @@ const PHASE: Partial<Record<MachineSubstate, string>> = {
   refillStopped: "Refill stopped",
 };
 
-type Mode = "espresso" | "steam" | "hotWater" | "flush";
+type Mode = BrewMode;
 
-const MODES: { label: string; state: Mode }[] = [
-  { label: "Espresso", state: "espresso" },
-  { label: "Steam", state: "steam" },
-  { label: "Water", state: "hotWater" },
-  { label: "Flush", state: "flush" },
-];
-
-const isMode = (state: MachineState): state is Mode => MODES.some((mode) => mode.state === state);
+const MODE_LABEL: Record<BrewMode, string> = { espresso: "Espresso", steam: "Steam", hotWater: "Water", flush: "Flush" };
+const MODES = BREW_MODES.map((state) => ({ label: MODE_LABEL[state], state }));
+const isMode = isBrewMode;
 
 function daysAgo(iso: string) {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
