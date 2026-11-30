@@ -1,0 +1,89 @@
+# Controls
+
+Every class below exists in `src/index.css` unless a file is named. An
+unlisted variant is a bug, not an option.
+
+## Which control
+
+```
+Does it stop or change the machine right now (Stop, start a cycle)?
+ ├── Yes → .mode (cycle grid) or the panel's stop button; see "Machine actions"
+ └── No
+      ├── Pick one of 2 to 4 short options (On/Off, theme) → .seg
+      ├── Pick one of 2 to 4 saved recipes with a summary line → PresetCard (.preset)
+      ├── Load a favorite profile → .fav
+      ├── Nudge a number (dose, grind, temp) → Stepper / NumberStepper
+      ├── Type a number in settings → .field__in inside a .field row
+      ├── Show a status, not clickable → .tag
+      └── Any other action → .btn
+```
+
+## Button (`.btn`)
+
+Variants: base, `.btn--quiet`, `.btn--danger`. Size: `.btn--compact`.
+Nothing else exists. (`.btn--stop` is dead CSS; do not use it.)
+
+- `.btn--quiet` is the default for secondary actions: Cancel, Mark cleaned,
+  Skip, Restore. Most buttons are quiet.
+- `.btn--danger` is for stopping the machine or a destructive action.
+- Base `.btn` (cobalt fill) is the single next step on a screen. One per
+  view; two fills means the screen has no hierarchy.
+- `.btn--compact` keeps the 44px height and only tightens padding and type.
+
+```
+Does it stop the machine or delete data?
+ ├── Yes → .btn .btn--danger
+ └── No
+      ├── Is it the one next step on this screen? → .btn
+      └── Default → .btn .btn--quiet
+```
+
+```tsx
+// Correct (src/components/CleaningWizard.tsx)
+<button type="button" className="btn btn--quiet" onClick={advance}>Skip</button>
+
+// Incorrect: a one-off class that copies .btn
+<button type="button" className="clean-btn clean-btn--ghost">Skip</button>
+```
+
+## Segmented control (`.seg` / `.seg__b`)
+
+Use for 2 to 4 mutually exclusive short options. Use `PresetCard` instead
+when each option needs a summary line. Mark the selected button with
+`.seg__b--on` and `aria-pressed`, and label the group with `role="group"`
+and `aria-labelledby`. See `OnOff` in `src/components/DrinkPanels.tsx`.
+
+## Preset (`PresetCard`, `.preset`)
+
+Use for saved recipes (steam size, cup size, flush length). `.preset--on`
+is the applied one. Disable all presets while the machine runs that mode.
+
+## Stepper (`src/components/Stepper.tsx`)
+
+`Stepper` for display with − / value / +; `NumberStepper` when it commits a
+number. Tapping the value opens `NumberPadModal`. Steppers stay − value +
+on one row on the tablet; the phone block stacks them.
+
+## Tag (`.tag`)
+
+Status only, never clickable: `.tag--quiet` (low), `.tag--urgent` (due,
+refill), `.tag--on`. A clickable alert in the top bar is `.alert--tap`.
+
+## Field row (`.field`)
+
+Settings and forms. Label column: `.row__title` plus optional
+`.field__unit`; a hint goes in `.row__sub` below. Number input:
+`.field__in` (16px, right aligned, commits on blur or Enter).
+
+## Machine actions
+
+- The stop control is the largest target on its panel and uses `--danger`.
+- Keep Stop available until the machine reports idle, even if a local
+  timer reached zero (`UtilityReadout` shows "Waiting for machine to
+  stop…").
+- The skin cannot start espresso (the group head controller owns it). Say
+  "Press the espresso button on the group head", never show a Start button
+  for espresso.
+- A flow that drives the pump (the cleaning wizard) is a full-screen
+  takeover on a solid `--bg`, with Cancel on every step and a manual Skip
+  when the machine is idle.

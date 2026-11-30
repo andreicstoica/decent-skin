@@ -142,49 +142,15 @@
   padding-top: 6px;
 }
 
-.clean-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  min-height: 48px;
-  padding: 0 22px;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 500;
-  white-space: nowrap;
-  background: hsl(var(--accent));
-  color: hsl(var(--accent-fg));
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: background-color var(--duration-ui) var(--ease-out),
-    border-color var(--duration-ui) var(--ease-out),
-    color var(--duration-ui) var(--ease-out),
-    transform 80ms var(--ease-out);
-}
-.clean-btn--ghost { background: transparent; color: hsl(var(--fg)); border-color: hsl(var(--rule-strong)); }
-.clean-btn--danger { background: hsl(var(--danger)); color: hsl(var(--accent-fg)); border-color: transparent; }
-.clean-btn--confirmed { border-color: hsl(var(--ok)); color: hsl(var(--ok)); }
-.clean-btn--inline { min-height: 48px; padding: 0 20px; }
-.clean-btn:active:not([disabled]) { transform: scale(0.98); }
-.clean-btn[disabled] {
-  background: hsl(var(--surface));
-  color: hsl(var(--muted));
-  border-color: hsl(var(--rule));
-  opacity: 0.55;
-  cursor: default;
-}
-.clean-btn:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
+/* Wizard buttons are the shared .btn, one size up for use mid-clean. */
+.clean .btn { min-height: 48px; padding: 0 22px; font-size: 15px; }
+.clean__confirmed { border-color: hsl(var(--ok)); color: hsl(var(--ok)); }
 
 @keyframes cleanIn { from { opacity: 0; } }
 @keyframes cleanCardIn { from { opacity: 0; transform: scale(0.97); } }
 
 @media (hover: hover) and (pointer: fine) {
   .clean__choice:hover { border-color: hsl(var(--rule-strong)); background: var(--veil); }
-  .clean-btn:hover:not([disabled]):not(.clean-btn--ghost):not(.clean-btn--danger) { background: hsl(var(--accent-hover)); }
-  .clean-btn--ghost:hover:not([disabled]) { border-color: hsl(var(--accent-text)); color: hsl(var(--accent-text)); }
-  .clean-btn--danger:hover:not([disabled]) { background: hsl(var(--danger)); }
 }
 
 @media (max-width: 760px) {
@@ -194,6 +160,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .clean, .clean__card { animation: none; }
-  .clean-btn, .clean__choice { transition: none; }
-  .clean-btn:active, .clean__choice:active { transform: none; }
+  .clean__choice { transition: none; }
+  .clean__choice:active { transform: none; }
 }

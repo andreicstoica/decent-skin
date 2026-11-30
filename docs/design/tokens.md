@@ -1,0 +1,65 @@
+# Tokens
+
+Source: `:root` in `src/index.css`, redefined for dark under
+`prefers-color-scheme: dark` and `[data-theme="dark"]`. Colors are stored as
+bare HSL triples, so always wrap them: `hsl(var(--fg))`.
+
+## Which color
+
+```
+Is it text?
+ ├── Primary content, values, titles → --fg
+ ├── Labels, units, hints, secondary lines → --muted
+ ├── A link or the selected state of an outline control → --accent-text
+ └── An error message → --danger
+Is it a fill?
+ ├── Page or card ground → --bg
+ ├── Sunken input, segmented track, disabled button → --surface
+ ├── Quiet tag ground → --faint
+ ├── The selected or primary control → --accent (text on it: --accent-fg)
+ ├── Destructive or stop action, urgent alert → --danger (text: --accent-fg)
+ └── Press or hover wash → var(--veil) / var(--veil-strong) (already rgba)
+Is it a line?
+ ├── Section rules, field dividers, control borders → --rule
+ └── Quiet button border, hover border → --rule-strong
+Is it a chart channel?
+ └── --ch-pressure, --ch-flow, --ch-weight. Use these, not --danger/--accent,
+     so the chart palette can change on its own.
+```
+
+- `--accent` is the fill; `--accent-text` is the text color. In dark mode
+  they differ (`--accent-text` is lifted for 4.5:1 contrast). Never use
+  `--accent` for text.
+- `--warn` and `--ok` exist for state only (water low, confirmed). Never use
+  them for decoration.
+- Shadows: only `--shadow-btn`, only on a running `.mode--on`. Nothing else
+  casts a shadow.
+
+```css
+/* Correct */
+.utility-readout__stop { background: hsl(var(--danger)); color: hsl(var(--accent-fg)); }
+
+/* Incorrect: raw hex, wrong in dark mode */
+.utility-readout__stop { background: #ae321e; color: white; }
+```
+
+## Radius
+
+`--radius-sm` 6px for small controls (tags, `.tare`, `.seg__b`, inputs).
+`--radius-md` 8px for buttons, presets, mode buttons. `--radius-lg` 12px for
+cards and dialogs. Nothing else.
+
+## Type
+
+- Families: `--font-sans` (Geist) for everything; `--font-mono` (Geist Mono)
+  only through `.lbl` and `.tag`.
+- Body is 14px. Secondary lines (`.row__sub`, `.err`, `.field__unit`) are
+  12px. Labels (`.lbl`) are 11px mono. Never go below 11px.
+- Live readouts: 44px primary (`.read__v`), 22px secondary. Utility timers
+  use `clamp(48px, 7vw, 84px)`.
+- Inputs are 16px (`.field__in`) so iOS does not zoom on focus.
+
+## Layers
+
+`--z-modal` (200) for `.scrim` dialogs. A full-screen takeover above dialogs
+uses `calc(var(--z-modal) + 10)`. Do not invent other z-index values.

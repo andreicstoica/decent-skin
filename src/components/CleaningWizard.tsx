@@ -148,7 +148,7 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
               <>
                 <p className="clean__err" role="alert">Could not restore your espresso profile.</p>
                 <div className="clean__actions">
-                  <button type="button" className="clean-btn" onClick={() => void confirmCancel()}>
+                  <button type="button" className="btn" onClick={() => void confirmCancel()}>
                     Try again
                   </button>
                 </div>
@@ -157,12 +157,12 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
               <>
                 <p className="clean__sub">Your espresso profile will be restored.</p>
                 <div className="clean__actions">
-                  <button type="button" className="clean-btn clean-btn--ghost" onClick={keepGoing}>
+                  <button type="button" className="btn btn--quiet" onClick={keepGoing}>
                     Keep going
                   </button>
                   <button
                     type="button"
-                    className="clean-btn clean-btn--danger"
+                    className="btn btn--danger"
                     disabled={restoring || command.isPending}
                     onClick={() => void confirmCancel()}
                   >
@@ -194,7 +194,7 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
               <>
                 <p className="clean__err" role="alert">Could not restore your espresso profile.</p>
                 <div className="clean__actions">
-                  <button type="button" className="clean-btn" onClick={() => void restore()}>
+                  <button type="button" className="btn" onClick={() => void restore()}>
                     Try again
                   </button>
                 </div>
@@ -204,7 +204,7 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
                 <p className="clean__sub">Your espresso profile is back. You're all set.</p>
                 {markCleaned.isError && <p className="clean__err" role="alert">Could not mark the machine cleaned.</p>}
                 <div className="clean__actions">
-                  <button type="button" className="clean-btn" onClick={onClose}>
+                  <button type="button" className="btn" onClick={onClose}>
                     Finish
                   </button>
                 </div>
@@ -232,7 +232,7 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
                   <p className="clean__err" role="alert">Could not load the cleaning profile. Try again.</p>
                 )}
                 <div className="clean__actions">
-                  <button type="button" className="clean-btn" disabled={loading} onClick={() => void handleLoad()}>
+                  <button type="button" className="btn" disabled={loading} onClick={() => void handleLoad()}>
                     {loading ? "Loading…" : "Load cleaning profile"}
                   </button>
                 </div>
@@ -247,7 +247,7 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
                   {cycleStatus === "running" && (
                     <button
                       type="button"
-                      className="clean-btn clean-btn--danger clean-btn--inline"
+                      className="btn btn--danger"
                       disabled={command.isPending}
                       onClick={() => command.mutate("idle")}
                     >
@@ -258,7 +258,7 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
                 {command.isError && <p className="clean__err" role="alert">Could not stop the machine.</p>}
                 {canSkip && (
                   <div className="clean__actions">
-                    <button type="button" className="clean-btn clean-btn--ghost" onClick={advance}>
+                    <button type="button" className="btn btn--quiet" onClick={advance}>
                       Skip
                     </button>
                   </div>
@@ -270,13 +270,13 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
                 <div className="clean__actions">
                   <button
                     type="button"
-                    className={`clean-btn clean-btn--ghost ${dumped ? "clean-btn--confirmed" : ""}`}
+                    className={`btn btn--quiet ${dumped ? "clean__confirmed" : ""}`}
                     aria-pressed={dumped}
                     onClick={() => setDumped(true)}
                   >
                     {dumped ? "✓ Dumped and rinsed" : "I dumped and rinsed it"}
                   </button>
-                  <button type="button" className="clean-btn" disabled={!dumped} onClick={advance}>
+                  <button type="button" className="btn" disabled={!dumped} onClick={advance}>
                     Next
                   </button>
                 </div>
@@ -289,7 +289,7 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
                   {state === "flush" ? (
                     <button
                       type="button"
-                      className="clean-btn clean-btn--danger"
+                      className="btn btn--danger"
                       disabled={command.isPending}
                       onClick={() => command.mutate("idle")}
                     >
@@ -298,7 +298,7 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
                   ) : (
                     <button
                       type="button"
-                      className="clean-btn"
+                      className="btn"
                       disabled={command.isPending}
                       onClick={() => command.mutate("flush")}
                     >
@@ -306,7 +306,7 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
                     </button>
                   )}
                   {canSkip && (
-                    <button type="button" className="clean-btn clean-btn--ghost" onClick={advance}>
+                    <button type="button" className="btn btn--quiet" onClick={advance}>
                       Skip
                     </button>
                   )}
@@ -316,7 +316,7 @@ export function CleaningWizard({ state, onClose }: { state: MachineState; onClos
               <>
                 <p className="clean__sub">Put the blind basket back with clean water only, no Cafiza.</p>
                 <div className="clean__actions">
-                  <button type="button" className="clean-btn" onClick={advance}>
+                  <button type="button" className="btn" onClick={advance}>
                     Next
                   </button>
                 </div>

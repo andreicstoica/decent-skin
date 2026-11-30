@@ -45,7 +45,7 @@
   margin-inline: auto;
   border: 0;
   border-radius: var(--radius-md);
-  background: #ae321e;
+  background: hsl(var(--danger));
   color: white;
   font: inherit;
   font-size: 20px;
@@ -53,5 +53,5 @@
   cursor: pointer;
 }
 .utility-readout__stop:disabled { opacity: .65; cursor: wait; }
-.utility-readout__stop:active:not(:disabled) { background: #912715; }
+.utility-readout__stop:active:not(:disabled) { transform: scale(0.97); }
 .utility-readout__stop:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 3px; }
