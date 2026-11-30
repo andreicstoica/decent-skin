@@ -39,8 +39,6 @@ async function loadFullMap(): Promise<Record<string, unknown>> {
     }
     if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
     const body: unknown = await res.json();
-    // Older Decaid releases ignore ?full=1 and answer with the key list (an
-    // array); that is not a map, so fall back to per-key reads.
     if (!isRecord(body)) throw new Error("Store namespace did not return a key map");
     cache = { etag: res.headers.get("ETag"), map: body };
     return body;

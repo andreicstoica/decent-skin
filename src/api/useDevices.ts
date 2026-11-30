@@ -23,16 +23,11 @@ interface ConnectionStatus {
   error?: DeviceConnectionError | null;
 }
 
-/** The /ws/v1/devices frame: a device snapshot with a connection status. */
 export interface DevicesFrame {
   devices?: unknown;
   connectionStatus?: ConnectionStatus | null;
 }
 
-/**
- * Pulls `connectionStatus.error` out of a devices frame. The frame is a device
- * snapshot; its error is `null` when no error is active.
- */
 export function connectionErrorFromFrame(frame: unknown): DeviceConnectionError | null {
   if (frame === null || typeof frame !== "object") return null;
   const status = (frame as DevicesFrame).connectionStatus;
@@ -42,10 +37,6 @@ export function connectionErrorFromFrame(frame: unknown): DeviceConnectionError 
   return error as DeviceConnectionError;
 }
 
-/**
- * The display line for a connection error: the API's message plus any
- * suggestion, or `null` when there is nothing to say.
- */
 export function formatDeviceError(error: DeviceConnectionError | null | undefined): string | null {
   if (error === null || error === undefined) return null;
   const parts = [error.message, error.suggestion]
@@ -54,10 +45,6 @@ export function formatDeviceError(error: DeviceConnectionError | null | undefine
   return parts.length ? parts.join(" ") : null;
 }
 
-/**
- * Subscribes to /ws/v1/devices and returns the current connection error, if
- * any. The error clears to `null` when the gateway reports none.
- */
 export function useDeviceConnectionError(): DeviceConnectionError | null {
   const [error, setError] = useState<DeviceConnectionError | null>(null);
   useJsonSocket<DevicesFrame>("/devices", (frame) => {

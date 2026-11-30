@@ -35,7 +35,6 @@ export const SHOT_PAGE_LIMIT = 100;
 /** "Rated 8+" on the same 0–10 scale the rating screen uses. */
 export const TOP_RATED_MIN_ENJOYMENT = 8;
 
-/** Builds the /shots query string; an absent or zero minEnjoyment is omitted. */
 export function shotsQuery(limit: number, offset: number, minEnjoyment?: number): string {
   const params = new URLSearchParams();
   params.set("limit", String(limit));
