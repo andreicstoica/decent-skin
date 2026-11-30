@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { WORKING, type MachineState } from "./types";
 import { useJsonSocket } from "./useJsonSocket";
 
 /**
@@ -24,16 +25,29 @@ export function formatReadyIn(remainingTimeMs: number | null | undefined): strin
 }
 
 /**
- * The "Ready in m:ss" label for a heating machine, or null to fall back to the
- * temperature pair. `not_heating` and `insufficient_data` have no countdown.
+ * The top-bar heat-up label, or null for the normal state label. Decaid
+ * reports a warming DE1 as plain `idle`, so the plugin, not the machine state,
+ * says whether it is still heating. Frames also arrive while asleep; those are
+ * ignored.
  */
-export function timeToReadyLabel(frame: TimeToReadyFrame | null | undefined): string | null {
-  if (!frame || frame.status !== "heating") return null;
-  return formatReadyIn(frame.remainingTimeMs);
+export function heatUpLabel(frame: TimeToReadyFrame | null | undefined, state: MachineState): string | null {
+  if (!frame || !(state === "idle" || WORKING.has(state))) return null;
+  if (frame.status === "heating") {
+    const left = formatReadyIn(frame.remainingTimeMs);
+    return left ? `Ready in ${left}` : "Heating";
+  }
+  return frame.status === "insufficient_data" ? "Heating" : null;
 }
 
+/** The plugin's latest frame; null after 10 s without one, so a dropped socket shows no stale countdown. */
 export function useTimeToReady() {
   const [frame, setFrame] = useState<TimeToReadyFrame | null>(null);
-  useJsonSocket<TimeToReadyFrame>("/plugins/time-to-ready.reaplugin/timeToReady", setFrame);
+  const expiry = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(expiry.current), []);
+  useJsonSocket<TimeToReadyFrame>("/plugins/time-to-ready.reaplugin/timeToReady", (next) => {
+    setFrame(next);
+    window.clearTimeout(expiry.current);
+    expiry.current = window.setTimeout(() => setFrame(null), 10_000);
+  });
   return frame;
 }

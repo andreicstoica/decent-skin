@@ -265,6 +265,21 @@ function render() {
   button("Group head", () => (state.machine === "espresso" ? requestState("idle") : pressGroupHead()));
   button("3s shot", () => pressGroupHead(3));
   button(`Speed ×${state.speed}`, () => { state.speed = state.speed === 1 ? 5 : 1; save(); render(); });
+  button("Heat-up", () => {
+    // The time-to-ready plugin's sequence while a woken DE1 warms in plain idle.
+    const totalMs = 90_000;
+    const started = Date.now();
+    const tick = window.setInterval(() => {
+      const elapsed = ((Date.now() - started) * state.speed);
+      const left = totalMs - elapsed;
+      if (elapsed < 4_000) emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "insufficient_data", remainingTimeMs: null });
+      else if (left > 0) emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "heating", remainingTimeMs: Math.ceil(left / 10_000) * 10_000 });
+      else {
+        emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "reached", remainingTimeMs: 0 });
+        window.clearInterval(tick);
+      }
+    }, 500);
+  });
   button("Abort", () => emit("/machine/shotState", { event: "decision", state: "idle", shotId: null, decision: { kind: "abort", reason: "noScale" }, timestamp: new Date().toISOString(), scaleConnected: false, scaleLost: false, machineHasAutonomousSAW: false }));
   button("Reset", () => { localStorage.removeItem(KEY); location.reload(); });
   button("–", () => { collapsed = true; render(); });

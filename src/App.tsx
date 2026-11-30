@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { restUrl } from "./api/gateway";
 import { useHeartbeat } from "./api/usePresence";
-import { timeToReadyLabel, useTimeToReady } from "./api/useTimeToReady";
+import { heatUpLabel, useTimeToReady, type TimeToReadyFrame } from "./api/useTimeToReady";
 import { useMachineSnapshot, useScale } from "./api/useTelemetry";
 import { useShotTimer } from "./api/useShotTimer";
 import { useShotTrace } from "./api/useShotTrace";
@@ -37,7 +37,7 @@ function readLaunch(): { tab: Tab; add: boolean } {
   return { tab, add: tab === "Beans" && params.get("add") === "1" };
 }
 
-function MachineStatus({ snapshot, readyIn }: { snapshot: MachineSnapshot | null; readyIn: string | null }) {
+function MachineStatus({ snapshot, heatUp }: { snapshot: MachineSnapshot | null; heatUp: TimeToReadyFrame | null }) {
   if (!snapshot) {
     return (
       <span className="status status--off">
@@ -47,16 +47,16 @@ function MachineStatus({ snapshot, readyIn }: { snapshot: MachineSnapshot | null
     );
   }
   const state = snapshot.state.state;
+  const heating = heatUpLabel(heatUp, state);
+  if (heating) {
+    return (
+      <span className="status status--warm" title={stateLabel(state)}>
+        <span className="status__dot" aria-hidden />
+        <span className="num">{heating}</span>
+      </span>
+    );
+  }
   if (WORKING.has(state)) {
-    if (readyIn) {
-      return (
-        <span className="status status--warm" title={stateLabel(state)}>
-          <span className="status__dot" aria-hidden />
-          <span className="num">Ready in {readyIn}</span>
-          <span className="sr-only"> {stateLabel(state)}</span>
-        </span>
-      );
-    }
     return (
       <span className="status status--warm" title={stateLabel(state)}>
         <span className="status__dot" aria-hidden />
@@ -139,13 +139,12 @@ export default function App() {
 
   useHeartbeat(resting);
   const timeToReady = useTimeToReady();
-  const readyIn = timeToReadyLabel(timeToReady);
 
   return (
     <div className={`app ${pulling ? "app--pulling" : ""}`}>
       {!showClock && <header className="topbar" aria-hidden={pulling || undefined} inert={pulling}>
         <div className="topbar__id">
-          <MachineStatus snapshot={snapshot} readyIn={readyIn} />
+          <MachineStatus snapshot={snapshot} heatUp={timeToReady} />
         </div>
 
         <nav className="topbar__tabs" aria-label="Sections">
