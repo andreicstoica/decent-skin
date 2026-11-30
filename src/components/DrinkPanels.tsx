@@ -247,22 +247,24 @@ export function UtilityReadout({ mode, running, duration, flushLeft, weight, onS
 
   return (
     <section className="utility-readout" aria-label={`${utilityNames[mode]} readout`}>
-      <div className="utility-readout__metrics">
-        {mode === "hotWater" && (
+      {mode === "hotWater" && (
+        <div className="utility-readout__metrics">
           <div className="utility-readout__metric">
             <span className="lbl">In cup</span>
             <span className="num utility-readout__number">{weight?.toFixed(1) ?? "—"}<span className="utility-readout__unit">g</span></span>
           </div>
-        )}
-        <div className="utility-readout__metric utility-readout__timer" role="timer" aria-label={timerLabel}>
-          <span className="lbl">{timerLabel}</span>
-          <span className="num utility-readout__number">{hasTimer ? Math.max(0, Math.ceil(secondsLeft)) : "—"}<span className="utility-readout__unit">s</span></span>
-          {finishing && <span className="row__sub" role="status">Waiting for machine to stop…</span>}
         </div>
-      </div>
+      )}
       {(running || stopError) && (
         <div className="utility-readout__actions">
           {stopError && <p className="err" role="alert">{stopError}</p>}
+          {hasTimer && (
+            <div className="utility-readout__timer" role="timer" aria-label={timerLabel}>
+              <span className="lbl">{timerLabel}</span>
+              <span className="num utility-readout__number">{Math.max(0, Math.ceil(secondsLeft))}<span className="utility-readout__unit">s</span></span>
+              {finishing && <span className="row__sub" role="status">Waiting for machine to stop…</span>}
+            </div>
+          )}
           {running && (
             <button type="button" className="utility-readout__stop" disabled={stopping}
               onClick={onStop}>

@@ -6,7 +6,7 @@ import { useShotTrace } from "./api/useShotTrace";
 import { useShotFinished } from "./api/useShotFinished";
 import { useWater } from "./api/useWater";
 import { useWorkflow } from "./api/useWorkflow";
-import { useSettings } from "./api/useSettings";
+import { useMinShotSeconds, useSettings } from "./api/useSettings";
 import { useDecaidSettings } from "./api/useDecaidSettings";
 import { useMaintenance } from "./api/useMaintenance";
 import { BrewView } from "./views/BrewView";
@@ -78,6 +78,7 @@ export default function App() {
     setTab(t);
   };
   const settings = useSettings();
+  const minShotSeconds = useMinShotSeconds();
   const { data: app } = useDecaidSettings();
 
   useEffect(() => {
@@ -97,7 +98,7 @@ export default function App() {
   const { data: workflow } = useWorkflow();
   const { elapsed } = useShotTimer(snapshot);
   const trace = useShotTrace(snapshot, scale.weightFlow);
-  const { finishedId, dismiss } = useShotFinished(snapshot);
+  const { finishedId, dismiss } = useShotFinished(snapshot, minShotSeconds);
   const maintenance = useMaintenance();
 
   const state = snapshot?.state.state;

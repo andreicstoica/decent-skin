@@ -12,7 +12,15 @@
   padding: var(--band) var(--gutter);
 }
 .utility-readout__metric { display: grid; gap: 8px; min-width: 0; }
-.utility-readout__timer { margin-inline-start: auto; text-align: right; }
+.utility-readout__timer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 8px;
+  width: min(100%, 420px);
+  margin: 0 auto var(--band);
+  text-align: center;
+}
 .utility-readout__number {
   font-size: clamp(48px, 7vw, 84px);
   font-weight: 600;

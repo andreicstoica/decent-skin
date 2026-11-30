@@ -8,6 +8,8 @@ import {
   type MachineCommand,
 } from "../api/useMaintenance";
 import type { MachineState } from "../api/types";
+import { CleaningWizard } from "../components/CleaningWizard";
+import { useCleaning, usePendingCleaningRestore } from "../api/useCleaning";
 
 type Water = ReturnType<typeof useWater>;
 
@@ -129,6 +131,9 @@ export function Cleaning({ state }: { state: MachineState }) {
   const command = useMachineCommand();
   const intervalId = useId();
   const [armed, setArmed] = useState<MachineCommand | null>(null);
+  const [cleaningOpen, setCleaningOpen] = useState(false);
+  const { data: pendingRestore } = usePendingCleaningRestore();
+  const leftover = useCleaning();
 
   useEffect(() => {
     if (!armed) return;
@@ -138,7 +143,6 @@ export function Cleaning({ state }: { state: MachineState }) {
 
   const last = lastCleanedAt ? new Date(lastCleanedAt).toLocaleDateString() : null;
   const cycles: { label: string; state: MachineCommand; confirm: boolean }[] = [
-    { label: "Clean", state: "cleaning", confirm: true },
     { label: "Steam rinse", state: "steamRinse", confirm: false },
     { label: "Descale", state: "descaling", confirm: true },
   ];
@@ -190,6 +194,14 @@ export function Cleaning({ state }: { state: MachineState }) {
       </div>
 
       <div className="cycles">
+        <button
+          type="button"
+          className="mode cycle"
+          disabled={state !== "idle"}
+          onClick={() => setCleaningOpen(true)}
+        >
+          Start cleaning
+        </button>
         {cycles.map((cycle) => {
           const running = state === cycle.state;
           const isArmed = armed === cycle.state;
@@ -220,6 +232,21 @@ export function Cleaning({ state }: { state: MachineState }) {
       {(command.isError || markCleaned.isError || setCleanInterval.isError) && (
         <p className="err" role="alert">Command failed.</p>
       )}
+      {pendingRestore && !cleaningOpen && (
+        <div className="field">
+          <span className="row__sub">The cleaning profile may still be loaded.</span>
+          <button
+            type="button"
+            className="btn btn--quiet btn--compact"
+            disabled={leftover.restoring || state === "espresso" || state === "flush"}
+            onClick={() => void leftover.restore()}
+          >
+            {leftover.restoring ? "Restoring…" : "Restore espresso profile"}
+          </button>
+        </div>
+      )}
+      {leftover.restoreError && <p className="err" role="alert">Could not restore your espresso profile.</p>}
+      {cleaningOpen && <CleaningWizard state={state} onClose={() => setCleaningOpen(false)} />}
     </section>
   );
 }

@@ -1,0 +1,199 @@
+/* Full-screen cleaning wizard: a fixed overlay above the whole app (topbar
+   included) on a solid background, one centered card, large touch targets. Reuses the
+   design tokens from index.css; nothing here is newer than Chrome 90/Safari 14. */
+
+.clean {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-modal) + 10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: hsl(var(--bg));
+  animation: cleanIn 180ms var(--ease-out);
+}
+
+.clean__card {
+  width: 100%;
+  max-width: 520px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: hsl(var(--bg));
+  border: 1px solid hsl(var(--rule));
+  border-radius: var(--radius-lg);
+  outline: none;
+  animation: cleanCardIn 180ms var(--ease-out);
+}
+
+.clean__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: var(--rule-w) solid hsl(var(--rule));
+}
+
+.clean__count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: hsl(var(--muted));
+}
+
+.clean__cancel {
+  flex: none;
+  min-height: 48px;
+  min-width: 64px;
+  margin: -12px -12px -12px 0;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: hsl(var(--muted));
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color var(--duration-ui) var(--ease-out), background-color var(--duration-ui) var(--ease-out);
+}
+.clean__cancel:active { background: var(--veil-strong); color: hsl(var(--fg)); }
+.clean__cancel:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
+
+.clean__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+}
+
+.clean__title { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
+.clean__sub { margin: 0; color: hsl(var(--muted)); font-size: 14px; line-height: 1.55; max-width: 46ch; }
+
+.clean__err { margin: 0; font-size: 13px; color: hsl(var(--danger)); }
+
+.clean__choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-top: 6px;
+}
+
+.clean__choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 96px;
+  padding: 16px;
+  text-align: left;
+  font: inherit;
+  background: hsl(var(--bg));
+  color: hsl(var(--fg));
+  border: 1px solid hsl(var(--rule));
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color var(--duration-ui) var(--ease-out),
+    border-color var(--duration-ui) var(--ease-out),
+    transform 80ms var(--ease-out);
+}
+.clean__choice-title { font-size: 17px; font-weight: 600; }
+.clean__choice-sub { font-size: 13px; color: hsl(var(--muted)); line-height: 1.4; }
+.clean__choice:active { transform: scale(0.98); background: var(--veil-strong); }
+.clean__choice:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
+
+.clean__live {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.clean__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  background: hsl(var(--faint));
+  color: hsl(var(--muted));
+  border: 1px solid hsl(var(--rule));
+}
+.clean__state--running { background: hsl(var(--accent)); color: hsl(var(--accent-fg)); border-color: transparent; }
+.clean__state--done { background: hsl(var(--ok)); color: hsl(var(--accent-fg)); border-color: transparent; }
+
+.clean__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+}
+
+.clean-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 48px;
+  padding: 0 22px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  background: hsl(var(--accent));
+  color: hsl(var(--accent-fg));
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color var(--duration-ui) var(--ease-out),
+    border-color var(--duration-ui) var(--ease-out),
+    color var(--duration-ui) var(--ease-out),
+    transform 80ms var(--ease-out);
+}
+.clean-btn--ghost { background: transparent; color: hsl(var(--fg)); border-color: hsl(var(--rule-strong)); }
+.clean-btn--danger { background: hsl(var(--danger)); color: hsl(var(--accent-fg)); border-color: transparent; }
+.clean-btn--confirmed { border-color: hsl(var(--ok)); color: hsl(var(--ok)); }
+.clean-btn--inline { min-height: 48px; padding: 0 20px; }
+.clean-btn:active:not([disabled]) { transform: scale(0.98); }
+.clean-btn[disabled] {
+  background: hsl(var(--surface));
+  color: hsl(var(--muted));
+  border-color: hsl(var(--rule));
+  opacity: 0.55;
+  cursor: default;
+}
+.clean-btn:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
+
+@keyframes cleanIn { from { opacity: 0; } }
+@keyframes cleanCardIn { from { opacity: 0; transform: scale(0.97); } }
+
+@media (hover: hover) and (pointer: fine) {
+  .clean__choice:hover { border-color: hsl(var(--rule-strong)); background: var(--veil); }
+  .clean-btn:hover:not([disabled]):not(.clean-btn--ghost):not(.clean-btn--danger) { background: hsl(var(--accent-hover)); }
+  .clean-btn--ghost:hover:not([disabled]) { border-color: hsl(var(--accent-text)); color: hsl(var(--accent-text)); }
+  .clean-btn--danger:hover:not([disabled]) { background: hsl(var(--danger)); }
+}
+
+@media (max-width: 760px) {
+  .clean { padding: 12px; }
+  .clean__choices { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clean, .clean__card { animation: none; }
+  .clean-btn, .clean__choice { transition: none; }
+  .clean-btn:active, .clean__choice:active { transform: none; }
+}

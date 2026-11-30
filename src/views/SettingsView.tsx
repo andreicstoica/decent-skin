@@ -565,6 +565,23 @@ export function SettingsView({
             </Group>
           )}
 
+          <Group title="Shot log">
+            <Row
+              label="Ignore shots under"
+              unit="s"
+              control={({ id }) => (
+                <Num
+                  id={id}
+                  value={skin.minShotSeconds}
+                  onCommit={(minShotSeconds) =>
+                    saveSkin.mutate({ minShotSeconds: Math.round(Math.min(60, Math.max(0, minShotSeconds))) })
+                  }
+                />
+              )}
+            />
+            <p className="row__sub">Shorter shots are deleted and not rated. 0 keeps every shot.</p>
+          </Group>
+
           <WakeSchedules />
           <CubbyUpdates />
           <SkinSwitcher />
