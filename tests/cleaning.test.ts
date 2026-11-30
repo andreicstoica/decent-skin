@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { cleaningSteps, fiveSecondCycle, isCleaningProfile, resolveCleaningProfile, type CleaningProfileRecord } from "../src/api/cleaningPlan.ts";
 

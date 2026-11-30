@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
@@ -11,4 +12,12 @@ export default defineConfig({
     target: ['es2020', 'chrome90', 'safari14'],
   },
   server: { host: true },
+  test: {
+    include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
+    environment: 'jsdom',
+    setupFiles: ['./tests/setup.ts'],
+    // A developer .env.local must not point tests at a real machine.
+    env: { VITE_GATEWAY_URL: 'http://gateway.test' },
+    restoreMocks: true,
+  },
 })

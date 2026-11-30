@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { findGhostShot, ghostMatch, ghostTrace, initialTimeSpan, matchesGhost, profileIdentity, profilePlan, targetTrace, timeSpan, yDomain } from "../src/components/shotGraph.ts";
 
 // Decaid profile/shot wire shape; deliberately different controlled channels.

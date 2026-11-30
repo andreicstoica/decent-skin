@@ -1,9 +1,7 @@
-import { test, afterEach } from 'node:test';
+import { test } from "vitest";
 import assert from 'node:assert/strict';
 import { saveShotBean } from '../src/api/shotBean.ts';
-const originalFetch = globalThis.fetch;
 const body = (init?: RequestInit) => JSON.parse(String(init?.body));
-afterEach(() => { globalThis.fetch = originalFetch; });
 const selected = { beanBatchId: 'bag-real', coffeeName: 'Real coffee', coffeeRoaster: 'Roaster' };
 
 test('reassigns testing context canonically without overwriting ratings or brew context', async () => {

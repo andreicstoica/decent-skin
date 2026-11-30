@@ -2,37 +2,41 @@
 
 ## Today
 
-- Run `npm test` (`node --experimental-strip-types --test tests/*`).
-- `npm run build` runs `tsc -b`, which typechecks `tests/` through
-  `tsconfig.test.json`. A test with a wrong fixture shape fails the build.
-- Every test is `tests/<module>.test.ts`, named after the module it covers,
-  using `node:test` and `node:assert/strict`.
-- Test pure modules: `src/api/flushPresets.ts`, `shotBean.ts`,
-  `shotDiscard.ts`, `cleaningPlan.ts`, `src/components/shotGraph.ts`.
-  Anything that imports `src/api/gateway.ts` cannot load under node,
-  because that module reads `window` and `import.meta.env`. Put decision
-  logic in a pure module and keep the hook thin.
+- Run `npm test` (`vitest run`, jsdom, config in `vite.config.ts`).
+  `npm run build` also typechecks `tests/` through `tsconfig.test.json`.
+- Files are `tests/<module>.test.ts`, or `.test.tsx` for hooks, named
+  after the module they cover. Use `vitest` for `test`/`describe`/`expect`;
+  `node:assert/strict` in older files is fine.
+- `tests/setup.ts` restores `fetch` and `WebSocket` and unmounts after each
+  test. Tests run with `VITE_GATEWAY_URL=http://gateway.test`, so a local
+  `.env.local` can never point a test at the real machine.
+- Hooks: render with `renderHook(..., { wrapper: queryWrapper() })` and fake
+  the gateway with `tests/support/gateway.ts`:
+  - `fakeGateway()` routes `"METHOD /path"` to handlers and records
+    `calls` in order. Unrouted requests answer 404. Assert write order
+    from `calls` (see `tests/useCleaning.test.tsx`).
+  - `fakeSockets()` replaces `WebSocket`; `push(path, frame)` delivers a
+    frame (see `tests/useShotFinished.test.tsx`).
+- Pure decision logic still goes in its own module (`shotDiscard.ts`,
+  `cleaningPlan.ts`) with a plain unit test; the hook test covers wiring.
 - Type fixtures with the real types (`const record: CleaningProfileRecord`),
   so a type change breaks the test, not the tablet.
-- Stub `globalThis.fetch` per test and restore it in `afterEach` (see
-  `tests/shotBean.test.ts`).
 - Machine facts every test of machine flows must respect: the skin never
   starts espresso (the group head controller does), and Decaid does not
   save shots whose profile `beverage_type` is `cleaning`.
+- jsdom 31 asks for Node 24.15 or later. It runs on 24.14 with an engine
+  warning; upgrade Node before adding CI.
 
 ## Next (planned, not built)
 
 Staged from a review of this repo. Each step is its own pull request.
 
-1. **Vitest, jsdom, React Testing Library.** Reuses `vite.config.ts`.
-   `gateway.ts` loads unchanged under jsdom. Add `tests/setup.ts` that
-   stubs `fetch` and `WebSocket` on the `/api/v1/` path and pins
-   `VITE_GATEWAY_URL`. Switch the five current files from `node:test` to
-   `vitest` imports. Vitest 5.1 accepts Vite 8 as a peer. About 100 lines.
+1. Done: Vitest, jsdom, React Testing Library, shared gateway fakes.
 2. **CI** (`.github/workflows/ci.yml`): Node 24, `npm ci`, lint, build,
    unit tests. About 40 lines.
-3. **Hook tests** with fake timers: `useShotFinished`, `useCleaning`,
-   `useCountdown`, `useJsonSocket` reconnect. About 300 lines.
+3. **Hook tests** with fake timers. Done: `useCleaning`, `useShotFinished`.
+   Next: the `/shots/latest` fallback path, `useCountdown`,
+   `useJsonSocket` reconnect, and `CleaningWizard` step flow.
 4. **Playwright e2e against `vite preview`** of the built `dist`, with a
    mocked gateway in `e2e/gateway/`: typed machine-state scenarios,
    `page.route` REST handlers with per-test state, `page.routeWebSocket`
