@@ -1,0 +1,252 @@
+/**
+ * A simulated Decaid gateway and DE1 for `npm run dev:mock`. It replaces
+ * fetch and WebSocket for /api/v1 and /ws/v1, keeps its state in
+ * localStorage so a reload resumes, and adds a panel with a Group head button
+ * because the real skin cannot start espresso. Never imported by a build.
+ */
+
+type Json = Record<string, unknown>;
+type Profile = { title: string; beverage_type: string; steps: { name?: string; seconds?: number | string }[] } & Json;
+
+const KEY = "cubby-mock";
+const profiles: { id: string; isDefault: boolean; visibility: string; profile: Profile }[] = [
+  { id: "p-milky", isDefault: true, visibility: "visible", profile: { title: "Flow profile for milky drinks", beverage_type: "espresso", target_weight: 36, steps: [{ name: "Fill", seconds: 8 }, { name: "Pour", seconds: 22 }] } },
+  { id: "p-turbo", isDefault: false, visibility: "visible", profile: { title: "Sey Turbo", beverage_type: "espresso", target_weight: 40, steps: [{ name: "Pour", seconds: 18 }] } },
+  {
+    id: "p-clean", isDefault: true, visibility: "hidden",
+    profile: {
+      title: "Cleaning/Forward Flush x5", beverage_type: "cleaning",
+      steps: Array.from({ length: 9 }, (_, i) => ({ name: i % 2 ? `Pause ${(i + 1) / 2}` : `Pressure rise ${i / 2 + 1}`, seconds: i === 0 ? 20 : 15 })),
+    },
+  },
+];
+
+interface State {
+  machine: string;
+  substate: string;
+  workflow: Json & { profile: Profile; rinseData: { duration: number; targetTemperature: number; flow: number } };
+  store: Record<string, unknown>;
+  shots: (Json & { id: string; timestamp: string })[];
+  speed: number;
+}
+
+const initial = (): State => ({
+  machine: "idle",
+  substate: "idle",
+  workflow: {
+    id: "wf", profile: profiles[0].profile,
+    context: { coffeeName: "Neon Sorbet", coffeeRoaster: "September", targetDoseWeight: 18, targetYield: 36, grinderSetting: "12" },
+    rinseData: { targetTemperature: 90, duration: 5, flow: 6 },
+    steamSettings: { targetTemperature: 150, duration: 30, flow: 1.5 },
+    hotWaterData: { targetTemperature: 85, duration: 30, volume: 200, flow: 8 },
+  },
+  store: {},
+  shots: [],
+  speed: 5,
+});
+
+let state: State = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as State | null;
+    return saved ? { ...initial(), ...saved, machine: "idle", substate: "idle" } : initial();
+  } catch {
+    return initial();
+  }
+})();
+const save = () => {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode */ }
+};
+
+// ---- sockets ----
+
+type Listener = { path: string; deliver: (frame: unknown) => void };
+const listeners = new Set<Listener>();
+const emit = (path: string, frame: unknown) => listeners.forEach((l) => l.path.endsWith(path) && l.deliver(frame));
+
+class MockSocket extends EventTarget {
+  static readonly CONNECTING = 0;
+  static readonly OPEN = 1;
+  static readonly CLOSING = 2;
+  static readonly CLOSED = 3;
+  readyState = 0;
+  onopen: ((e: Event) => void) | null = null;
+  onmessage: ((e: MessageEvent) => void) | null = null;
+  onclose: ((e: Event) => void) | null = null;
+  onerror: ((e: Event) => void) | null = null;
+  private listener: Listener;
+  readonly url: string;
+  constructor(url: string) {
+    super();
+    this.url = url;
+    this.listener = { path: new URL(url).pathname, deliver: (frame) => this.onmessage?.(new MessageEvent("message", { data: JSON.stringify(frame) })) };
+    listeners.add(this.listener);
+    setTimeout(() => {
+      this.readyState = 1;
+      this.onopen?.(new Event("open"));
+      if (url.includes("/scale/snapshot")) this.listener.deliver({ status: "disconnected" });
+    }, 30);
+  }
+  send() {}
+  close() {
+    listeners.delete(this.listener);
+    this.readyState = 3;
+  }
+}
+
+setInterval(() => {
+  const pouring = state.machine === "espresso" && state.substate === "pouring";
+  emit("/machine/snapshot", {
+    timestamp: new Date().toISOString(),
+    state: { state: state.machine, substate: state.substate },
+    flow: pouring ? 2 : 0, pressure: pouring ? 8.5 : 0, targetFlow: 0, targetPressure: 0,
+    mixTemperature: 92, groupTemperature: 92, targetMixTemperature: 92, targetGroupTemperature: 92,
+    profileFrame: 0, steamTemperature: 140,
+  });
+}, 200);
+
+// ---- machine ----
+
+let timer: number | undefined;
+let pull: { id: string; startedAt: number; seconds: number } | null = null;
+
+function setMachine(machine: string, substate = machine === "espresso" ? "pouring" : "idle") {
+  state.machine = machine;
+  state.substate = substate;
+  render();
+}
+
+function runFor(seconds: number, then: () => void) {
+  window.clearTimeout(timer);
+  timer = window.setTimeout(then, (seconds * 1000) / state.speed);
+}
+
+function finishPull() {
+  if (!pull) return;
+  const nominal = Math.min(pull.seconds, ((Date.now() - pull.startedAt) * state.speed) / 1000);
+  const id = pull.id;
+  const start = Date.now() - nominal * 1000;
+  pull = null;
+  if (state.workflow.profile.beverage_type !== "cleaning") {
+    const at = (s: number, substate: string) => ({ machine: { timestamp: new Date(start + s * 1000).toISOString(), state: { substate } } });
+    state.shots.unshift({
+      id, timestamp: new Date(start).toISOString(), workflow: { profile: state.workflow.profile, context: state.workflow.context },
+      measurements: [at(0, "preinfusion"), at(nominal, "pouring"), at(nominal + 1, "pouringDone")], annotations: {},
+    });
+  }
+  setMachine("idle");
+  save();
+  emit("/machine/shotState", { event: "state", state: "finished", shotId: id, timestamp: new Date().toISOString(), scaleConnected: false, scaleLost: false, machineHasAutonomousSAW: false });
+}
+
+function pressGroupHead(seconds?: number) {
+  if (state.machine !== "idle") return;
+  const total = seconds ?? state.workflow.profile.steps.reduce((sum, step) => sum + Number(step.seconds ?? 0), 0);
+  pull = { id: `shot-${Date.now()}`, startedAt: Date.now(), seconds: total };
+  setMachine("espresso", "preinfusion");
+  emit("/machine/shotState", { event: "state", state: "pouring", shotId: pull.id, timestamp: new Date().toISOString(), scaleConnected: false, scaleLost: false, machineHasAutonomousSAW: false });
+  window.setTimeout(() => state.machine === "espresso" && setMachine("espresso", "pouring"), 400);
+  runFor(total, finishPull);
+}
+
+function requestState(next: string) {
+  if (next === "espresso") throw new Error("The group head controller owns espresso start");
+  if (next === "idle") {
+    window.clearTimeout(timer);
+    if (pull) finishPull();
+    else setMachine("idle");
+    return;
+  }
+  setMachine(next);
+  const seconds = next === "flush" ? state.workflow.rinseData.duration : next === "steam" || next === "hotWater" ? 30 : 0;
+  if (seconds > 0) runFor(seconds, () => setMachine("idle"));
+}
+
+// ---- REST ----
+
+function merge(base: Json, patch: Json): Json {
+  const out: Json = { ...base };
+  for (const [k, v] of Object.entries(patch)) {
+    const b = out[k];
+    out[k] = b && v && typeof b === "object" && typeof v === "object" && !Array.isArray(b) && !Array.isArray(v) ? merge(b as Json, v as Json) : v;
+  }
+  return out;
+}
+
+function route(method: string, path: string, body: unknown): [number, unknown] {
+  const [pathname] = path.split("?");
+  if (pathname.startsWith("/profiles")) return [200, profiles];
+  if (pathname === "/workflow") {
+    if (method === "PUT") {
+      state.workflow = merge(state.workflow, body as Json) as State["workflow"];
+      save();
+    }
+    return [200, state.workflow];
+  }
+  if (pathname === "/machine/profile" && method === "POST") return [200, null];
+  if (pathname.startsWith("/machine/state/") && method === "PUT") {
+    try {
+      requestState(pathname.split("/").pop()!);
+      return [200, {}];
+    } catch (error) {
+      return [400, { error: String(error) }];
+    }
+  }
+  if (pathname.startsWith("/store/")) {
+    if (method === "GET") return pathname in state.store ? [200, state.store[pathname]] : [404, { error: "not found" }];
+    if (method === "POST") state.store[pathname] = body;
+    if (method === "DELETE") delete state.store[pathname];
+    save();
+    return [200, {}];
+  }
+  if (pathname === "/shots") return [200, { items: state.shots, total: state.shots.length }];
+  if (pathname === "/shots/latest") return state.shots[0] ? [200, state.shots[0]] : [404, { error: "none" }];
+  if (pathname.startsWith("/shots/")) {
+    const id = decodeURIComponent(pathname.slice("/shots/".length));
+    const index = state.shots.findIndex((s) => s.id === id);
+    if (index < 0) return [404, { error: "not found" }];
+    if (method === "DELETE") state.shots.splice(index, 1);
+    if (method === "PUT") state.shots[index] = merge(state.shots[index], body as Json) as State["shots"][number];
+    save();
+    return [200, state.shots[index] ?? {}];
+  }
+  if (pathname === "/settings") return [200, { gatewayMode: "tracking", themeMode: "system" }];
+  if (pathname === "/machine/settings") return [200, { fan: 50, usb: false, flushTemp: 90, flushTimeout: 5, flushFlow: 6, hotWaterFlow: 8, steamFlow: 1.5, tankTemp: 0 }];
+  if (/^\/(beans|bean-batches|grinders|devices|presence\/schedules|webui\/skins)$/.test(pathname)) return [200, []];
+  return [404, { error: "mock: no route" }];
+}
+
+const realFetch = window.fetch.bind(window);
+window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+  if (!url.pathname.startsWith("/api/v1")) return realFetch(input, init);
+  const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+  const [status, json] = route((init?.method ?? "GET").toUpperCase(), url.pathname.slice(7) + url.search, body);
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  return new Response(JSON.stringify(json), { status, headers: { "Content-Type": "application/json" } });
+};
+window.WebSocket = MockSocket as unknown as typeof WebSocket;
+
+// ---- panel ----
+
+const panel = document.createElement("div");
+panel.setAttribute("style", "position:fixed;left:12px;bottom:12px;z-index:9999;display:flex;gap:6px;align-items:center;padding:8px;border-radius:8px;font:12px ui-monospace,monospace;background:#111;color:#eee;box-shadow:0 2px 10px rgba(0,0,0,.4)");
+function render() {
+  panel.innerHTML = "";
+  const label = document.createElement("span");
+  label.textContent = `mock DE1: ${state.machine}${state.machine === "espresso" ? ` (${state.workflow.profile.title})` : ""}`;
+  panel.append(label);
+  const button = (text: string, onClick: () => void) => {
+    const b = document.createElement("button");
+    b.textContent = text;
+    b.setAttribute("style", "font:inherit;padding:6px 8px;border-radius:6px;border:1px solid #555;background:#222;color:#eee;cursor:pointer");
+    b.onclick = onClick;
+    panel.append(b);
+  };
+  button("Group head", () => (state.machine === "espresso" ? requestState("idle") : pressGroupHead()));
+  button("3 s shot", () => pressGroupHead(3));
+  button(`Speed ×${state.speed}`, () => { state.speed = state.speed === 1 ? 5 : 1; save(); render(); });
+  button("Reset", () => { localStorage.removeItem(KEY); location.reload(); });
+}
+render();
+document.addEventListener("DOMContentLoaded", () => document.body.append(panel));
+if (document.body) document.body.append(panel);

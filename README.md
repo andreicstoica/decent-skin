@@ -21,6 +21,8 @@ npm run dev
 
 Run `npm test` for the fixture tests (Node 22+), and `npm run lint` before submitting changes.
 
+To try the skin without a machine, run `npm run dev:mock`. It simulates Decaid and the DE1, with a Group head button for pulls. See [docs/testing.md](docs/testing.md).
+
 The skin connects to Decaid on port `8080` of the same host. For a development gateway on another host, copy `.env.example` to `.env.local` and set `VITE_GATEWAY_URL`. Leave that override unset when building for distribution.
 
 ## Build an installable release

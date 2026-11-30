@@ -27,6 +27,16 @@
 - jsdom 31 asks for Node 24.15 or later. It runs on 24.14 with an engine
   warning; upgrade Node before adding CI.
 
+## Try it by hand without a machine
+
+`npm run dev:mock` serves the skin on port 5193 against a simulated Decaid
+and DE1 (`src/dev/mockGateway.ts`). A panel at the bottom left has
+**Group head** (start or stop a pull of the loaded profile), **3 s shot**,
+**Speed** (×5 runs cycles faster; stored shot lengths stay real), and
+**Reset**. State survives a reload. Like Decaid, the mock answers
+`finished` with an id for cleaning pulls but saves no record, and refuses
+`PUT /machine/state/espresso`. The build drops this module.
+
 ## Next (planned, not built)
 
 Staged from a review of this repo. Each step is its own pull request.

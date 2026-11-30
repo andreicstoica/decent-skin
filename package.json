@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:mock": "vite --mode mock --port 5193",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
