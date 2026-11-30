@@ -28,6 +28,7 @@ interface State {
   store: Record<string, unknown>;
   shots: (Json & { id: string; timestamp: string })[];
   speed: number;
+  presence: { userPresenceEnabled: boolean; sleepTimeoutMinutes: number };
 }
 
 const initial = (): State => ({
@@ -43,6 +44,7 @@ const initial = (): State => ({
   store: {},
   shots: [],
   speed: 5,
+  presence: { userPresenceEnabled: true, sleepTimeoutMinutes: 30 },
 });
 
 let state: State = (() => {
@@ -183,6 +185,15 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
     return [200, state.workflow];
   }
   if (pathname === "/machine/profile" && method === "POST") return [200, null];
+  if (pathname === "/machine/heartbeat" && method === "POST") return [200, { timeout: state.presence.sleepTimeoutMinutes * 60 }];
+  if (pathname === "/presence/settings") {
+    if (method === "POST") {
+      state.presence = { ...state.presence, ...(body as Partial<State["presence"]>) };
+      save();
+    }
+    return [200, { ...state.presence, schedules: [] }];
+  }
+  if (pathname === "/update") return [200, { phase: "available", latestVersion: "0.9.4", releaseUrl: "https://github.com/decentespresso/decaid/releases", installable: false }];
   if (pathname.startsWith("/machine/state/") && method === "PUT") {
     try {
       requestState(pathname.split("/").pop()!);
@@ -254,6 +265,7 @@ function render() {
   button("Group head", () => (state.machine === "espresso" ? requestState("idle") : pressGroupHead()));
   button("3s shot", () => pressGroupHead(3));
   button(`Speed ×${state.speed}`, () => { state.speed = state.speed === 1 ? 5 : 1; save(); render(); });
+  button("Abort", () => emit("/machine/shotState", { event: "decision", state: "idle", shotId: null, decision: { kind: "abort", reason: "noScale" }, timestamp: new Date().toISOString(), scaleConnected: false, scaleLost: false, machineHasAutonomousSAW: false }));
   button("Reset", () => { localStorage.removeItem(KEY); location.reload(); });
   button("–", () => { collapsed = true; render(); });
 }
