@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleaningSteps, fiveSecondCycle, isCleaningProfile, resolveCleaningProfile } from "../src/api/cleaningPlan.ts";
+import { cleaningSteps, fiveSecondCycle, isCleaningProfile, resolveCleaningProfile, type CleaningProfileRecord } from "../src/api/cleaningPlan.ts";
 
-const forwardFlush = {
+const forwardFlush: CleaningProfileRecord = {
   id: "forward-flush",
   isDefault: false,
   visibility: "visible",
@@ -16,13 +16,13 @@ const forwardFlush = {
   },
 };
 
-const otherCleaning = {
+const otherCleaning: CleaningProfileRecord = {
   id: "rinse",
   visibility: "visible",
   profile: { title: "Rinse", beverage_type: "cleaning", steps: [{ name: "Step", seconds: "10.00" }] },
 };
 
-const espresso = {
+const espresso: CleaningProfileRecord = {
   id: "espresso",
   visibility: "visible",
   profile: { title: "Espresso", beverage_type: "espresso", steps: [] },

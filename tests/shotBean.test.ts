@@ -2,6 +2,7 @@ import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { saveShotBean } from '../src/api/shotBean.ts';
 const originalFetch = globalThis.fetch;
+const body = (init?: RequestInit) => JSON.parse(String(init?.body));
 afterEach(() => { globalThis.fetch = originalFetch; });
 const selected = { beanBatchId: 'bag-real', coffeeName: 'Real coffee', coffeeRoaster: 'Roaster' };
 
@@ -9,8 +10,8 @@ test('reassigns testing context canonically without overwriting ratings or brew 
   const stored = { id: 'shot-1', workflow: { context: { coffeeName: 'testing', beanBatchId: 'test', grinderSetting: '2', targetDoseWeight: 18 }, profile: { title: 'Turbo' } }, annotations: { enjoyment: 8, extras: { unknown: true } } };
   globalThis.fetch = async (url, init) => {
     assert.equal(url, 'http://fixture/shots/shot-1');
-    assert.equal(init.method, 'PUT');
-    const patch = JSON.parse(init.body);
+    assert.equal(init?.method, 'PUT');
+    const patch = body(init);
     assert.deepEqual(patch, { workflow: { context: selected } });
     Object.assign(stored.workflow.context, patch.workflow.context);
     return Response.json(stored);
@@ -23,7 +24,7 @@ test('reassigns testing context canonically without overwriting ratings or brew 
 test('supports correction without a batch, clearing the old wrong bag', async () => {
   const selection = { ...selected, beanBatchId: null };
   globalThis.fetch = async (_url, init) => {
-    assert.equal(JSON.parse(init.body).workflow.context.beanBatchId, null);
+    assert.equal(body(init).workflow.context.beanBatchId, null);
     return Response.json({ id: 'shot-1', workflow: { context: { coffeeName: selected.coffeeName, coffeeRoaster: selected.coffeeRoaster } } });
   };
   await saveShotBean('fixture', 'shot-1', selection);
