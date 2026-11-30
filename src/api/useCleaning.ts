@@ -98,18 +98,16 @@ export function useCleaning(): UseCleaning {
         return false;
       }
 
-      // Save the espresso profile before overwriting it. An earlier unfinished run
-      // keeps its saved profile; a cleaning profile is never saved. Without a
-      // saved profile there is nothing to restore, so do not load.
-      let saved = await readPendingRestore();
-      if (!saved) {
-        const workflowRes = await fetch(restUrl("/workflow"));
-        if (!workflowRes.ok) throw new Error(`Gateway returned ${workflowRes.status}`);
-        const workflow = (await workflowRes.json()) as WorkflowSnapshot;
-        if (!workflow.profile || isCleaningProfile(workflow.profile)) throw new Error("No espresso profile to restore");
-        await savePendingRestore(workflow.profile);
-        saved = workflow.profile;
-      }
+      // Save the loaded espresso profile before overwriting it. Only when the
+      // machine still holds a cleaning profile (an interrupted run) is the
+      // earlier saved profile kept; otherwise it is stale and the user's
+      // current choice wins. Without a profile to restore, do not load.
+      const workflowRes = await fetch(restUrl("/workflow"));
+      if (!workflowRes.ok) throw new Error(`Gateway returned ${workflowRes.status}`);
+      const current = ((await workflowRes.json()) as WorkflowSnapshot).profile;
+      const saved = isCleaningProfile(current) ? await readPendingRestore() : current ?? null;
+      if (!saved) throw new Error("No espresso profile to restore");
+      if (saved === current) await savePendingRestore(saved);
       original.current = saved;
       void client.invalidateQueries({ queryKey: restoreKey });
 

@@ -42,6 +42,8 @@ export function CleaningWizard({ state, onClose, onFinished }: {
   const [dumped, setDumped] = useState(false);
   // Whether the machine ran the mode the current step waits for.
   const [ran, setRan] = useState(false);
+  // A Stop tapped here ends the run early; that idle must not count as done.
+  const [stoppedEarly, setStoppedEarly] = useState(false);
   const [prevState, setPrevState] = useState<MachineState>(state);
 
   const steps = kind ? cleaningSteps(kind) : [];
@@ -53,6 +55,7 @@ export function CleaningWizard({ state, onClose, onFinished }: {
     setStepIndex((index) => index + 1);
     setDumped(false);
     setRan(false);
+    setStoppedEarly(false);
   }, []);
 
   if (state !== prevState) {
@@ -60,7 +63,10 @@ export function CleaningWizard({ state, onClose, onFinished }: {
     if (state === awaits) setRan(true);
     // A cycle or the first flush ends when the machine drops back to idle; the
     // final flush waits for "Done flushing", since one flush may be too short.
-    if (state === "idle" && ran && current !== "finalFlush" && !cancelling) advance();
+    if (state === "idle" && ran && stoppedEarly) {
+      setRan(false);
+      setStoppedEarly(false);
+    } else if (state === "idle" && ran && current !== "finalFlush" && !cancelling) advance();
   }
 
   // Entering Done restores the espresso profile and (full only) marks cleaned.
@@ -112,6 +118,11 @@ export function CleaningWizard({ state, onClose, onFinished }: {
   // While a stop or restore is in flight, the user cannot back out of
   // cancelling, or the idle transition could finish the clean.
   const stopping = command.isPending || restoring;
+
+  const stopEarly = () => {
+    setStoppedEarly(true);
+    command.mutate("idle", { onError: () => setStoppedEarly(false) });
+  };
 
   const keepGoing = () => {
     setConfirming(false);
@@ -254,7 +265,7 @@ export function CleaningWizard({ state, onClose, onFinished }: {
                       type="button"
                       className="btn btn--danger"
                       disabled={command.isPending}
-                      onClick={() => command.mutate("idle")}
+                      onClick={stopEarly}
                     >
                       Stop
                     </button>
@@ -300,7 +311,7 @@ export function CleaningWizard({ state, onClose, onFinished }: {
                       type="button"
                       className="btn btn--danger"
                       disabled={command.isPending}
-                      onClick={() => command.mutate("idle")}
+                      onClick={stopEarly}
                     >
                       Stop
                     </button>

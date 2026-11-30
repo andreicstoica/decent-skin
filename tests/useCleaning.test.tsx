@@ -107,4 +107,16 @@ describe("useCleaning", () => {
     expect(result.current.noProfile).toBe(true);
     expect(gw.calls.filter((c) => !c.startsWith("GET"))).toEqual([]);
   });
+
+  test("replaces a stale saved profile with the profile now loaded", async () => {
+    const { state } = machine();
+    // An interrupted clean left Sey Turbo saved, then the user picked another profile.
+    state.store = { profile: { title: "Sey Turbo", beverage_type: "espresso" } };
+    const { result } = renderHook(() => useCleaning(), { wrapper: queryWrapper() });
+
+    await act(async () => expect(await result.current.load()).toBe(true));
+    await act(async () => void (await result.current.restore()));
+
+    expect(state.onMachine).toBe(espresso.title);
+  });
 });

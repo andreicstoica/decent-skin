@@ -107,9 +107,11 @@ export function BeansView({ initialAdd = false }: { initialAdd?: boolean }) {
   const lastShot = useMemo(() => lastShotByBean(items ?? [], shots ?? []), [items, shots]);
   const q = fold(query);
   const roasters = useMemo(() => listRoasters(items ?? []), [items]);
+  // A roaster whose last bag was archived is no longer a choice; fall back to all.
+  const activeRoaster = roasters.includes(roaster) ? roaster : "";
   const shown = useMemo(
-    () => (items ?? []).filter((item) => matches(item, q) && matchesRoaster(item.bean, roaster)),
-    [items, q, roaster],
+    () => (items ?? []).filter((item) => matches(item, q) && matchesRoaster(item.bean, activeRoaster)),
+    [items, q, activeRoaster],
   );
 
   const recent = useMemo(() => {
@@ -293,8 +295,8 @@ export function BeansView({ initialAdd = false }: { initialAdd?: boolean }) {
           <div className="beans__filters" role="group" aria-label="Filter by roaster">
             <button
               type="button"
-              className={`chip ${roaster === "" ? "chip--on" : ""}`}
-              aria-pressed={roaster === ""}
+              className={`chip ${activeRoaster === "" ? "chip--on" : ""}`}
+              aria-pressed={activeRoaster === ""}
               onClick={() => setRoaster("")}
             >
               All roasters
@@ -303,8 +305,8 @@ export function BeansView({ initialAdd = false }: { initialAdd?: boolean }) {
               <button
                 type="button"
                 key={name}
-                className={`chip ${roaster === name ? "chip--on" : ""}`}
-                aria-pressed={roaster === name}
+                className={`chip ${activeRoaster === name ? "chip--on" : ""}`}
+                aria-pressed={activeRoaster === name}
                 onClick={() => setRoaster(name)}
               >
                 {name}
@@ -318,7 +320,7 @@ export function BeansView({ initialAdd = false }: { initialAdd?: boolean }) {
             <h2 className="empty__h">
               {query.trim()
                 ? `Nothing matches “${query}”`
-                : `No bags from ${roaster}`}
+                : `No bags from ${activeRoaster}`}
             </h2>
             <p className="empty__p">
               {query.trim() ? "Clear the search" : "Choose “All roasters”"} to see all {items?.length ?? 0} bags.

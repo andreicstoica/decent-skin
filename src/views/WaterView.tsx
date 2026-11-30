@@ -10,6 +10,8 @@ import {
 import type { MachineState } from "../api/types";
 import { CleaningWizard } from "../components/CleaningWizard";
 import { useCleaning, usePendingCleaningRestore } from "../api/useCleaning";
+import { isCleaningProfile } from "../api/cleaningPlan";
+import { useWorkflow } from "../api/useWorkflow";
 
 type Water = ReturnType<typeof useWater>;
 
@@ -133,6 +135,10 @@ export function Cleaning({ state, onCleaned }: { state: MachineState; onCleaned?
   const [armed, setArmed] = useState<MachineCommand | null>(null);
   const [cleaningOpen, setCleaningOpen] = useState(false);
   const { data: pendingRestore } = usePendingCleaningRestore();
+  const { data: workflow } = useWorkflow();
+  // A saved profile only needs restoring while the machine holds a cleaning
+  // profile; after the user picks another profile it is stale.
+  const stranded = !!pendingRestore && isCleaningProfile(workflow?.profile);
   const leftover = useCleaning();
 
   useEffect(() => {
@@ -232,7 +238,7 @@ export function Cleaning({ state, onCleaned }: { state: MachineState; onCleaned?
       {(command.isError || markCleaned.isError || setCleanInterval.isError) && (
         <p className="err" role="alert">Command failed.</p>
       )}
-      {pendingRestore && !cleaningOpen && (
+      {stranded && !cleaningOpen && (
         <div className="field">
           <span className="row__sub">The cleaning profile may still be loaded.</span>
           <button

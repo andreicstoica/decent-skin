@@ -161,7 +161,7 @@ export function ShotsView() {
 
       {entries.length === 0 ? (
         <div className="empty empty--inline">
-          <h2 className="empty__h">{isError ? "Could not load shots" : "No shots rated 4+"}</h2>
+          <h2 className="empty__h">{isError ? "Could not load shots" : `No shots rated ${TOP_RATED_MIN_ENJOYMENT}+`}</h2>
           {isError ? (
             <button type="button" className="btn btn--quiet" onClick={() => void refetch()}>Try again</button>
           ) : (

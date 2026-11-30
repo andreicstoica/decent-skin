@@ -42,7 +42,7 @@ export interface Workflow {
   id?: string;
   name?: string;
   description?: string;
-  profile?: { title?: string };
+  profile?: { title?: string; beverage_type?: string };
   context?: WorkflowContext;
   steamSettings?: SteamSettings;
   hotWaterData?: HotWaterData;
