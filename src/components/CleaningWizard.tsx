@@ -249,7 +249,7 @@ export function CleaningWizard({ state, onClose, onFinished }: {
               </>
             ) : CYCLE_STEPS.has(current!) ? (
               <>
-                <p className="clean__sub">Press the espresso button on the group head. The machine runs 5 sec on, 5 sec off, five times.</p>
+                <p className="clean__sub">Press the espresso button on the group head. The machine runs Decent's Forward Flush x5: five pressure pulses, about 2 min 20 sec.</p>
                 <div className="clean__live">
                   <span className={`clean__state ${cycleStatus === "running" ? "clean__state--running" : cycleStatus === "done" ? "clean__state--done" : ""}`}>
                     {cycleStatus === "waiting" ? "Waiting for the group head" : cycleStatus === "running" ? "Running" : "Done"}

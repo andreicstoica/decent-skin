@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { cleaningSteps, fiveSecondCycle, isCleaningProfile, resolveCleaningProfile, type CleaningProfileRecord } from "../src/api/cleaningPlan.ts";
+import { cleaningSteps, isCleaningProfile, resolveCleaningProfile, type CleaningProfileRecord } from "../src/api/cleaningPlan.ts";
 
 const forwardFlush: CleaningProfileRecord = {
   id: "forward-flush",
@@ -59,29 +59,6 @@ test("isCleaningProfile matches the cleaning beverage type in any case", () => {
   assert.equal(isCleaningProfile({ beverage_type: "CLEANING" }), true);
   assert.equal(isCleaningProfile({ beverage_type: "espresso" }), false);
   assert.equal(isCleaningProfile(null), false);
-});
-
-test("fiveSecondCycle shortens every step and relabels the profile", () => {
-  const out = fiveSecondCycle(forwardFlush.profile);
-  assert.equal(out.title, "Cleaning/Forward Flush x5 (5s)");
-  assert.equal(out.beverage_type, "cleaning");
-  assert.deepEqual(out.steps?.map((s) => s.seconds), [5, 5]);
-  assert.equal(out.steps?.[0].name, "Pressure rise 1");
-  assert.equal(out.steps?.[0].pressure, 2);
-});
-
-test("fiveSecondCycle preserves fields it does not touch", () => {
-  const profile = { ...forwardFlush.profile, target_weight: 42 };
-  const out = fiveSecondCycle(profile);
-  assert.equal(out.target_weight, 42);
-});
-
-test("fiveSecondCycle does not mutate its input", () => {
-  const before = JSON.stringify(forwardFlush.profile);
-  const out = fiveSecondCycle(forwardFlush.profile);
-  assert.equal(JSON.stringify(forwardFlush.profile), before);
-  assert.notEqual(out, forwardFlush.profile);
-  assert.notEqual(out.steps, forwardFlush.profile.steps);
 });
 
 test("cleaningSteps lists the full and light flows in order", () => {

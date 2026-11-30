@@ -1,10 +1,10 @@
 import { useCallback, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "./gateway";
-import { fiveSecondCycle, isCleaningProfile, resolveCleaningProfile, type CleaningProfileRecord } from "./cleaningPlan";
+import { isCleaningProfile, resolveCleaningProfile, type CleaningProfileRecord } from "./cleaningPlan";
 
 /**
- * Loads Decaid's "Cleaning/Forward Flush x5" profile shortened to 5 sec steps,
+ * Loads Decent's "Cleaning/Forward Flush x5" profile exactly as shipped,
  * and restores the espresso profile that was active before it.
  */
 
@@ -128,7 +128,7 @@ export function useCleaning(): UseCleaning {
       // Loaded from the moment the write is sent: if its response is lost,
       // Cancel must still restore.
       setLoaded(true);
-      await loadOnMachine(fiveSecondCycle(record.profile));
+      await loadOnMachine(record.profile);
       client.invalidateQueries({ queryKey: ["workflow"] });
       return true;
     } catch (error) {

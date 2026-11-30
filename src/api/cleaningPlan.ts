@@ -64,19 +64,6 @@ export function isCleaningProfile(profile: { beverage_type?: string } | null | u
   return (profile?.beverage_type ?? "").toLowerCase() === "cleaning";
 }
 
-/**
- * A copy of the cleaning profile with every step shortened to five seconds.
- * The input is never mutated.
- */
-export function fiveSecondCycle(profile: CleaningProfile): CleaningProfile {
-  return {
-    ...profile,
-    title: `${profile.title} (5s)`,
-    beverage_type: "cleaning",
-    steps: (profile.steps ?? []).map((step) => ({ ...step, seconds: 5 })),
-  };
-}
-
 /** The ordered, numbered steps for a full or light clean (see the wizard). */
 export function cleaningSteps(kind: CleaningKind): CleaningStepId[] {
   return kind === "full"

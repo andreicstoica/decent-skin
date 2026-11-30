@@ -12,7 +12,7 @@ const forwardFlush = {
 
 function machine() {
   const gw = fakeGateway();
-  const state = { workflow: { profile: espresso as Record<string, unknown> }, store: null as unknown, onMachine: "" };
+  const state = { workflow: { profile: espresso as Record<string, unknown> }, store: null as unknown, onMachine: "", machineSteps: [] as unknown[] };
   gw.on("GET /profiles", () => ({ json: [forwardFlush] }));
   gw.on("GET /workflow", () => ({ json: state.workflow }));
   gw.on("PUT /workflow", (body) => {
@@ -21,6 +21,7 @@ function machine() {
   });
   gw.on("POST /machine/profile", (body) => {
     state.onMachine = (body as { title: string }).title;
+    state.machineSteps = (body as { steps?: unknown[] }).steps ?? [];
     return { json: null };
   });
   gw.on("GET /store/decent-skin/cleaning-restore", () => (state.store ? { json: state.store } : undefined));
@@ -44,7 +45,9 @@ describe("useCleaning", () => {
 
     const writes = gw.calls.filter((c) => !c.startsWith("GET"));
     expect(writes).toEqual(["POST /store/decent-skin/cleaning-restore", "PUT /workflow", "POST /machine/profile"]);
-    expect(state.onMachine).toBe("Cleaning/Forward Flush x5 (5s)");
+    expect(state.onMachine).toBe("Cleaning/Forward Flush x5");
+    // Decent's own timing, unedited.
+    expect(state.machineSteps).toEqual([{ seconds: 20 }, { seconds: 15 }]);
     expect(state.store).toEqual({ profile: espresso });
   });
 
@@ -85,7 +88,7 @@ describe("useCleaning", () => {
     const { state } = machine();
     const earlier = { title: "Sey Turbo", beverage_type: "espresso" };
     state.store = { profile: earlier };
-    state.workflow = { profile: { title: "Cleaning/Forward Flush x5 (5s)", beverage_type: "cleaning" } };
+    state.workflow = { profile: { title: "Cleaning/Forward Flush x5", beverage_type: "cleaning" } };
     const { result } = renderHook(() => useCleaning(), { wrapper: queryWrapper() });
 
     await act(async () => expect(await result.current.load()).toBe(true));
