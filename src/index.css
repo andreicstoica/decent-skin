@@ -716,12 +716,23 @@ button, input, textarea, select { touch-action: manipulation; }
 /* Legend only. The ghost toggle lives in the readout row, so the plot
    keeps its full height and has no control drawn on top of it. */
 .chart__overlay { position: absolute; inset: 0; pointer-events: none; }
-.chart__ghost-icon { display: grid; place-items: center; width: 18px; height: 18px; background: hsl(var(--bg)); border: 1px solid hsl(var(--rule)); border-radius: var(--radius-sm); }
+/* A sibling of Tare in the readout row: same 36px face, same surface and border. */
+.chart__ghost-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: hsl(var(--surface));
+  border: 1px solid hsl(var(--rule));
+  border-radius: var(--radius-sm);
+  transition: border-color var(--duration-ui) var(--ease-out), color var(--duration-ui) var(--ease-out), transform 80ms var(--ease-out);
+}
+.read__ghost:active:not(:disabled) .chart__ghost-icon { transform: scale(0.97); background: var(--veil-strong); }
 .chart__legend { position: absolute; top: 16px; right: 8px; display: flex; gap: calc(var(--band) / 2); padding: 0 4px; background: hsl(var(--bg)); color: hsl(var(--muted)); font-size: 10px; line-height: 14px; white-space: nowrap; }
 .chart__legend > span { display: inline-flex; align-items: center; gap: calc(var(--band) / 4); }
 .chart__sample { width: 10px; border-top: 2px solid currentColor; }
 .chart__sample--target { border-top-style: dashed; }
-.chart__sample--ghost { border-top-style: dotted; opacity: 0.5; }
+.chart__sample--ghost { opacity: 0.45; }
 
 
 /* ---- mode buttons (water cycles) and icon buttons ---- */
@@ -1784,6 +1795,8 @@ button, input, textarea, select { touch-action: manipulation; }
   .status--warm .status__dot { animation: none; }
   .scrim, .modal { animation: none; }
   .dots__c--edge { animation: none; }
+  .chart__ghost-icon { transition: none; }
+  .read__ghost:active .chart__ghost-icon { transform: none; }
 }
 
 /* ---- mid: small landscape tablets, where the top bar runs out of room ---- */

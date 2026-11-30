@@ -45,7 +45,7 @@ export function BrewGraph({ workflow, trace, live, elapsed, timestamp, children 
       aria-describedby={ghostStatusId} onClick={() => setGhostOn((on) => !on)}
       disabled={!match && !ghostOn} title={`Ghost comparison: ${status}`}>
       <span className="chart__ghost-icon">
-        <svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
           <path d="M3.5 10a6.5 6.5 0 0 1 13 0v5.7a.8.8 0 0 1-1.3.6l-2-1.7-2 1.7a1.8 1.8 0 0 1-2.4 0l-2-1.7-2 1.7a.8.8 0 0 1-1.3-.6Z" fill={ghostOn ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
           <path d="M7.65 9.4h.05m4.6 0h.05" stroke={ghostOn ? "hsl(var(--accent-fg))" : "currentColor"} strokeWidth="2" strokeLinecap="round" />
         </svg>

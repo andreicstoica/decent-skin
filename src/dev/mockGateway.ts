@@ -36,7 +36,7 @@ const initial = (): State => ({
   substate: "idle",
   workflow: {
     id: "wf", profile: profiles[0].profile,
-    context: { coffeeName: "Neon Sorbet", coffeeRoaster: "September", targetDoseWeight: 18, targetYield: 36, grinderSetting: "12" },
+    context: { coffeeName: "Neon Sorbet", coffeeRoaster: "September", beanBatchId: "batch-neon", targetDoseWeight: 18, targetYield: 36, grinderSetting: "12" },
     rinseData: { targetTemperature: 90, duration: 5, flow: 6 },
     steamSettings: { targetTemperature: 150, duration: 30, flow: 1.5 },
     hotWaterData: { targetTemperature: 85, duration: 30, volume: 200, flow: 8 },
@@ -95,12 +95,22 @@ class MockSocket extends EventTarget {
   }
 }
 
+/** A plausible shot shape so the live line and the ghost have something to draw. Each pull varies a little. */
+let pullVariation = 1;
+function shotCurve(seconds: number) {
+  const pressure = Math.min(9, seconds * 1.4) * pullVariation;
+  const flow = seconds < 6 ? 4 - seconds * 0.4 : 1.6 + 0.4 * Math.sin(seconds / 4);
+  return { pressure, flow, weightFlow: seconds < 7 ? 0 : flow * 0.9 };
+}
+const nominalSeconds = () => (pull ? ((Date.now() - pull.startedAt) * state.speed) / 1000 : 0);
+
 setInterval(() => {
-  const pouring = state.machine === "espresso" && state.substate === "pouring";
+  const pouring = state.machine === "espresso";
+  const curve = shotCurve(nominalSeconds());
   emit("/machine/snapshot", {
     timestamp: new Date().toISOString(),
     state: { state: state.machine, substate: state.substate },
-    flow: pouring ? 2 : 0, pressure: pouring ? 8.5 : 0, targetFlow: 0, targetPressure: 0,
+    flow: pouring ? curve.flow : 0, pressure: pouring ? curve.pressure : 0, targetFlow: 0, targetPressure: 0,
     mixTemperature: 92, groupTemperature: 92, targetMixTemperature: 92, targetGroupTemperature: 92,
     profileFrame: 0, steamTemperature: 140,
   });
@@ -129,10 +139,15 @@ function finishPull() {
   const start = Date.now() - nominal * 1000;
   pull = null;
   if (state.workflow.profile.beverage_type !== "cleaning") {
-    const at = (s: number, substate: string) => ({ machine: { timestamp: new Date(start + s * 1000).toISOString(), state: { substate } } });
+    const at = (s: number, substate: string) => {
+      const c = shotCurve(s);
+      return { machine: { timestamp: new Date(start + s * 1000).toISOString(), state: { substate }, pressure: c.pressure, flow: c.flow }, scale: { weightFlow: c.weightFlow } };
+    };
+    const frames = Array.from({ length: Math.max(2, Math.floor(nominal * 2)) }, (_, i) => at(i / 2, i / 2 < 6 ? "preinfusion" : "pouring"));
     state.shots.unshift({
-      id, timestamp: new Date(start).toISOString(), workflow: { profile: state.workflow.profile, context: state.workflow.context },
-      measurements: [at(0, "preinfusion"), at(nominal, "pouring"), at(nominal + 1, "pouringDone")], annotations: {},
+      id, timestamp: new Date(start).toISOString(), stopReason: "machineEnded",
+      workflow: { profile: state.workflow.profile, context: state.workflow.context },
+      measurements: [...frames, at(nominal + 1, "pouringDone")], annotations: {},
     });
   }
   setMachine("idle");
@@ -144,6 +159,7 @@ function pressGroupHead(seconds?: number) {
   if (state.machine !== "idle") return;
   const total = seconds ?? state.workflow.profile.steps.reduce((sum, step) => sum + Number(step.seconds ?? 0), 0);
   pull = { id: `shot-${Date.now()}`, startedAt: Date.now(), seconds: total };
+  pullVariation = 0.85 + Math.random() * 0.25;
   setMachine("espresso", "preinfusion");
   emit("/machine/shotState", { event: "state", state: "pouring", shotId: pull.id, timestamp: new Date().toISOString(), scaleConnected: false, scaleLost: false, machineHasAutonomousSAW: false });
   window.setTimeout(() => state.machine === "espresso" && setMachine("espresso", "pouring"), 400);

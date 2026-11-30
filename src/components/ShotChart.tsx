@@ -91,7 +91,7 @@ export const ShotChart = memo(function ShotChart({ trace, label = "Live shot tra
         {plotW > 0 && plotH > 0 && (
           <svg className="chart__svg" width={width} height={height} role="img" aria-label={label} aria-describedby={descriptionId}>
             <desc id={descriptionId}>Elapsed time in seconds. Pressure in bar, flow in milliliters per second, weight flow in grams per second. {live ?
-              "Solid lines are measured. Dashed colored lines are pump targets. Faint dotted lines, when enabled, are the previous matching completed shot." :
+              "Solid lines are measured. Dashed colored lines are pump targets. Faded solid lines, when enabled, are the previous matching completed shot." :
               planned.length ? "Dashed lines show planned pressure or flow; exits can shorten steps. Planned smooth transitions show only goal markers, not predicted ramps." :
               "Solid lines are measured. Dashed colored lines are pump targets."}</desc>
             <defs><clipPath id={clipId}><rect x={PAD.left} y={PAD.top - 3} width={plotW + 1} height={plotH + 6} /></clipPath></defs>
@@ -118,7 +118,7 @@ export const ShotChart = memo(function ShotChart({ trace, label = "Live shot tra
                 </g>
               ))}
               {SERIES.map((s) => (
-                <path key={`ghost-${s.key}`} data-ghost={s.key} d={path(ghost, s.key)} fill="none" stroke={s.color} strokeOpacity={0.4} strokeWidth={2} strokeDasharray="2 5" strokeLinecap="round" />
+                <path key={`ghost-${s.key}`} data-ghost={s.key} d={path(ghost, s.key)} fill="none" stroke={s.color} strokeOpacity={0.45} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
               ))}
               {SERIES.map((s) => s.target && (
                 <path key={s.target} data-target={s.key} d={path(targets, s.target)} fill="none" stroke={s.color} strokeOpacity={0.8} strokeWidth={1.5} strokeDasharray="6 4" strokeLinejoin="round" strokeLinecap="round" />
@@ -131,7 +131,7 @@ export const ShotChart = memo(function ShotChart({ trace, label = "Live shot tra
         )}
         {(controls || showLegend) && <div className="chart__overlay">
           {controls}
-          {showLegend && <div className="chart__legend" aria-hidden="true" title="Solid: measured · Dashed: pump target · Dotted: previous matching shot">
+          {showLegend && <div className="chart__legend" aria-hidden="true" title="Solid: measured · Dashed: pump target · Faded: previous matching shot">
             <span><i className="chart__sample" />Actual</span>
             <span><i className="chart__sample chart__sample--target" />Target</span>
             {ghost.length > 0 && <span><i className="chart__sample chart__sample--ghost" />Ghost</span>}

@@ -25,6 +25,9 @@ Is it a line?
 Is it a chart channel?
  └── --ch-pressure, --ch-flow, --ch-weight. Use these, not --danger/--accent,
      so the chart palette can change on its own.
+     Line style says what the line is: solid = measured, dashed = planned
+     pump target, solid at 45% opacity = the previous shot (ghost). Never
+     dash or dot a measured line; dashes read as "planned".
 ```
 
 - `--accent` is the fill; `--accent-text` is the text color. In dark mode
