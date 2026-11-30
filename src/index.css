@@ -849,7 +849,18 @@ button, input, textarea, select { touch-action: manipulation; }
 .toolbar__acts { display: flex; align-items: center; gap: 8px; }
 
 .group { padding-bottom: 28px; }
-.group__h { padding-bottom: 10px; border-bottom: var(--rule-w) solid hsl(var(--rule)); }
+/* Every group header is one height (a 44px action, 8px, the rule), so a
+   header with a button and one without line up across the settings columns. */
+.group__h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: calc(var(--hit) + 8px + var(--rule-w));
+  padding-bottom: 8px;
+  border-bottom: var(--rule-w) solid hsl(var(--rule));
+}
+.group__h h2 { margin: 0; }
 .skins__row { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
 
 .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; height: 100%; text-align: center; }
@@ -1004,9 +1015,10 @@ button, input, textarea, select { touch-action: manipulation; }
    pixel. The row button stretches over the whole row with ::after; the star
    sits above that layer. */
 .picks {
-  --pick-cols: minmax(0, 1fr) 68px 68px 68px 132px 96px;
+  --pick-cols: minmax(0, 1fr) 68px 68px 68px 132px 84px;
   --pick-gap: 20px;
-  --picks-head: 98px;
+  /* band 16 + search 44 + gap 8 + column header 32 + rule 1 */
+  --picks-head: 101px;
 }
 .picks__head {
   position: sticky;
@@ -1018,7 +1030,7 @@ button, input, textarea, select { touch-action: manipulation; }
   background: hsl(var(--bg));
   border-bottom: var(--rule-w) solid hsl(var(--rule));
 }
-.picks__top { display: flex; align-items: center; gap: 16px; }
+.picks__top { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
 .picks__top .search { flex: 1; width: auto; min-width: 0; }
 .picks__count { flex: none; white-space: nowrap; }
 .picks__cols,
@@ -1027,14 +1039,15 @@ button, input, textarea, select { touch-action: manipulation; }
   grid-template-columns: var(--pick-cols);
   column-gap: var(--pick-gap);
   align-items: center;
-  padding: 0 10px;
+  /* No right padding: the 44px star box already insets its 18px glyph 13px. */
+  padding: 0 0 0 12px;
 }
-.picks__cols { height: 36px; }
+.picks__cols { height: 32px; }
 
 .pick {
   position: relative;
   isolation: isolate;
-  min-height: 72px;
+  min-height: 60px;
   border-bottom: var(--rule-w) solid hsl(var(--rule));
   transition: background-color var(--duration-ui) var(--ease-out);
 }
@@ -1044,7 +1057,7 @@ button, input, textarea, select { touch-action: manipulation; }
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 12px 0;
+  padding: 8px 0;
   text-align: left;
   font: inherit;
   background: none;
@@ -1057,7 +1070,7 @@ button, input, textarea, select { touch-action: manipulation; }
 .pick__hit:focus-visible::after { outline: 2px solid hsl(var(--accent-text)); outline-offset: -2px; }
 .pick__notes { max-width: 72ch; }
 .pick__n { text-align: right; white-space: nowrap; }
-.pick__shape { display: flex; justify-content: flex-end; gap: 12px; }
+.pick__shape { display: flex; justify-content: flex-end; gap: 8px; }
 .pick__shape .spark { border-bottom: var(--rule-w) solid hsl(var(--rule)); }
 .pick__acts { position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 
@@ -1086,7 +1099,7 @@ button, input, textarea, select { touch-action: manipulation; }
 .spark { display: block; flex: none; }
 .spark--empty { width: 132px; height: 44px; }
 
-.key { display: inline-flex; align-items: center; gap: 5px; }
+.key { display: inline-flex; align-items: center; gap: 4px; }
 .key__sw { width: 10px; height: 3px; border-radius: 2px; display: block; flex: none; }
 .key__sw--pressure { background: hsl(var(--ch-pressure)); }
 .key__sw--flow { background: hsl(var(--ch-flow)); }
@@ -1098,17 +1111,14 @@ button, input, textarea, select { touch-action: manipulation; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 10px;
-  margin-top: 14px;
-  margin-bottom: 4px;
+  padding: 8px 12px;
+  margin-top: 20px;
+  margin-bottom: 8px;
   background: hsl(var(--surface));
   border-radius: var(--radius-sm);
 }
 .groupbar--plain {
   position: static;
-  padding: 8px 2px 6px;
-  margin-top: 16px;
-  margin-bottom: 6px;
   background: transparent;
   border-radius: 0;
   border-bottom: var(--rule-w) solid hsl(var(--rule));
@@ -1381,16 +1391,16 @@ button, input, textarea, select { touch-action: manipulation; }
   align-items: center;
   gap: 12px;
   border-bottom: var(--rule-w) solid hsl(var(--rule));
-  padding-right: 6px;
+  padding-right: 12px;
   transition: background-color var(--duration-ui) var(--ease-out);
 }
-.bag--on { background: hsl(var(--surface)); border-radius: var(--radius-md); }
+.bag--on { background: hsl(var(--surface)); }
 .beans__bar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-  padding-bottom: 14px;
+  gap: 8px;
+  padding-bottom: 16px;
 }
 .beans__bar .search { flex: 1 1 220px; width: auto; min-width: 0; }
 .bagform__flags { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -1454,7 +1464,7 @@ button, input, textarea, select { touch-action: manipulation; }
   display: flex;
   align-items: center;
   gap: 16px;
-  min-height: 68px;
+  min-height: 60px;
   padding: 12px 8px 12px 12px;
   font: inherit;
   text-align: left;
@@ -1485,8 +1495,6 @@ button, input, textarea, select { touch-action: manipulation; }
 
 .water { display: flex; align-items: flex-start; gap: 0 48px; }
 .water__col { flex: 1 1 0; min-width: 0; }
-.group__h--row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
-.group__h--row h2 { margin: 0; }
 .section__empty { margin: 14px 0 0; }
 .section__hint { margin: 10px 0 0; }
 
@@ -1594,12 +1602,12 @@ button, input, textarea, select { touch-action: manipulation; }
   background: none;
   border: 0;
   border-bottom: var(--rule-w) solid hsl(var(--rule));
-  min-height: 58px;
-  padding: 8px 10px;
+  min-height: 60px;
+  padding: 8px 12px;
   cursor: pointer;
   transition: background-color var(--duration-ui) var(--ease-out);
 }
-.shot--head { min-height: 32px; cursor: default; border-bottom: var(--rule-w) solid hsl(var(--rule-strong)); }
+.shot--head { min-height: 32px; padding-top: 0; padding-bottom: 0; cursor: default; }
 .shot:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: -2px; }
 
 .shot__when { flex: none; width: 72px; display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
@@ -1663,7 +1671,7 @@ button, input, textarea, select { touch-action: manipulation; }
   font-size: 15px;
 }
 
-.shots__filters { padding-bottom: 14px; }
+.shots__filters { padding-bottom: 8px; }
 .shots__filter {
   display: flex;
   align-items: center;
@@ -1871,13 +1879,18 @@ button, input, textarea, select { touch-action: manipulation; }
   .shot__n--dose, .shot__n--grind { display: none; }
   .shot__n { width: 48px; }
 
-  .picks { --pick-cols: minmax(0, 1fr) 132px 88px; --pick-gap: 12px; }
+  /* The name keeps the full first line; the spark moves under it. */
+  .picks { --pick-cols: minmax(0, 1fr) 84px; --pick-gap: 12px; }
   .pick__n { display: none; }
+  .picks__cols > :first-child, .pick__hit { grid-area: 1 / 1; }
+  .picks__cols .pick__shape { grid-area: 1 / 1; }
+  .pick .pick__shape { grid-area: 2 / 1; justify-content: flex-start; padding-bottom: 12px; }
+  .pick__acts { grid-area: 1 / 2; }
   .presets { grid-template-columns: minmax(0, 1fr); }
   .stepl__r { grid-template-columns: minmax(0, 1fr) 84px 52px; }
   .stepl__r > :nth-child(2), .stepl__r > :nth-child(4) { display: none; }
 
-  .bag { flex-wrap: wrap; row-gap: 4px; padding-bottom: 10px; }
+  .bag { flex-wrap: wrap; row-gap: 4px; padding-bottom: 12px; }
   .bag__pick { flex: 1 1 100%; flex-wrap: wrap; row-gap: 4px; }
   .bag__main { flex: 1 1 100%; }
   .bag__left { width: auto; }

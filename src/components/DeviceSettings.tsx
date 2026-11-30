@@ -44,7 +44,7 @@ export function DeviceSettings() {
 
   return (
     <section className="group">
-      <div className="group__h group__h--row">
+      <div className="group__h">
         <h2 className="lbl">Devices</h2>
         <button type="button" className="btn btn--quiet btn--compact" disabled={busy} onClick={() => action.mutate(null)}>
           {action.isPending && action.variables === null ? "Scanning…" : "Scan"}

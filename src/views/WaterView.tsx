@@ -85,7 +85,7 @@ export function Tank({ water, tankFullMm }: { water: Water; tankFullMm: number }
 
   return (
     <section className="group">
-      <div className="group__h group__h--row">
+      <div className="group__h">
         <h2 className="lbl">Tank</h2>
         {water.status !== "ok" && (
           <span className={`tag ${water.status === "refill" ? "tag--urgent" : "tag--quiet"}`}>
@@ -149,7 +149,7 @@ export function Cleaning({ state, onCleaned }: { state: MachineState; onCleaned?
 
   return (
     <section className="group">
-      <div className="group__h group__h--row">
+      <div className="group__h">
         <h2 className="lbl">Cleaning</h2>
         {due && <span className="tag tag--urgent">Due</span>}
       </div>

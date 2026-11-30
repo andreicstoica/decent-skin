@@ -386,7 +386,7 @@ function GrinderSetup() {
 
   return (
     <section className="group">
-      <div className="group__h group__h--row">
+      <div className="group__h">
         <h2 className="lbl">Grinder</h2>
         {!adding && (
           <button type="button" className="btn btn--quiet btn--compact" onClick={() => setAdding(true)}>
