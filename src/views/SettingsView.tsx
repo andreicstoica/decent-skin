@@ -16,6 +16,7 @@ import { usePresenceSettings, useSavePresenceSettings } from "../api/usePresence
 import { updateNotice, useDecaidUpdate } from "../api/useDecaidUpdate";
 import { Cleaning, Tank } from "./WaterView";
 import { DeviceSettings } from "../components/DeviceSettings";
+import { CUBBY_VERSION, installedVersionNote } from "../api/skinVersion";
 import { WakeSchedules } from "../components/WakeSchedules";
 
 declare global {
@@ -160,6 +161,8 @@ interface SkinUpdateResult {
 
 function CubbyUpdates() {
   const client = useQueryClient();
+  const { data: skins } = useInstalledSkins();
+  const versionNote = installedVersionNote(CUBBY_VERSION, skins?.find((s) => s.id === "decent-skin")?.version);
   const { data: app } = useDecaidSettings();
   const save = useSaveDecaidSettings();
   const check = useMutation({
@@ -193,6 +196,13 @@ function CubbyUpdates() {
 
   return (
     <Group title="Cubby">
+      <div className="field">
+        <div className="field__label">
+          <span className="row__title">Version</span>
+          {versionNote && <span className="row__sub">{versionNote}</span>}
+        </div>
+        <span className="num">{CUBBY_VERSION}</span>
+      </div>
       {typeof app?.automaticUpdateCheck === "boolean" && (
         <Row
           label="Automatic updates"
@@ -293,8 +303,8 @@ function DecaidUpdateNotice() {
   );
 }
 
-function SkinSwitcher() {
-  const { data: skins } = useQuery({
+function useInstalledSkins() {
+  return useQuery({
     queryKey: ["decaid-skins"],
     queryFn: async (): Promise<InstalledSkin[]> => {
       const res = await fetch(restUrl("/webui/skins"));
@@ -302,6 +312,10 @@ function SkinSwitcher() {
     },
     staleTime: 60_000,
   });
+}
+
+function SkinSwitcher() {
+  const { data: skins } = useInstalledSkins();
 
   const others = (skins ?? []).filter((s) => s.id !== "decent-skin");
 

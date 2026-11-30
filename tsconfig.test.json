@@ -23,6 +23,7 @@
     "erasableSyntaxOnly": true
   },
   "include": [
-    "tests"
+    "tests",
+    "src/env.d.ts"
   ]
 }
