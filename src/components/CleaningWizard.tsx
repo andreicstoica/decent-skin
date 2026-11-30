@@ -40,32 +40,27 @@ export function CleaningWizard({ state, onClose, onFinished }: {
   const [cancelling, setCancelling] = useState(false);
   const [stopFailed, setStopFailed] = useState(false);
   const [dumped, setDumped] = useState(false);
-  const [sawEspresso, setSawEspresso] = useState(false);
-  const [sawFlush, setSawFlush] = useState(false);
+  // Whether the machine ran the mode the current step waits for.
+  const [ran, setRan] = useState(false);
   const [prevState, setPrevState] = useState<MachineState>(state);
 
   const steps = kind ? cleaningSteps(kind) : [];
   const current = kind && stepIndex < steps.length ? steps[stepIndex] : undefined;
   const done = kind !== null && stepIndex >= steps.length;
+  const awaits = current === undefined ? null : CYCLE_STEPS.has(current) ? "espresso" : current === "flush" || current === "finalFlush" ? "flush" : null;
 
-  // Remember that the machine entered the running state so a return to idle
-  // can finish a cycle or a flush. State is adjusted during render (rather than
-  // in an effect), which is React's recommended way to remember a past value.
   const advance = useCallback(() => {
     setStepIndex((index) => index + 1);
     setDumped(false);
-    setSawEspresso(false);
-    setSawFlush(false);
+    setRan(false);
   }, []);
 
   if (state !== prevState) {
     setPrevState(state);
-    if (state === "espresso") setSawEspresso(true);
-    if (state === "flush") setSawFlush(true);
-    // A cycle or flush is done once the machine drops back to idle.
-    const finished = state === "idle" && current !== undefined &&
-      ((CYCLE_STEPS.has(current) && sawEspresso) || (current === "flush" && sawFlush));
-    if (finished && !cancelling) advance();
+    if (state === awaits) setRan(true);
+    // A cycle or the first flush ends when the machine drops back to idle; the
+    // final flush waits for "Done flushing", since one flush may be too short.
+    if (state === "idle" && ran && current !== "finalFlush" && !cancelling) advance();
   }
 
   // Entering Done restores the espresso profile and (full only) marks cleaned.
@@ -131,7 +126,7 @@ export function CleaningWizard({ state, onClose, onFinished }: {
   const count = kind === null ? "Cleaning" : done ? "Done" : `Step ${stepIndex + 1} of ${steps.length}`;
 
   const cycleStatus: CycleStatus =
-    state === "espresso" ? "running" : sawEspresso && state === "idle" ? "done" : "waiting";
+    state === "espresso" ? "running" : ran && state === "idle" ? "done" : "waiting";
 
   return (
     <div className="clean" role="dialog" aria-modal="true" aria-label="Clean the machine">
@@ -319,7 +314,7 @@ export function CleaningWizard({ state, onClose, onFinished }: {
                       Flush group
                     </button>
                   )}
-                  {current === "finalFlush" && sawFlush && state === "idle" ? (
+                  {current === "finalFlush" && ran && state === "idle" ? (
                     <button type="button" className="btn btn--quiet" onClick={advance}>
                       Done flushing
                     </button>
