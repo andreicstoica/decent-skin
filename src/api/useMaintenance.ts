@@ -8,8 +8,10 @@ interface MaintenanceSettings {
   cleanIntervalShots: number;
 }
 
+// No "espresso": the group head controller owns espresso start. No
+// "cleaning": the firmware clean state does not run a usable cycle.
 export type MachineCommand = Extract<MachineState,
-  "cleaning" | "descaling" | "steamRinse" | "idle" | "flush" | "steam" | "hotWater" | "espresso" | "sleeping"
+  "descaling" | "steamRinse" | "idle" | "flush" | "steam" | "hotWater" | "sleeping"
 >;
 
 const DEFAULT_MAINTENANCE: MaintenanceSettings = { lastCleanedAt: null, cleanIntervalShots: 50 };

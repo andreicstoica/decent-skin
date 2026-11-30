@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "./gateway";
-import { writeWorkflow } from "./useWorkflow";
 import { fiveSecondCycle, isCleaningProfile, resolveCleaningProfile, type CleaningProfileRecord } from "./cleaningPlan";
 
 /**
@@ -40,6 +39,28 @@ async function savePendingRestore(profile: SavedProfile) {
 async function clearPendingRestore() {
   const res = await fetch(restoreUrl, { method: "DELETE" });
   if (!res.ok && res.status !== 404) throw new Error(`Gateway returned ${res.status}`);
+}
+
+/**
+ * Decaid answers the workflow PUT before the DE1 has the profile and uploads it
+ * in the background. Send the merged profile it returns to the machine
+ * endpoint, which waits for the device write, so the wizard only moves on once
+ * the machine holds it.
+ */
+async function loadOnMachine(profile: SavedProfile) {
+  const put = await fetch(restUrl("/workflow"), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ profile }),
+  });
+  if (!put.ok) throw new Error(`Gateway returned ${put.status}`);
+  const merged = ((await put.json()) as WorkflowSnapshot).profile ?? profile;
+  const push = await fetch(restUrl("/machine/profile"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(merged),
+  });
+  if (!push.ok) throw new Error(`Machine did not take the profile (${push.status})`);
 }
 
 /** A profile saved by an unfinished cleaning run, or null. */
@@ -107,7 +128,7 @@ export function useCleaning(): UseCleaning {
       // Loaded from the moment the write is sent: if its response is lost,
       // Cancel must still restore.
       setLoaded(true);
-      await writeWorkflow({ profile: fiveSecondCycle(record.profile) });
+      await loadOnMachine(fiveSecondCycle(record.profile));
       client.invalidateQueries({ queryKey: ["workflow"] });
       return true;
     } catch (error) {
@@ -123,7 +144,7 @@ export function useCleaning(): UseCleaning {
     setRestoreError(null);
     try {
       const profile = original.current ?? (await readPendingRestore());
-      if (profile) await writeWorkflow({ profile });
+      if (profile) await loadOnMachine(profile);
       await clearPendingRestore();
       original.current = null;
       setLoaded(false);

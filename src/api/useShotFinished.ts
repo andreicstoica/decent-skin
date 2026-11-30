@@ -42,9 +42,12 @@ export function useShotFinished(snapshot: MachineSnapshot | null, minShotSeconds
         return;
       }
       try {
-        await fetch(restUrl(`/shots/${encodeURIComponent(id)}`), { method: "DELETE" });
+        const res = await fetch(restUrl(`/shots/${encodeURIComponent(id)}`), { method: "DELETE" });
+        if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
       } catch {
-        // The rating screen stays skipped even if the delete fails.
+        // The shot is still logged, so let it be rated like any other.
+        setFinishedId(id);
+        return;
       }
       void client.invalidateQueries({ queryKey: ["shots"] });
     },
@@ -70,10 +73,14 @@ export function useShotFinished(snapshot: MachineSnapshot | null, minShotSeconds
   });
 
   const extracting = !!snapshot && EXTRACTING.has(snapshot.state.substate);
+  // Gateway time, so the guard below compares two gateway clocks; a phone's
+  // own clock can be off by more than the guard's margin.
+  const snapshotTime = snapshot ? Date.parse(snapshot.timestamp) : Number.NaN;
+  const extractionStart = useEffectEvent(() => (Number.isFinite(snapshotTime) ? snapshotTime : Date.now()));
 
   useEffect(() => {
     if (extracting) {
-      startedAt.current ??= Date.now();
+      startedAt.current ??= extractionStart();
       return;
     }
 
