@@ -247,21 +247,11 @@ function SkinSwitcher() {
 
   const others = (skins ?? []).filter((s) => s.id !== "decent-skin");
 
-  const openSkin = async (skinId: string) => {
-    if (window.decentApp?.switchSkin?.(skinId)) return;
-    // External browser fallback: ask Decaid to switch default skin & redirect to :3000.
-    try {
-      await fetch(restUrl("/webui/skins/default"), {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ skinId }),
-      });
-      await fetch(restUrl("/webui/server/stop"), { method: "POST" });
-      await fetch(restUrl("/webui/server/start"), { method: "POST" });
-      window.location.assign(`${window.location.protocol}//${window.location.hostname}:3000`);
-    } catch {
-      window.open(`${window.location.protocol}//${window.location.hostname}:3000`, "_blank");
-    }
+  const [switchNote, setSwitchNote] = useState(false);
+  // Only Decaid's own webview can switch skins. Restarting the skin server from
+  // a browser stops every skin port, after which Decaid refuses the restart.
+  const openSkin = (skinId: string) => {
+    setSwitchNote(!window.decentApp?.switchSkin?.(skinId));
   };
 
   return (
@@ -272,7 +262,7 @@ function SkinSwitcher() {
             type="button"
             key={s.id}
             className="btn btn--quiet"
-            onClick={() => void openSkin(s.id)}
+            onClick={() => openSkin(s.id)}
           >
             {s.name}
           </button>
@@ -289,6 +279,7 @@ function SkinSwitcher() {
           Decaid settings
         </a>
       </div>
+      {switchNote && <p className="row__sub section__hint">Switch skins from the Decaid app on the tablet.</p>}
     </Group>
   );
 }
