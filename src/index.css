@@ -205,14 +205,10 @@ button, input, textarea, select { touch-action: manipulation; }
   padding-top: max(4px, env(safe-area-inset-top));
   background: hsl(var(--surface));
   border-bottom: var(--rule-w) solid hsl(var(--rule));
+  /* The takeover snaps the layout and fades only: animating height here would
+     relayout every frame just as the live chart starts streaming. */
   opacity: 1;
-  transform: none;
-  transition:
-    max-height 260ms var(--ease-in-out),
-    padding-top 260ms var(--ease-in-out),
-    padding-bottom 260ms var(--ease-in-out),
-    opacity 200ms var(--ease-out),
-    transform 260ms var(--ease-in-out);
+  transition: opacity 160ms var(--ease-out);
 }
 .app--pulling .topbar {
   max-height: 0;
@@ -220,7 +216,6 @@ button, input, textarea, select { touch-action: manipulation; }
   padding-bottom: 0;
   border-bottom-width: 0;
   opacity: 0;
-  transform: translateY(-8px);
   overflow: hidden;
   pointer-events: none;
 }
@@ -361,20 +356,17 @@ button, input, textarea, select { touch-action: manipulation; }
   background: hsl(var(--bg));
   max-height: 360px;
   opacity: 1;
-  transform: none;
-  transition:
-    max-height 260ms var(--ease-in-out),
-    opacity 200ms var(--ease-out),
-    transform 260ms var(--ease-in-out);
+  transition: opacity 160ms var(--ease-out);
 }
 .brew--pulling .deck {
   max-height: 0;
   border-bottom-width: 0;
   opacity: 0;
-  transform: translateY(-10px);
   overflow: hidden;
   pointer-events: none;
 }
+.brew--pulling .live,
+.utility-readout { animation: takeoverIn 160ms var(--ease-out); }
 .brew--utility { overflow-y: auto; }
 .brew--utility .deck { max-height: none; }
 .brew--utility .live { flex: none; }
@@ -609,7 +601,6 @@ button, input, textarea, select { touch-action: manipulation; }
   cursor: pointer;
 }
 .read__ghost[aria-pressed="true"] .chart__ghost-icon { color: hsl(var(--accent-text)); border-color: hsl(var(--accent-text)); }
-.read__ghost:not(:disabled):hover .chart__ghost-icon { border-color: currentColor; }
 .read__ghost:disabled { opacity: 0.5; cursor: default; }
 .read__ghost:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
 .lbl--note {
@@ -1220,11 +1211,10 @@ button, input, textarea, select { touch-action: manipulation; }
 .stepl__pump { display: inline-flex; align-items: center; gap: 6px; color: hsl(var(--muted)); }
 
 @keyframes scrimIn { from { opacity: 0; } }
+@keyframes takeoverIn { from { opacity: 0; } }
 @keyframes modalIn { from { opacity: 0; transform: scale(0.96); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .deck { transition: opacity 160ms var(--ease-out); }
-  .brew--pulling .deck { transform: none; }
   .modal { animation-name: scrimIn; }
 }
 
@@ -1768,6 +1758,7 @@ button, input, textarea, select { touch-action: manipulation; }
 
 @media (hover: hover) and (pointer: fine) {
   .tab:hover:not(.tab--on) { color: hsl(var(--fg)); background: var(--veil); }
+  .read__ghost:not(:disabled):hover .chart__ghost-icon { border-color: currentColor; }
   .beanbtn:hover { background: var(--veil); }
   .modebar__b:hover:not(.modebar__b--on):not(.modebar__b--run) { color: hsl(var(--fg)); background: var(--veil-strong); }
   .oneoff:hover:not([disabled]) { text-decoration: underline; text-underline-offset: 3px; }

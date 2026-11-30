@@ -17,6 +17,9 @@ overlay in; it never decorates.
 4. **Transition named properties**, never `transition: all`.
 5. **Animate only `transform` and `opacity`.** Never animate height, width,
    padding, or margin.
+   The Brew takeover follows this: the top bar and deck snap their height,
+   fade 160ms, and the takeover content fades in with `takeoverIn` (160ms
+   opacity). It runs at the start of every shot, as the live chart starts.
 6. **Enter from `scale(0.97)` plus `opacity: 0`**, never from `scale(0)`.
    Dialogs and takeovers stay centered (`transform-origin: center`).
 7. **No animation on live values.** Readouts update every 100ms; tweening
