@@ -20,12 +20,12 @@ Does it stop or change the machine right now (Stop, start a cycle)?
 
 ## States
 
-One look per meaning. Do not reuse the cobalt fill for a different meaning.
+One look per meaning. A button that is on uses the cobalt fill. A list row that is loaded uses the badge.
 
 | State | Meaning | Look |
 | --- | --- | --- |
-| In use | Loaded on the machine (profile, bean, grinder, connected device, applied preset, favorite, profile dialog) | `InUseBadge`: accent-tinted pill, 11px mono, 6px radius. `compact` is the same pill with tighter padding, for favorites and presets. No fill. |
-| Selected | The option you are browsing in a set (segment, chip, pill, enjoyment, theme) | Accent fill, accent-fg text: `.seg__b--on`, `.chip--on`, `.pill--on`. |
+| In use | Loaded on the machine, when it is not a button (profile, bean, grinder, connected device, profile dialog) | `InUseBadge`: accent-tinted pill, 11px mono, 6px radius. No fill. |
+| Selected | The option you are browsing, or the favorite or preset that is applied | Accent fill, accent-fg text: `.seg__b--on`, `.chip--on`, `.pill--on`, `.fav--on`, `.preset--on`. |
 | Current | The page or mode pane you are looking at | Quiet: foreground text on the page background, hairline ring (`.tab--on`, `.modebar__b--on`). |
 | Running | The machine is doing this now | Accent fill. `.mode--on` also gets `--shadow-btn`. `.modebar__b--run` is the fill without a shadow. |
 | Marked | A flag, not a machine load and not a choice in a set (pinned star, preferred device, frozen bag, enabled schedule) | Accent text only (`.marked`, `.pin--on`). No pill, no fill. |
@@ -86,9 +86,10 @@ refill), `.tag--on`. A clickable alert in the top bar is `.alert--tap`.
 
 ## In use (`InUseBadge`)
 
-The loaded profile, bean, grinder, connected device, applied preset, and
-loaded favorite. Accent-text pill, 18px tall, 11px mono, `--radius-sm`.
-`compact` is 16px tall with 5px of side padding, for a favorite or preset.
+The loaded profile, bean, grinder, and connected device, and the profile
+dialog. Accent-text pill, 18px tall, 11px mono, `--radius-sm`. A favorite
+or a steam, water, or flush preset is a button: the applied one is
+`.fav--on` or `.preset--on` (cobalt fill), not this badge.
 Do not restyle one call site.
 
 ## Field row (`.field`)

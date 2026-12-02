@@ -15,7 +15,6 @@ import { BREW_MODES, isBrewMode, type BrewMode, type MachineSnapshot, type Machi
 import { useMachineSettings } from "../api/useDecaidSettings";
 import { useCountdown } from "../api/useCountdown";
 import { ConnectScaleIcon } from "../components/icons";
-import { InUseBadge } from "../components/InUseBadge";
 
 const PHASE: Partial<Record<MachineSubstate, string>> = {
   preparingForShot: "Preparing",
@@ -338,13 +337,12 @@ function Favorites({
               type="button"
               key={record.id}
               className={`fav ${on ? "fav--on" : ""} ${loading ? "fav--loading" : ""}`}
-              aria-current={on ? "true" : undefined}
+              aria-pressed={on}
               onClick={() => !on && select.mutate({ record })}
               disabled={locked || select.isPending}
               title={record.profile.title}
             >
               <span className="truncate">{shortName(record.profile.title)}</span>
-              {on && <InUseBadge compact />}
             </button>
           );
         })}

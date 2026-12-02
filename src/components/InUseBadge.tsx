@@ -1,8 +1,5 @@
-/** Loaded on the machine. Not the cobalt fill, which is the choice being browsed. */
-export function InUseBadge({ compact = false }: { compact?: boolean }) {
-  return (
-    <span className={`inuse-badge${compact ? " inuse-badge--compact" : ""}`}>
-      In use
-    </span>
-  );
+/** Loaded on the machine, on a list row or in a dialog. Applied favorites and
+ * presets are buttons and use the cobalt fill instead. */
+export function InUseBadge() {
+  return <span className="inuse-badge">In use</span>;
 }
