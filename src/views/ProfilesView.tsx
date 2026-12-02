@@ -10,6 +10,7 @@ import {
 import { ProfileSpark } from "../components/ProfileSpark";
 import { ProfileModal } from "../components/ProfileModal";
 import { StarIcon } from "../components/icons";
+import { InUseBadge } from "../components/InUseBadge";
 import { factsOf, shortName, styleOf, styleRank } from "../api/profileStyle";
 
 interface ProfilesViewProps {
@@ -120,7 +121,7 @@ export function ProfilesView({ onOneOffLoaded }: ProfilesViewProps) {
               const pinning = toggleFavorite.isPending && toggleFavorite.variables === record.id;
               const facts = factsOf(record);
               return (
-                <div key={record.id} className={`pick ${on ? "pick--on inuse" : ""}`}>
+                <div key={record.id} className={`pick ${on ? "pick--on" : ""}`}>
                   {/* The button's ::after covers the row; the star sits above it. */}
                   <button
                     type="button"
@@ -145,7 +146,7 @@ export function ProfilesView({ onOneOffLoaded }: ProfilesViewProps) {
                     <ProfileSpark steps={record.profile.steps ?? []} />
                   </span>
                   <span className="pick__acts">
-                    {on && <span className="inuse-label">In use</span>}
+                    {on && <InUseBadge />}
                     <button
                       type="button"
                       className={`pin ${pinned ? "pin--on" : ""}`}

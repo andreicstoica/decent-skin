@@ -24,11 +24,11 @@ One look per meaning. Do not reuse the cobalt fill for a different meaning.
 
 | State | Meaning | Look |
 | --- | --- | --- |
-| In use | Loaded on the machine (profile, bean, grinder, applied preset, connected device) | `.inuse`: 2px accent-text rail, no fill. The words, when they fit, are `.inuse-label` and say “In use”. |
+| In use | Loaded on the machine (profile, bean, grinder, connected device, applied preset, favorite, profile dialog) | `InUseBadge`: accent-tinted pill, 11px mono, 6px radius. `compact` is the same pill with tighter padding, for favorites and presets. No fill. |
 | Selected | The option you are browsing in a set (segment, chip, pill, enjoyment, theme) | Accent fill, accent-fg text: `.seg__b--on`, `.chip--on`, `.pill--on`. |
 | Current | The page or mode pane you are looking at | Quiet: foreground text on the page background, hairline ring (`.tab--on`, `.modebar__b--on`). |
 | Running | The machine is doing this now | Accent fill. `.mode--on` also gets `--shadow-btn`. `.modebar__b--run` is the fill without a shadow. |
-| Marked | A flag, not a machine load and not a choice in a set (pinned star, preferred device, frozen bag, enabled schedule) | Accent text only (`.marked`, `.pin--on`). No rail, no fill. |
+| Marked | A flag, not a machine load and not a choice in a set (pinned star, preferred device, frozen bag, enabled schedule) | Accent text only (`.marked`, `.pin--on`). No pill, no fill. |
 | Hover | Pointer over something you can activate | `--veil` or `--veil-strong`. Not on an in-use or selected control. |
 | Pressed | The moment of a tap | `--veil-strong`. |
 | Disabled | Cannot be used | Muted, faded, default cursor. An in-use control stays at full strength so the load is still visible. |
@@ -83,6 +83,13 @@ on one row on the tablet; the phone block stacks them.
 
 Status only, never clickable: `.tag--quiet` (low), `.tag--urgent` (due,
 refill), `.tag--on`. A clickable alert in the top bar is `.alert--tap`.
+
+## In use (`InUseBadge`)
+
+The loaded profile, bean, grinder, connected device, applied preset, and
+loaded favorite. Accent-text pill, 18px tall, 11px mono, `--radius-sm`.
+`compact` is 16px tall with 5px of side padding, for a favorite or preset.
+Do not restyle one call site.
 
 ## Field row (`.field`)
 

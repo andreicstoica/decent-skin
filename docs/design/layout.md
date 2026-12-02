@@ -49,7 +49,7 @@ different kind of thing.
 | Row | `min-height: 60px`, the same minimum as `.field`: a 44px control plus 8px above and below (`.pick`, `.shot`). Hairline `--rule` below. |
 | Row inset | 12px left. The column header, group bar, and row text start at the same x. |
 | Trailing star | No right padding. The 44px `.pin` box already insets its 18px glyph 13px, which matches the 12px left inset. |
-| Trailing action column | The last `--pick-cols` track is 112px: the “In use” label, 8px, the 44px `.pin`. |
+| Trailing action column | The last `--pick-cols` track is 112px: the “In use” badge, 8px, the 44px `.pin`. |
 | Column header row | 32px, `.lbl` text, hairline `--rule` below (`.picks__cols`, `.shot--head`). Numeric headers align right over right-aligned values. |
 | Group bar | `.groupbar`: 20px above, 8px below, padding 8px 12px. `.groupbar--plain` keeps that spacing and swaps the fill for a hairline. |
 | Settings group header | `.group__h` is one height: 44px + 8px + rule (53px), label centered. A header with a button and one without line up across the two columns. |

@@ -4,6 +4,7 @@ import { factsOf, shortName, styleOf } from "../api/profileStyle";
 import { MAX_FAVORITES } from "../api/useFavorites";
 import { ProfileGraph } from "./ProfileSpark";
 import { StarIcon } from "./icons";
+import { InUseBadge } from "./InUseBadge";
 
 const fmt = (n: number | undefined, places = 1) => (n === undefined ? "—" : n.toFixed(places));
 
@@ -150,14 +151,16 @@ export function ProfileModal({
             <span className="num modal__pin-n">{pinnedCount}/{MAX_FAVORITES}</span>
           </button>
           <span className="actions__end" />
-          <button
-            type="button"
-            className="btn"
-            onClick={pinned ? onLoad : onOneOff}
-            disabled={busy || loaded}
-          >
-            {loaded ? "In use" : pinned ? "Load" : "Use for 1 shot"}
-          </button>
+          {loaded ? <InUseBadge /> : (
+            <button
+              type="button"
+              className="btn"
+              onClick={pinned ? onLoad : onOneOff}
+              disabled={busy}
+            >
+              {pinned ? "Load" : "Use for 1 shot"}
+            </button>
+          )}
         </footer>
       </div>
     </div>

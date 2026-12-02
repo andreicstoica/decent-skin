@@ -11,6 +11,7 @@ import { useShots, type ShotSummary } from "../api/useShots";
 import { useWorkflow } from "../api/useWorkflow";
 import { listRoasters, matchesRoaster } from "../api/beanFilters";
 import { BagModal } from "../components/BagModal";
+import { InUseBadge } from "../components/InUseBadge";
 import { QrModal } from "../components/QrModal";
 
 function daysSince(iso?: string | null) {
@@ -174,7 +175,7 @@ export function BeansView({ initialAdd = false }: { initialAdd?: boolean }) {
       .join(" · ");
 
     return (
-      <div className={`bag ${active ? "bag--on inuse" : ""}`} key={bean.id}>
+      <div className={`bag ${active ? "bag--on" : ""}`} key={bean.id}>
         <button
           type="button"
           className="bag__pick"
@@ -186,7 +187,7 @@ export function BeansView({ initialAdd = false }: { initialAdd?: boolean }) {
             <span className="bag__title">
               <span className="bag__name truncate">{bean.name}</span>
               {active ? (
-                <span className="inuse-label">In use</span>
+                <InUseBadge />
               ) : loading ? (
                 <span className="tag tag--quiet">Loading…</span>
               ) : null}

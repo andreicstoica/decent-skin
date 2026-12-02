@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import type { SteamPreset, WaterPreset } from "../api/useDrinkPresets";
 import { useUpdateWorkflow, useWorkflow } from "../api/useWorkflow";
+import { InUseBadge } from "./InUseBadge";
 import { NumberStepper, Stepper } from "./Stepper";
 import { useCountdown } from "../api/useCountdown";
 import { useFlushPresets } from "../api/useFlushPresets";
@@ -39,8 +40,11 @@ function PresetCard({ label, summary, pressed, disabled, onClick }: {
   label: string; summary?: string; pressed: boolean; disabled?: boolean; onClick: () => void;
 }) {
   return (
-    <button type="button" className={`preset ${pressed ? "preset--on inuse" : ""}`} aria-current={pressed ? "true" : undefined} disabled={disabled} onClick={onClick}>
-      <span className="preset__l">{label}</span>
+    <button type="button" className={`preset ${pressed ? "preset--on" : ""}`} aria-current={pressed ? "true" : undefined} disabled={disabled} onClick={onClick}>
+      <span className="preset__l">
+        <span className="truncate">{label}</span>
+        {pressed && <InUseBadge compact />}
+      </span>
       {summary && <span className="preset__s num">{summary}</span>}
     </button>
   );

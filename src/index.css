@@ -172,18 +172,28 @@ button, input, textarea, select { touch-action: manipulation; }
 .tag--quiet { background: transparent; color: hsl(var(--muted)); border: 1px solid hsl(var(--rule)); }
 .tag--urgent { background: hsl(var(--danger)); color: hsl(var(--accent-fg)); }
 
-/* In use: loaded on the machine. A rail, never the cobalt fill (that fill is
-   the choice you are browsing). Marked: a flag such as pinned, preferred,
-   frozen, or an enabled schedule — accent text, no rail and no fill. */
-.inuse { box-shadow: inset 2px 0 0 hsl(var(--accent-text)); }
-.inuse-label {
+/* In use: loaded on the machine. An accent-tinted pill, never the cobalt fill
+   (that fill is the choice you are browsing). Compact is the same pill, tighter,
+   for a favorite or preset. Marked: a flag such as pinned, preferred, frozen,
+   or an enabled schedule — accent text, no pill and no fill. */
+.inuse-badge {
+  display: inline-flex;
+  align-items: center;
   flex: none;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.2;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid hsl(var(--accent-text));
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: hsl(var(--accent-text));
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
+.inuse-badge--compact { height: 16px; padding: 0 5px; }
 .marked { color: hsl(var(--accent-text)); }
 .tag.marked { background: transparent; color: hsl(var(--accent-text)); }
 
@@ -674,6 +684,7 @@ button, input, textarea, select { touch-action: manipulation; }
   min-width: 0;
   display: flex;
   align-items: center;
+  gap: 8px;
   min-height: var(--hit);
   padding: 0 12px;
   font: inherit;
@@ -841,7 +852,16 @@ button, input, textarea, select { touch-action: manipulation; }
     color var(--duration-ui) var(--ease-out),
     transform 80ms var(--ease-out);
 }
-.preset__l { font-size: 15px; font-weight: 600; line-height: 1.2; }
+.preset__l {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+}
 .preset__s {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -1603,7 +1623,6 @@ button, input, textarea, select { touch-action: manipulation; }
 .grinder__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .grinder__model { font-weight: 500; }
 .grinder__detail { font-size: 12px; color: hsl(var(--muted)); font-variant-numeric: tabular-nums; }
-.grinder__on { flex: none; font-size: 12px; font-weight: 500; color: hsl(var(--accent-text)); }
 @media (hover: hover) and (pointer: fine) {
   .grinder:not(.grinder--on):not([disabled]):hover { background: var(--veil); }
 }
