@@ -36,13 +36,21 @@ const initial = (): State => ({
   substate: "idle",
   workflow: {
     id: "wf", profile: profiles[0].profile,
-    context: { coffeeName: "Neon Sorbet", coffeeRoaster: "September", beanBatchId: "batch-neon", targetDoseWeight: 18, targetYield: 36, grinderSetting: "12" },
+    context: {
+      coffeeName: "Neon Sorbet", coffeeRoaster: "September", beanBatchId: "batch-neon",
+      targetDoseWeight: 18, targetYield: 36, grinderSetting: "12",
+      grinderId: "grinder-niche", grinderModel: "Niche Zero",
+    },
     rinseData: { targetTemperature: 90, duration: 5, flow: 6 },
-    steamSettings: { targetTemperature: 150, duration: 30, flow: 1.5 },
-    hotWaterData: { targetTemperature: 85, duration: 30, volume: 200, flow: 8 },
+    steamSettings: { targetTemperature: 150, duration: 40, flow: 0.9 },
+    hotWaterData: { targetTemperature: 90, duration: 35, volume: 120, flow: 8 },
   },
-  store: {},
-  shots: [],
+  store: {
+    "/store/decent-skin": {
+      favorites: { favoriteIds: ["p-milky", "p-turbo"], oneOffReturnId: null },
+    },
+  },
+  shots: [sampleShot()],
   speed: 5,
   presence: { userPresenceEnabled: true, sleepTimeoutMinutes: 30 },
 });
@@ -55,6 +63,54 @@ let state: State = (() => {
     return initial();
   }
 })();
+const beans = [
+  { id: "bean-neon", roaster: "September", name: "Neon Sorbet", country: "Ethiopia", processing: "Natural" },
+  { id: "bean-sey", roaster: "Sey", name: "Worka", country: "Ethiopia", processing: "Washed" },
+];
+const batches = [
+  { id: "batch-neon", beanId: "bean-neon", roastDate: "2026-11-01T00:00:00.000Z", weightRemaining: 180 },
+  { id: "batch-sey", beanId: "bean-sey", roastDate: "2026-10-20T00:00:00.000Z", weightRemaining: 250, frozen: true },
+];
+const grinders = [
+  { id: "grinder-niche", model: "Niche Zero", burrs: "63 mm", settingSmallStep: 0.1 },
+  { id: "grinder-pietro", model: "Pietro", burrs: "flat", settingSmallStep: 0.5 },
+];
+const devices = [
+  { id: "de1", name: "DE1", type: "machine", state: "connected", available: true },
+  { id: "scale", name: "Half Decent Scale", type: "scale", state: "disconnected", available: true },
+];
+
+function sampleShot() {
+  const start = Date.parse("2026-11-28T15:04:00.000Z");
+  const at = (s: number, substate: string) => ({
+    machine: {
+      timestamp: new Date(start + s * 1000).toISOString(),
+      state: { substate },
+      pressure: Math.min(9, s * 0.6),
+      flow: s < 6 ? 3.2 : 1.8,
+      targetPressure: 8,
+      targetFlow: 2,
+    },
+    scale: { weight: Math.max(0, s - 6) * 1.6, weightFlow: s < 6 ? 0 : 1.6 },
+  });
+  const frames = Array.from({ length: 28 }, (_, i) => at(i, i < 8 ? "preinfusion" : "pouring"));
+  return {
+    id: "shot-demo",
+    timestamp: new Date(start).toISOString(),
+    stopReason: "targetWeight",
+    workflow: {
+      profile: { title: "Sey Turbo" },
+      context: {
+        coffeeName: "Neon Sorbet", coffeeRoaster: "September", beanBatchId: "batch-neon",
+        grinderSetting: "12", grinderModel: "Niche Zero", grinderId: "grinder-niche",
+        targetDoseWeight: 18, targetYield: 36,
+      },
+    },
+    measurements: [...frames, at(28, "pouringDone")],
+    annotations: { enjoyment: 8, espressoNotes: "Sweet, then cocoa." },
+  };
+}
+
 const save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode */ }
 };
@@ -236,7 +292,30 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
     save();
     return [200, state.shots[index] ?? {}];
   }
-  if (pathname === "/settings") return [200, { gatewayMode: "tracking", themeMode: "system" }];
+  if (pathname === "/plugins/visualizer.reaplugin/forwardSyncNow" && method === "POST") {
+    const shotId = (body as Json | undefined)?.shotId;
+    const shot = state.shots.find((s) => s.id === shotId);
+    if (!shot) return [400, { ok: false, result: { error: "shot not found" } }];
+    const extras = ((shot.annotations as Json | undefined)?.extras ?? {}) as Json;
+    if (!extras.visualizerId) return [200, { ok: true, result: { skipped: "no mapping" } }];
+    return [200, { ok: true, result: { ok: true, visualizerId: extras.visualizerId } }];
+  }
+  if (pathname === "/plugins/visualizer.reaplugin/upload" && method === "POST") {
+    const shotId = (body as Json | undefined)?.shotId;
+    const shot = state.shots.find((s) => s.id === shotId);
+    if (!shot) return [400, { error: "shotId is required" }];
+    const visualizerId = "vis-demo";
+    const annotations = (shot.annotations ?? {}) as Json;
+    const extras = { ...((annotations.extras ?? {}) as Json), visualizerId };
+    shot.annotations = { ...annotations, extras };
+    save();
+    return [202, { visualizer_id: visualizerId, tag_sync_pending: true }];
+  }
+  if (pathname === "/settings") return [200, { gatewayMode: "tracking", themeMode: "system", preferredMachineId: "de1" }];
+  if (pathname === "/beans") return [200, beans];
+  if (pathname === "/bean-batches") return [200, batches];
+  if (pathname === "/grinders") return [200, grinders];
+  if (pathname === "/devices") return [200, devices];
   if (pathname === "/machine/settings") return [200, { fan: 50, usb: false, flushTemp: 90, flushTimeout: 5, flushFlow: 6, hotWaterFlow: 8, steamFlow: 1.5, tankTemp: 0 }];
   if (/^\/(beans|bean-batches|grinders|devices|presence\/schedules|webui\/skins)$/.test(pathname)) return [200, []];
   return [404, { error: "mock: no route" }];

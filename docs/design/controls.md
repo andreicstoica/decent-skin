@@ -18,6 +18,21 @@ Does it stop or change the machine right now (Stop, start a cycle)?
       └── Any other action → .btn
 ```
 
+## States
+
+One look per meaning. A button that is on uses the cobalt fill. A list row that is loaded uses the badge.
+
+| State | Meaning | Look |
+| --- | --- | --- |
+| In use | Loaded on the machine, when it is not a button (profile, bean, grinder, connected device, profile dialog) | `InUseBadge`: accent-tinted pill, 11px mono, 6px radius. No fill. |
+| Selected | The option you are browsing, or the favorite or preset that is applied | Accent fill, accent-fg text: `.seg__b--on`, `.chip--on`, `.pill--on`, `.fav--on`, `.preset--on`. |
+| Current | The page or mode pane you are looking at | Quiet: foreground text on the page background, hairline ring (`.tab--on`, `.modebar__b--on`). |
+| Running | The machine is doing this now | Accent fill. `.mode--on` also gets `--shadow-btn`. `.modebar__b--run` is the fill without a shadow. |
+| Marked | A flag, not a machine load and not a choice in a set (pinned star, preferred device, frozen bag, enabled schedule) | Accent text only (`.marked`, `.pin--on`). No pill, no fill. |
+| Hover | Pointer over something you can activate | `--veil` or `--veil-strong`. Not on an in-use or selected control. |
+| Pressed | The moment of a tap | `--veil-strong`. |
+| Disabled | Cannot be used | Muted, faded, default cursor. An in-use control stays at full strength so the load is still visible. |
+
 ## Button (`.btn`)
 
 Variants: base, `.btn--quiet`, `.btn--danger`. Size: `.btn--compact`.
@@ -68,6 +83,14 @@ on one row on the tablet; the phone block stacks them.
 
 Status only, never clickable: `.tag--quiet` (low), `.tag--urgent` (due,
 refill), `.tag--on`. A clickable alert in the top bar is `.alert--tap`.
+
+## In use (`InUseBadge`)
+
+The loaded profile, bean, grinder, and connected device, and the profile
+dialog. Accent-text pill, 18px tall, 11px mono, `--radius-sm`. A favorite
+or a steam, water, or flush preset is a button: the applied one is
+`.fav--on` or `.preset--on` (cobalt fill), not this badge.
+Do not restyle one call site.
 
 ## Field row (`.field`)
 

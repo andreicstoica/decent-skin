@@ -11,6 +11,7 @@ import { useShots, type ShotSummary } from "../api/useShots";
 import { useWorkflow } from "../api/useWorkflow";
 import { listRoasters, matchesRoaster } from "../api/beanFilters";
 import { BagModal } from "../components/BagModal";
+import { InUseBadge } from "../components/InUseBadge";
 import { QrModal } from "../components/QrModal";
 
 function daysSince(iso?: string | null) {
@@ -186,7 +187,7 @@ export function BeansView({ initialAdd = false }: { initialAdd?: boolean }) {
             <span className="bag__title">
               <span className="bag__name truncate">{bean.name}</span>
               {active ? (
-                <span className="tag tag--on">Loaded</span>
+                <InUseBadge />
               ) : loading ? (
                 <span className="tag tag--quiet">Loading…</span>
               ) : null}
@@ -215,7 +216,7 @@ export function BeansView({ initialAdd = false }: { initialAdd?: boolean }) {
         {latest && (
           <button
             type="button"
-            className={`btn btn--compact ${latest.frozen ? "" : "btn--quiet"}`}
+            className={`btn btn--quiet btn--compact ${latest.frozen ? "marked" : ""}`}
             aria-pressed={Boolean(latest.frozen)}
             disabled={updateBatch.isPending}
             onClick={() => updateBatch.mutate({ id: latest.id, patch: { frozen: !latest.frozen } })}

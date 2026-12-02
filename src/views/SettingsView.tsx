@@ -18,6 +18,7 @@ import { Cleaning, Tank } from "./WaterView";
 import { DeviceSettings } from "../components/DeviceSettings";
 import { CUBBY_VERSION, installedVersionNote } from "../api/skinVersion";
 import { WakeSchedules } from "../components/WakeSchedules";
+import { InUseBadge } from "../components/InUseBadge";
 
 declare global {
   interface Window {
@@ -468,7 +469,7 @@ function GrinderSetup() {
                 type="button"
                 key={g.id}
                 className={`grinder ${on ? "grinder--on" : ""}`}
-                aria-pressed={on}
+                aria-current={on ? "true" : undefined}
                 disabled={select.isPending}
                 onClick={() => !on && select.mutate(g)}
               >
@@ -476,7 +477,7 @@ function GrinderSetup() {
                   <span className="grinder__model truncate">{g.model}</span>
                   {detail && <span className="grinder__detail truncate">{detail}</span>}
                 </span>
-                {on && <span className="grinder__on">In use</span>}
+                {on && <InUseBadge />}
               </button>
             );
           })}

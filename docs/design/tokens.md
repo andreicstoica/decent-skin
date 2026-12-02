@@ -16,7 +16,8 @@ Is it a fill?
  ├── Page or card ground → --bg
  ├── Sunken input, segmented track, disabled button → --surface
  ├── Quiet tag ground → --faint
- ├── The selected or primary control → --accent (text on it: --accent-fg)
+ ├── The selected choice in a set, or a running machine control → --accent (text on it: --accent-fg)
+ ├── In use (loaded on the machine) → an --accent-text pill (`InUseBadge`), never the fill
  ├── Destructive or stop action, urgent alert → --danger (text: --accent-fg)
  └── Press or hover wash → var(--veil) / var(--veil-strong) (already rgba)
 Is it a line?

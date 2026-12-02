@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "../api/gateway";
 import { useDecaidSettings, useSaveDecaidSettings } from "../api/useDecaidSettings";
 import { formatDeviceError, useDeviceConnectionError } from "../api/useDevices";
+import { InUseBadge } from "./InUseBadge";
 
 interface Device {
   id: string;
@@ -76,8 +77,9 @@ export function DeviceSettings() {
               </span>
             </div>
             <div className="toolbar__acts">
+              {connected && <InUseBadge />}
               {settings.data && device.connectionRole !== "auxiliary" && (
-                <button type="button" className={`btn btn--compact ${preferred ? "" : "btn--quiet"}`}
+                <button type="button" className={`btn btn--quiet btn--compact ${preferred ? "marked" : ""}`}
                   aria-label={`Prefer ${device.name || device.type}`} aria-pressed={preferred} disabled={busy}
                   onClick={() => save.mutate({ [preferredKey]: preferred ? null : device.id })}>
                   {preferred ? "Preferred" : "Prefer"}

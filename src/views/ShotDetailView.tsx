@@ -1,6 +1,8 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import "./ShotDetailView.css";
-import { stopLabel, useAnnotate, useShot, useReassignShotBean, type Annotations } from "../api/useShots";
+import { stopLabel, useAnnotate, useSetShotGrind, useShot, useReassignShotBean, type Annotations } from "../api/useShots";
+import { shouldSaveGrind } from "../api/shotGrind";
+import { grindStatusText } from "../api/shotVisualizer";
 import { useBeans } from "../api/useBeans";
 import { ENJOYMENT, TASTE, fromDecaidEnjoyment, toDecaidEnjoyment } from "../api/tasteVocab";
 import { ShotChart } from "../components/ShotChart";
@@ -31,6 +33,27 @@ function toTrace(measurements: Shot["measurements"]): TracePoint[] {
   });
 }
 
+/** Bookkeeping the Visualizer plugin writes into extras. Not taste, and not
+ * part of the rating draft, so a grind upload does not reset an unsaved rating. */
+const SYNC_EXTRA = new Set(["visualizerId", "uploaded_to_decent", "decent_upload_rejected"]);
+
+export function ratingEditorKey(id: string, annotations: Annotations | null | undefined) {
+  const saved = annotations ?? {};
+  const extras = Object.fromEntries(
+    Object.entries(saved.extras ?? {}).filter(([key]) => !SYNC_EXTRA.has(key)).sort(([a], [b]) => a.localeCompare(b)),
+  );
+  return JSON.stringify({
+    id,
+    enjoyment: saved.enjoyment ?? null,
+    espressoNotes: saved.espressoNotes ?? null,
+    actualDoseWeight: saved.actualDoseWeight ?? null,
+    actualYield: saved.actualYield ?? null,
+    drinkTds: saved.drinkTds ?? null,
+    drinkEy: saved.drinkEy ?? null,
+    extras,
+  });
+}
+
 /** Known taste keys first, in vocabulary order; anything else Decaid stored after. */
 function tasteOf(extras: Annotations["extras"]) {
   if (!extras) return [];
@@ -41,7 +64,8 @@ function tasteOf(extras: Annotations["extras"]) {
   };
   return Object.entries(extras)
     .filter((entry): entry is [string, string | number] =>
-      typeof entry[1] === "string" ? entry[1].trim() !== "" : typeof entry[1] === "number",
+      !SYNC_EXTRA.has(entry[0]) &&
+      (typeof entry[1] === "string" ? entry[1].trim() !== "" : typeof entry[1] === "number"),
     )
     .sort(([a], [b]) => rank(a) - rank(b))
     .map(([key, value]) => ({ key, label: label(key), value: String(value) }));
@@ -54,6 +78,77 @@ function Fact({ label, value }: { label: string; value: string }) {
       <span className="fact__v num">{value}</span>
     </div>
   );
+}
+
+function GrindFact({ setting, save }: { setting?: string; save: ReturnType<typeof useSetShotGrind> }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(setting ?? "");
+  const input = useRef<HTMLInputElement>(null);
+  const skipCommit = useRef(false);
+  const fieldId = useId();
+  useLayoutEffect(() => {
+    if (!editing) return;
+    input.current?.focus();
+    input.current?.select();
+  }, [editing]);
+
+  const current = setting?.trim() ?? "";
+  const commit = () => {
+    if (skipCommit.current) {
+      skipCommit.current = false;
+      return;
+    }
+    setEditing(false);
+    const next = draft.trim();
+    const syncFailed = save.isSuccess && save.data.sync.kind === "failed";
+    if (!shouldSaveGrind(next, current, syncFailed)) return;
+    save.mutate(next);
+  };
+  const cancel = () => {
+    skipCommit.current = true;
+    setDraft(current);
+    setEditing(false);
+  };
+  return editing ? (
+        <div className="fact">
+          <label className="lbl" htmlFor={fieldId}>Grind</label>
+          <input
+            ref={input}
+            id={fieldId}
+            className="fact__in num"
+            value={draft}
+            maxLength={32}
+            enterKeyHint="done"
+            autoComplete="off"
+            aria-label="Grind setting"
+            disabled={save.isPending}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                e.currentTarget.blur();
+              } else if (e.key === "Escape") {
+                cancel();
+              }
+            }}
+          />
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="fact fact--tap"
+          onClick={() => {
+            setDraft(current);
+            setEditing(true);
+          }}
+          disabled={save.isPending}
+          aria-label={current ? `Edit grind, currently ${current}` : "Edit grind"}
+        >
+          <span className="lbl">Grind</span>
+          <span className="fact__v num">{current || "—"}</span>
+        </button>
+      );
 }
 
 const MEASURES = [
@@ -75,9 +170,14 @@ export function ShotDetailView({ id, onBack }: { id: string; onBack: () => void 
   // A fresh editor per saved state: the draft starts from what Decaid holds and
   // resets after a save lands. The panel stays outside the key so the scroll
   // position survives the save.
+  return <ShotDetailBody shot={shot} onBack={onBack} />;
+}
+
+function ShotDetailBody({ shot, onBack }: { shot: Shot; onBack: () => void }) {
+  const grind = useSetShotGrind(shot.id);
   return (
     <div className="panel">
-      <ShotEditor key={`${shot.id}:${JSON.stringify(shot.annotations ?? {})}`} shot={shot} onBack={onBack} />
+      <ShotEditor key={ratingEditorKey(shot.id, shot.annotations)} shot={shot} onBack={onBack} grind={grind} />
     </div>
   );
 }
@@ -88,7 +188,7 @@ function AllShotsButton({ onBack }: { onBack: () => void }) {
   </button>;
 }
 
-function ShotEditor({ shot, onBack }: { shot: Shot; onBack: () => void }) {
+function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; grind: ReturnType<typeof useSetShotGrind> }) {
   const annotate = useAnnotate(shot.id);
   const { data: beans } = useBeans();
   const [draft, setDraft] = useState<Annotations>(shot.annotations ?? {});
@@ -124,7 +224,7 @@ function ShotEditor({ shot, onBack }: { shot: Shot; onBack: () => void }) {
       <div className="facts">
         <Fact label="Roaster" value={coffeeRoaster ?? "—"} />
         <Fact label="Profile" value={shot.workflow?.profile?.title ?? "—"} />
-        <Fact label="Grind" value={ctx?.grinderSetting ?? "—"} />
+        <GrindFact setting={ctx?.grinderSetting} save={grind} />
         <Fact label="Grinder" value={ctx?.grinderModel ?? "—"} />
         <Fact
           label="Target"
@@ -136,6 +236,13 @@ function ShotEditor({ shot, onBack }: { shot: Shot; onBack: () => void }) {
         />
         {shot.stopReason && <Fact label="Ended" value={stopLabel(shot.stopReason)!} />}
       </div>
+      {grind.isPending && <p className="detail__grind-status" role="status">Saving grind…</p>}
+      {grind.isSuccess && (
+        <p className="detail__grind-status" role={grind.data.sync.kind === "failed" ? "alert" : "status"}>
+          {grindStatusText(grind.data.sync)}
+        </p>
+      )}
+      {grind.isError && <p className="err detail__grind-status" role="alert">{grind.error.message}</p>}
 
       {trace.length > 1 && (
         <div className="detail__chart">

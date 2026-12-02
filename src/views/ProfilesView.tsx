@@ -10,6 +10,7 @@ import {
 import { ProfileSpark } from "../components/ProfileSpark";
 import { ProfileModal } from "../components/ProfileModal";
 import { StarIcon } from "../components/icons";
+import { InUseBadge } from "../components/InUseBadge";
 import { factsOf, shortName, styleOf, styleRank } from "../api/profileStyle";
 
 interface ProfilesViewProps {
@@ -145,7 +146,7 @@ export function ProfilesView({ onOneOffLoaded }: ProfilesViewProps) {
                     <ProfileSpark steps={record.profile.steps ?? []} />
                   </span>
                   <span className="pick__acts">
-                    {on && <span className="tag tag--on">On</span>}
+                    {on && <InUseBadge />}
                     <button
                       type="button"
                       className={`pin ${pinned ? "pin--on" : ""}`}
