@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { saveShotGrind, withGrinderSetting } from "../src/api/shotGrind.ts";
+import { saveShotGrind, shouldSaveGrind, withGrinderSetting } from "../src/api/shotGrind.ts";
+import { ratingEditorKey } from "../src/views/ShotDetailView.tsx";
 
 const body = (init?: RequestInit) => JSON.parse(String(init?.body));
 const stored = {
@@ -49,6 +50,24 @@ describe("saveShotGrind", () => {
     globalThis.fetch = async () => { throw new Error("should not fetch"); };
     await expect(saveShotGrind("fixture", "shot-1", "   ")).rejects.toThrow(/Enter a grind/);
     await expect(saveShotGrind("fixture", "shot-1", "x".repeat(33))).rejects.toThrow(/32/);
+  });
+});
+
+describe("ratingEditorKey", () => {
+  test("ignores Visualizer bookkeeping so a grind upload does not reset the rating draft", () => {
+    const rating = { enjoyment: 8, espressoNotes: "sweet", extras: { body: "syrupy" } };
+    const withSync = { ...rating, extras: { ...rating.extras, visualizerId: "vis-1", uploaded_to_decent: "1" } };
+    expect(ratingEditorKey("shot-1", rating)).toBe(ratingEditorKey("shot-1", withSync));
+    expect(ratingEditorKey("shot-1", rating)).not.toBe(ratingEditorKey("shot-1", { ...rating, enjoyment: 6 }));
+  });
+});
+
+describe("shouldSaveGrind", () => {
+  test("saves a changed grind and retries the same grind only after Visualizer failed", () => {
+    expect(shouldSaveGrind("11.5", "12", false)).toBe(true);
+    expect(shouldSaveGrind("12", "12", false)).toBe(false);
+    expect(shouldSaveGrind("12", "12", true)).toBe(true);
+    expect(shouldSaveGrind("", "12", true)).toBe(false);
   });
 });
 

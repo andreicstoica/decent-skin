@@ -21,6 +21,12 @@ export async function saveShotGrind(url: string, id: string, grinderSetting: str
   return saved;
 }
 
+/** Same grind is a no-op, unless Visualizer rejected the last push and this is a retry. */
+export function shouldSaveGrind(next: string, current: string, syncFailed: boolean) {
+  if (!next) return false;
+  return next !== current || syncFailed;
+}
+
 export function withGrinderSetting<T extends { workflow?: { context?: object } | null }>(
   shot: T,
   grinderSetting: string,

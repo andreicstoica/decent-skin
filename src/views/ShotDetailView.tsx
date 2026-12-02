@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import "./ShotDetailView.css";
 import { stopLabel, useAnnotate, useSetShotGrind, useShot, useReassignShotBean, type Annotations } from "../api/useShots";
+import { shouldSaveGrind } from "../api/shotGrind";
 import { grindStatusText } from "../api/shotVisualizer";
 import { useBeans } from "../api/useBeans";
 import { ENJOYMENT, TASTE, fromDecaidEnjoyment, toDecaidEnjoyment } from "../api/tasteVocab";
@@ -32,8 +33,26 @@ function toTrace(measurements: Shot["measurements"]): TracePoint[] {
   });
 }
 
-/** Bookkeeping the Visualizer plugin writes into extras. Not taste. */
+/** Bookkeeping the Visualizer plugin writes into extras. Not taste, and not
+ * part of the rating draft, so a grind upload does not reset an unsaved rating. */
 const SYNC_EXTRA = new Set(["visualizerId", "uploaded_to_decent", "decent_upload_rejected"]);
+
+export function ratingEditorKey(id: string, annotations: Annotations | null | undefined) {
+  const saved = annotations ?? {};
+  const extras = Object.fromEntries(
+    Object.entries(saved.extras ?? {}).filter(([key]) => !SYNC_EXTRA.has(key)).sort(([a], [b]) => a.localeCompare(b)),
+  );
+  return JSON.stringify({
+    id,
+    enjoyment: saved.enjoyment ?? null,
+    espressoNotes: saved.espressoNotes ?? null,
+    actualDoseWeight: saved.actualDoseWeight ?? null,
+    actualYield: saved.actualYield ?? null,
+    drinkTds: saved.drinkTds ?? null,
+    drinkEy: saved.drinkEy ?? null,
+    extras,
+  });
+}
 
 /** Known taste keys first, in vocabulary order; anything else Decaid stored after. */
 function tasteOf(extras: Annotations["extras"]) {
@@ -81,7 +100,8 @@ function GrindFact({ setting, save }: { setting?: string; save: ReturnType<typeo
     }
     setEditing(false);
     const next = draft.trim();
-    if (!next || next === current) return;
+    const syncFailed = save.isSuccess && save.data.sync.kind === "failed";
+    if (!shouldSaveGrind(next, current, syncFailed)) return;
     save.mutate(next);
   };
   const cancel = () => {
@@ -119,7 +139,6 @@ function GrindFact({ setting, save }: { setting?: string; save: ReturnType<typeo
           type="button"
           className="fact fact--tap"
           onClick={() => {
-            save.reset();
             setDraft(current);
             setEditing(true);
           }}
@@ -158,7 +177,7 @@ function ShotDetailBody({ shot, onBack }: { shot: Shot; onBack: () => void }) {
   const grind = useSetShotGrind(shot.id);
   return (
     <div className="panel">
-      <ShotEditor key={`${shot.id}:${JSON.stringify(shot.annotations ?? {})}`} shot={shot} onBack={onBack} grind={grind} />
+      <ShotEditor key={ratingEditorKey(shot.id, shot.annotations)} shot={shot} onBack={onBack} grind={grind} />
     </div>
   );
 }
