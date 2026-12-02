@@ -1,6 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "./gateway";
 import { saveShotBean, type ShotBeanSelection } from "./shotBean";
+import { saveShotGrind, withGrinderSetting } from "./shotGrind";
+import { syncShotGrind } from "./shotVisualizer";
 
 export interface ShotContext {
   beanBatchId?: string | null;
@@ -118,6 +120,40 @@ export function useAnnotate(id: string | null) {
       client.invalidateQueries({ queryKey: ["shot", id] });
       client.invalidateQueries({ queryKey: ["shots"] });
     },
+  });
+}
+
+export function useSetShotGrind(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (grinderSetting: string) => {
+      const saved = await saveShotGrind(restUrl(`/shots/${encodeURIComponent(id)}`), id, grinderSetting);
+      const sync = await syncShotGrind(restUrl("/plugins/visualizer.reaplugin"), id);
+      return { saved, sync };
+    },
+    onMutate: async (grinderSetting) => {
+      await client.cancelQueries({ queryKey: ["shot", id] });
+      await client.cancelQueries({ queryKey: ["shots"] });
+      const previousShot = client.getQueryData<ShotDetail>(["shot", id]);
+      const previousLists = client.getQueriesData<{ items: ShotSummary[] }>({ queryKey: ["shots"] });
+      client.setQueryData<ShotDetail>(["shot", id], (old) => (old ? withGrinderSetting(old, grinderSetting) : old));
+      client.setQueriesData<{ items: ShotSummary[] }>({ queryKey: ["shots"] }, (old) => {
+        if (!old?.items) return old;
+        return {
+          ...old,
+          items: old.items.map((shot) => (shot.id === id ? withGrinderSetting(shot, grinderSetting) : shot)),
+        };
+      });
+      return { previousShot, previousLists };
+    },
+    onError: (_error, _setting, context) => {
+      if (context && "previousShot" in context) client.setQueryData(["shot", id], context.previousShot);
+      for (const [key, data] of context?.previousLists ?? []) client.setQueryData(key, data);
+    },
+    onSettled: () => Promise.all([
+      client.invalidateQueries({ queryKey: ["shot", id] }),
+      client.invalidateQueries({ queryKey: ["shots"] }),
+    ]),
   });
 }
 

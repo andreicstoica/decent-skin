@@ -10,3 +10,32 @@
 .detail__change-bean { margin-inline-start: auto; }
 .detail .detail__bean { margin: var(--band) 0 0; }
 .detail__bean-status { color: hsl(var(--muted)); font-size: 12px; text-align: end; }
+.fact--tap {
+  min-height: 44px;
+  margin: -8px;
+  padding: 8px;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fact--tap:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
+.fact__in {
+  width: 8ch;
+  min-height: 44px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--fg));
+  background: hsl(var(--surface));
+  border: 1px solid hsl(var(--accent-text));
+  border-radius: var(--radius-sm);
+}
+.fact__in:focus { outline: none; }
+.detail__grind-status { flex: 1 0 100%; margin: 0; color: hsl(var(--muted)); font-size: 12px; }
+.detail__grind-status.err { margin: 0; }

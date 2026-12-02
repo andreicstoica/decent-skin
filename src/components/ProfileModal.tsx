@@ -156,7 +156,7 @@ export function ProfileModal({
             onClick={pinned ? onLoad : onOneOff}
             disabled={busy || loaded}
           >
-            {loaded ? "Loaded" : pinned ? "Load" : "Use for 1 shot"}
+            {loaded ? "In use" : pinned ? "Load" : "Use for 1 shot"}
           </button>
         </footer>
       </div>

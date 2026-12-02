@@ -467,8 +467,8 @@ function GrinderSetup() {
               <button
                 type="button"
                 key={g.id}
-                className={`grinder ${on ? "grinder--on" : ""}`}
-                aria-pressed={on}
+                className={`grinder ${on ? "grinder--on inuse" : ""}`}
+                aria-current={on ? "true" : undefined}
                 disabled={select.isPending}
                 onClick={() => !on && select.mutate(g)}
               >
@@ -476,7 +476,7 @@ function GrinderSetup() {
                   <span className="grinder__model truncate">{g.model}</span>
                   {detail && <span className="grinder__detail truncate">{detail}</span>}
                 </span>
-                {on && <span className="grinder__on">In use</span>}
+                {on && <span className="grinder__on inuse-label">In use</span>}
               </button>
             );
           })}

@@ -120,7 +120,7 @@ export function ProfilesView({ onOneOffLoaded }: ProfilesViewProps) {
               const pinning = toggleFavorite.isPending && toggleFavorite.variables === record.id;
               const facts = factsOf(record);
               return (
-                <div key={record.id} className={`pick ${on ? "pick--on" : ""}`}>
+                <div key={record.id} className={`pick ${on ? "pick--on inuse" : ""}`}>
                   {/* The button's ::after covers the row; the star sits above it. */}
                   <button
                     type="button"
@@ -145,7 +145,7 @@ export function ProfilesView({ onOneOffLoaded }: ProfilesViewProps) {
                     <ProfileSpark steps={record.profile.steps ?? []} />
                   </span>
                   <span className="pick__acts">
-                    {on && <span className="tag tag--on">On</span>}
+                    {on && <span className="inuse-label">In use</span>}
                     <button
                       type="button"
                       className={`pin ${pinned ? "pin--on" : ""}`}

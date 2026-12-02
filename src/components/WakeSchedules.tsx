@@ -65,7 +65,7 @@ export function WakeSchedules() {
               <div className="field__label">
                 <div className="wake-schedule__state">
                   <span className="row__title num">{schedule.time}</span>
-                  <span className={`tag ${schedule.enabled ? "tag--on" : "tag--quiet"}`}>
+                  <span className={`tag ${schedule.enabled ? "marked" : "tag--quiet"}`}>
                     {schedule.enabled ? "On" : "Off"}
                   </span>
                 </div>

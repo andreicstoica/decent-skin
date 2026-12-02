@@ -39,7 +39,7 @@ function PresetCard({ label, summary, pressed, disabled, onClick }: {
   label: string; summary?: string; pressed: boolean; disabled?: boolean; onClick: () => void;
 }) {
   return (
-    <button type="button" className={`preset ${pressed ? "preset--on" : ""}`} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
+    <button type="button" className={`preset ${pressed ? "preset--on inuse" : ""}`} aria-current={pressed ? "true" : undefined} disabled={disabled} onClick={onClick}>
       <span className="preset__l">{label}</span>
       {summary && <span className="preset__s num">{summary}</span>}
     </button>

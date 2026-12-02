@@ -336,8 +336,8 @@ function Favorites({
             <button
               type="button"
               key={record.id}
-              className={`fav ${on ? "fav--on" : ""} ${loading ? "fav--loading" : ""}`}
-              aria-pressed={on}
+              className={`fav ${on ? "fav--on inuse" : ""} ${loading ? "fav--loading" : ""}`}
+              aria-current={on ? "true" : undefined}
               onClick={() => !on && select.mutate({ record })}
               disabled={locked || select.isPending}
               title={record.profile.title}
