@@ -62,7 +62,7 @@ export function ghostMatch(workflow: unknown): GhostMatch | null {
 
 // A manually stopped shot can be a deliberate reference. Exclude unknown
 // endings, scale failures, backstops and errors, and require usable telemetry.
-const COMPARABLE_END = new Set(["targetWeight", "targetVolume", "profileAdvance", "machineEnded", "apiStop", "appStop"]);
+export const COMPARABLE_END = new Set(["targetWeight", "targetVolume", "profileAdvance", "machineEnded", "apiStop", "appStop"]);
 export function matchesGhost(shot: ShotSummary, match: GhostMatch, before: number): boolean {
   const time = Date.parse(shot.timestamp);
   return finite(time) && time < before && COMPARABLE_END.has(shot.stopReason ?? "") &&
@@ -153,14 +153,44 @@ export function profilePlan(profile?: GraphProfile) {
   return { targets, duration, variable };
 }
 
-export function initialTimeSpan(profile?: GraphProfile): number {
-  const plan = profilePlan(profile);
-  // Conditional phase lengths are maxima, not a predicted extraction duration.
-  return plan.variable ? 60 : Math.max(60, Math.ceil(plan.duration / 30) * 30);
+const TIME_STEP = 5;
+const DEFAULT_TIME = 40;
+const roundTime = (seconds: number) => Math.ceil(seconds / TIME_STEP) * TIME_STEP;
+
+export function initialTimeSpan(durations: number[] = []): number {
+  const recent = durations.filter((t) => finite(t) && t >= 5).slice(0, 10);
+  if (!recent.length) return DEFAULT_TIME;
+  // Leave one small step of breathing room, including when the average lands
+  // exactly on an axis tick (a 25s recipe starts at 30s).
+  const mean = recent.reduce((sum, t) => sum + t, 0) / recent.length;
+  return Math.max(10, (Math.floor(mean / TIME_STEP) + 1) * TIME_STEP);
 }
 
-export function timeSpan(last: number, initial = 60): number {
-  return last <= initial ? initial : initial + Math.ceil((last - initial) / 30) * 30;
+export function timeSpan(last: number, initial = DEFAULT_TIME): number {
+  return Math.max(initial, finite(last) ? roundTime(last) : 0);
+}
+
+/** Load an ordered, bounded sample of the selected recipe, even with no bean
+ * selected. Validate details too: a same-title edit is a different recipe. */
+export async function recentShotDurations(
+  identity: string,
+  shots: ShotSummary[],
+  detail: (id: string) => Promise<ShotDetail | null>,
+): Promise<number[]> {
+  const candidates = [...shots].filter((shot) => COMPARABLE_END.has(shot.stopReason ?? "") &&
+    finite(Date.parse(shot.timestamp)) && profileIdentity(shot.workflow?.profile) === identity)
+    .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+  const unique = [...new Map(candidates.map((shot) => [shot.id, shot])).values()].slice(0, 20);
+  const durations: number[] = [];
+  for (let i = 0; i < unique.length && durations.length < 10; i += 5) {
+    const results = await Promise.all(unique.slice(i, i + 5).map(async ({ id }) => {
+      const shot = await detail(id);
+      if (!shot || !COMPARABLE_END.has(shot.stopReason ?? "") || profileIdentity(shot.workflow?.profile) !== identity) return 0;
+      return ghostTrace(shot.measurements).at(-1)?.t ?? 0;
+    }));
+    durations.push(...results.filter((t) => t >= 5));
+  }
+  return durations.slice(0, 10);
 }
 
 /** Use reported setpoints for the active pump channel. Only fill an absent
@@ -181,11 +211,13 @@ export function targetTrace(trace: TracePoint[], profile?: GraphProfile): TraceP
 }
 
 export function yDomain(traces: TracePoint[][], goals: number[] = []) {
-  let low = 0, high = 12;
-  const include = (value: unknown) => { if (finite(value)) { low = Math.min(low, value); high = Math.max(high, value); } };
+  let high = 0;
+  const include = (value: unknown) => { if (finite(value)) high = Math.max(high, value); };
   for (const value of goals) include(value);
   for (const trace of traces) for (const point of trace) {
     for (const key of ["pressure", "flow", "weightFlow", "targetPressure", "targetFlow"] as const) include(point[key]);
   }
-  return { min: Math.floor(low / 2) * 2, max: Math.ceil(high / 4) * 4 };
+  // Values use a shared nonnegative scale. Keep the normal 10-unit range,
+  // and grow in single units (with headroom) once a channel reaches 9.
+  return { min: 0, max: high < 9 ? 10 : Math.max(11, Math.ceil(high + 1)) };
 }

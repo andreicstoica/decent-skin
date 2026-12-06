@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { restUrl } from "../api/gateway";
+import { useEffect, useState } from "react";
+import { useBrewStop } from "../api/useBrewStop";
+import { useDeviceConnectionError } from "../api/useDevices";
 import { BrewGraph } from "../components/BrewGraph";
+import { profileIdentity } from "../components/shotGraph";
 import { NumberPadModal, type QuickPreset } from "../components/NumberPadModal";
 import { Stepper } from "../components/Stepper";
 import { clamp, round, useNudge } from "../components/nudge";
@@ -171,12 +173,12 @@ function Grind({ setting, grinderId }: { setting?: string; grinderId?: string })
     nudge(Math.max(0, round(base + direction * increment, places)));
 
   const grindPresets: QuickPreset[] = [
-    { label: "−10", value: Math.max(0, round(base - 10, places)) },
-    { label: "−5", value: Math.max(0, round(base - 5, places)) },
-    { label: "−1", value: Math.max(0, round(base - 1, places)) },
-    { label: "+1", value: round(base + 1, places) },
-    { label: "+5", value: round(base + 5, places) },
-    { label: "+10", value: round(base + 10, places) },
+    { label: "−10", delta: -10 },
+    { label: "−5", delta: -5 },
+    { label: "−1", delta: -1 },
+    { label: "+1", delta: 1 },
+    { label: "+5", delta: 5 },
+    { label: "+10", delta: 10 },
   ];
 
   return (
@@ -284,17 +286,23 @@ function InCup({
  * 1-off shows its badge on the way back; loading any favorite ends the 1-off.
  */
 function Favorites({
-  currentTitle,
+  workflow,
   locked,
   onPickProfiles,
 }: {
-  currentTitle?: string;
+  workflow?: Workflow | null;
   locked: boolean;
   onPickProfiles: () => void;
 }) {
   const { data: profiles } = useProfiles();
   const { favoriteIds, oneOffReturnId } = useFavorites();
   const select = useSelectProfile();
+  const currentTitle = workflow?.profile?.title;
+  const currentIdentity = profileIdentity(workflow?.profile);
+  const isCurrent = (record: ProfileRecord) => {
+    const identity = profileIdentity(record.profile);
+    return currentIdentity && identity ? currentIdentity === identity : record.profile.title === currentTitle;
+  };
 
   const byId = new Map((profiles ?? []).map((record) => [record.id, record]));
   const pinned = favoriteIds
@@ -303,7 +311,7 @@ function Favorites({
   const returnTo = oneOffReturnId ? byId.get(oneOffReturnId) : undefined;
   const inOneOff = !!oneOffReturnId;
   // The loaded profile is named only when no pinned pill already shows it.
-  const unpinned = !!currentTitle && !pinned.some((record) => record.profile.title === currentTitle);
+  const unpinned = !!currentTitle && !pinned.some(isCurrent);
 
   return (
     <section className="favs" aria-label="Profile">
@@ -318,7 +326,7 @@ function Favorites({
             <button
               type="button"
               className="oneoff"
-              onClick={() => returnTo && select.mutate({ record: returnTo })}
+              onClick={() => returnTo && select.mutate({ record: returnTo, recallFrom: workflow?.context })}
               disabled={!returnTo || locked || select.isPending}
               title={returnTo ? `Return to ${shortName(returnTo.profile.title)}` : undefined}
             >
@@ -330,7 +338,7 @@ function Favorites({
       )}
       <div className="favs__grid" role="group" aria-label="Favorite profiles">
         {pinned.map((record) => {
-          const on = record.profile.title === currentTitle;
+          const on = isCurrent(record);
           const loading = select.isPending && select.variables?.record.id === record.id;
           return (
             <button
@@ -338,7 +346,7 @@ function Favorites({
               key={record.id}
               className={`fav ${on ? "fav--on" : ""} ${loading ? "fav--loading" : ""}`}
               aria-pressed={on}
-              onClick={() => !on && select.mutate({ record })}
+              onClick={() => !on && select.mutate({ record, recallFrom: workflow?.context })}
               disabled={locked || select.isPending}
               title={record.profile.title}
             >
@@ -387,53 +395,32 @@ export function BrewView({
   const { data: batch } = useBeanBatch(ctx?.beanBatchId);
   const roast = batch?.roastDate ? daysAgo(batch.roastDate) : null;
   const { data: machine } = useMachineSettings();
-  const state = snapshot.state.state;
-  const flushing = state === "flush";
-  const [stopping, setStopping] = useState(false);
-  const [stopError, setStopError] = useState<string | null>(null);
-  const stopInFlight = useRef(false);
-
+  const { state, substate } = snapshot.state;
+  const mode = state === "steamRinse" ? "steam" : isMode(state) ? state : null;
+  const purging = state === "steamRinse" || (state === "steam" && substate === "puffing");
+  const { stop, stopping, stopError } = useBrewStop(mode, purging);
+  const profileUploadFailed = useDeviceConnectionError()?.kind === "profileUploadFailed";
+  const flushing = mode === "flush";
   const [pane, setPane] = useState<Mode>("espresso");
-  const [seen, setSeen] = useState(state);
-  if (seen !== state) {
-    setSeen(state);
-    setStopError(null);
-  }
 
-  const stop = async () => {
-    if (stopInFlight.current || !isMode(state)) return;
-    stopInFlight.current = true;
-    setStopping(true);
-    setStopError(null);
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 8000);
-    try {
-      const response = await fetch(restUrl("/machine/state/idle"), { method: "PUT", signal: controller.signal });
-      if (!response.ok) throw new Error(`Gateway returned ${response.status}`);
-    } catch {
-      setStopError("Could not confirm Stop. Use the machine’s controls if it is still running.");
-    } finally {
-      window.clearTimeout(timeout);
-      stopInFlight.current = false;
-      setStopping(false);
-    }
-  };
-
-  // The panel's flush length is the one the skin enforces; the machine setting is the fallback.
+  // Flush has a software fallback; steam and hot water are timed by the DE1.
   const flushSeconds = workflow?.rinseData?.duration ?? machine?.flushTimeout ?? 0;
   const flushLeft = useCountdown(flushing, flushSeconds, () => void stop());
 
-  const pulling = state === "espresso";
-  // Any running mode takes over the screen: the deck (mode bar, presets,
-  // dials) gives way to live values and Stop.
-  const takeover = isMode(state);
-  const runningUtility = takeover && state !== "espresso" ? state : null;
+  const pulling = mode === "espresso";
+  const takeover = mode !== null;
+  const runningUtility = mode === "espresso" ? null : mode;
   const idleUtility = !takeover && pane !== "espresso";
   const beanMeta = [ctx?.coffeeRoaster, roast].filter(Boolean).join(" · ");
 
   return (
     <div className={`brew ${takeover ? "brew--pulling" : ""} ${runningUtility ? "brew--takeover" : ""} ${idleUtility ? "brew--utility" : ""}`}>
       <div className="deck" aria-hidden={takeover || undefined} inert={takeover}>
+        {!takeover && profileUploadFailed && (
+          <p className="err brew__profile-error" role="alert">
+            Decaid could not load the profile. Don’t start a shot until the upload succeeds.
+          </p>
+        )}
         <div className="deck__top">
           <button
             type="button"
@@ -481,7 +468,7 @@ export function BrewView({
           {pane === "espresso" ? (
             <div className="deck__espresso">
               <Favorites
-                currentTitle={workflow?.profile?.title}
+                workflow={workflow}
                 locked={state === "espresso"}
                 onPickProfiles={onPickProfiles}
               />
@@ -505,7 +492,7 @@ export function BrewView({
       {runningUtility ? <UtilityReadout key={runningUtility} mode={runningUtility}
         duration={runningUtility === "steam" ? workflow?.steamSettings?.duration : workflow?.hotWaterData?.duration}
         flushLeft={flushLeft} weight={scaleConnected ? weight : null} onStop={() => void stop()}
-        stopping={stopping} stopError={stopError} /> : idleUtility ? null : <div className="live">
+        stopping={stopping} purging={purging} stopError={stopError} /> : idleUtility ? null : <div className="live">
         <BrewGraph workflow={workflow} trace={trace} live={pulling} elapsed={elapsed} timestamp={snapshot.timestamp}>
           {(ghost) => (
             <div className="read">

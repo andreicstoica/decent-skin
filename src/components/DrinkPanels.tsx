@@ -228,20 +228,22 @@ const utilityNames = { steam: "Steam", hotWater: "Water", flush: "Flush" } as co
 const runningNames = { steam: "Steaming", hotWater: "Hot water", flush: "Flushing" } as const;
 
 /** The takeover shown while steam, hot water, or flush runs. */
-export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stopping, stopError }: {
+export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stopping, purging, stopError }: {
   mode: keyof typeof utilityNames;
   duration?: number;
   flushLeft: number;
   weight: number | null;
   onStop: () => void;
   stopping?: boolean;
+  purging?: boolean;
   stopError?: string | null;
 }) {
   const flush = mode === "flush";
   const estimate = useCountdown(!flush, duration ?? 0);
   const secondsLeft = flush ? flushLeft : estimate;
   const hasTimer = flush || (Number.isFinite(duration) && (duration ?? 0) > 0);
-  const timerLabel = flush ? "Time left" : "Est. time left";
+  const timerLabel = "Time remaining";
+  const transition = purging ? "Purging steam wand…" : stopping ? "Stopping…" : null;
   // Decaid programs these timeouts on the DE1. An on-screen zero is not
   // confirmation that the machine has stopped; keep Stop available until idle.
   const finishing = hasTimer && secondsLeft <= 0;
@@ -249,14 +251,15 @@ export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stop
   return (
     <section className="utility-readout" aria-label={`${utilityNames[mode]} readout`}>
       <div className="utility-readout__center">
-        <span className="lbl utility-readout__mode">{runningNames[mode]}</span>
+        <h2 className="utility-readout__mode">{runningNames[mode]}</h2>
+        {transition && <p className="utility-readout__status" role="status">{transition}</p>}
         {mode === "hotWater" && (
           <div className="utility-readout__metric">
             <span className="lbl">In cup</span>
             <span className="num utility-readout__number">{weight?.toFixed(1) ?? "—"}<span className="utility-readout__unit">g</span></span>
           </div>
         )}
-        {hasTimer && (
+        {hasTimer && !transition && (
           <div className="utility-readout__metric" role="timer" aria-label={timerLabel}>
             <span className="lbl">{timerLabel}</span>
             <span className="num utility-readout__number">{Math.max(0, Math.ceil(secondsLeft))}<span className="utility-readout__unit">s</span></span>
@@ -266,8 +269,8 @@ export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stop
       </div>
       <div className="utility-readout__actions">
         {stopError && <p className="err" role="alert">{stopError}</p>}
-        <button type="button" className="utility-readout__stop" disabled={stopping} onClick={onStop}>
-          {stopping ? "Stopping…" : `Stop ${utilityNames[mode]}`}
+        <button type="button" className="utility-readout__stop" disabled={stopping || purging} onClick={onStop}>
+          {purging ? "Purging…" : stopping ? "Stopping…" : `Stop ${utilityNames[mode]}`}
         </button>
       </div>
     </section>

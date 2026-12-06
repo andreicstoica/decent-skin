@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { readSkinStoreKey, writeSkinStoreKey } from "./skinStore";
 import type { ProfileRecord } from "./useProfiles";
-import { writeWorkflow } from "./useWorkflow";
+import { writeWorkflow, type WorkflowContext } from "./useWorkflow";
+import { favoriteRecipeContext, resolveFavoriteRecipe } from "./favoriteRecipe";
 
 export const MAX_FAVORITES = 5;
 
@@ -13,6 +14,7 @@ export interface Favorites {
 interface SelectProfileInput {
   record: ProfileRecord;
   returnToId?: string | null;
+  recallFrom?: WorkflowContext;
 }
 
 const DEFAULT_FAVORITES: Favorites = { favoriteIds: [], oneOffReturnId: null };
@@ -56,15 +58,15 @@ export function useSelectProfile() {
   const client = useQueryClient();
   return useMutation({
     scope: favoritesScope,
-    mutationFn: async ({ record, returnToId = null }: SelectProfileInput) => {
+    mutationFn: async ({ record, returnToId = null, recallFrom }: SelectProfileInput) => {
       const current = await readFavorites();
-      const targetWeight = record.profile.target_weight;
+      const context = recallFrom
+        ? await resolveFavoriteRecipe(record.profile, recallFrom)
+        : favoriteRecipeContext(record.profile);
       // The workflow profile is also the copy Decaid attaches to the shot.
       await writeWorkflow({
         profile: record.profile,
-        context: targetWeight != null && Number.isFinite(targetWeight) && targetWeight > 0
-          ? { targetYield: targetWeight }
-          : undefined,
+        context,
       });
       if (current.oneOffReturnId !== returnToId) {
         await saveFavorites({ ...current, oneOffReturnId: returnToId });

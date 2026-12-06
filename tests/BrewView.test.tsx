@@ -1,29 +1,29 @@
-import { describe, expect, test } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, test, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { BrewView } from "../src/views/BrewView.tsx";
-import type { MachineSnapshot, MachineState } from "../src/api/types.ts";
+import type { MachineSnapshot, MachineState, MachineSubstate } from "../src/api/types.ts";
 import { fakeGateway, fakeSockets, queryWrapper } from "./support/gateway.ts";
 
-const snapshot = (state: MachineState): MachineSnapshot => ({
+const snapshot = (state: MachineState, substate: MachineSubstate = "idle"): MachineSnapshot => ({
   timestamp: "2026-11-30T10:00:00.000",
-  state: { state, substate: "idle" },
+  state: { state, substate },
   flow: 0, pressure: 0, targetFlow: 0, targetPressure: 0,
   mixTemperature: 92, groupTemperature: 92, targetMixTemperature: 92, targetGroupTemperature: 92,
   profileFrame: 0, steamTemperature: 140,
 });
 
 function renderBrew() {
-  fakeGateway();
-  fakeSockets();
+  const gw = fakeGateway();
+  const ws = fakeSockets();
   const Wrapper = queryWrapper();
   const props = {
-    workflow: { profile: { title: "Sey Turbo" }, context: {}, rinseData: { duration: 5, targetTemperature: 90, flow: 6 } },
+    workflow: { profile: { title: "Sey Turbo" }, context: { grinderSetting: "10.5" }, steamSettings: { duration: 30 }, rinseData: { duration: 5, targetTemperature: 90, flow: 6 } },
     weight: null, weightFlow: null, scaleConnected: false, elapsed: 0, trace: [],
     onPickProfiles: () => {}, onPickBeans: () => {},
   };
   const view = render(<BrewView snapshot={snapshot("idle")} {...props} />, { wrapper: Wrapper });
-  const runs = (state: MachineState) => view.rerender(<BrewView snapshot={snapshot(state)} {...props} />);
-  return { runs };
+  const runs = (state: MachineState, substate?: MachineSubstate) => view.rerender(<BrewView snapshot={snapshot(state, substate)} {...props} />);
+  return { runs, gw, ws };
 }
 
 const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
@@ -44,5 +44,107 @@ describe("BrewView pane after a group-head run", () => {
     runs("hotWater");
     runs("idle");
     expect(pressed("Steam")).toBe("true");
+  });
+});
+
+
+describe("Steam stop", () => {
+  test("keeps stop pending after HTTP acknowledgement until the purge and idle", async () => {
+    const { runs, gw } = renderBrew();
+    gw.on("PUT /machine/state/idle", () => ({ status: 204 }));
+    runs("steam", "pouring");
+    expect(screen.getByRole("heading", { name: "Steaming" })).toBeTruthy();
+    expect(screen.getByRole("timer", { name: "Time remaining" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Stop Steam" }));
+    await act(async () => {});
+    const pending = screen.getByRole("button", { name: "Stopping…" }) as HTMLButtonElement;
+    expect(pending.disabled).toBe(true);
+    expect(screen.queryByRole("timer")).toBeNull();
+    fireEvent.click(pending);
+    expect(gw.calls.filter((call) => call.startsWith("PUT"))).toEqual(["PUT /machine/state/idle"]);
+    runs("steam", "puffing");
+    expect(screen.getByText("Purging steam wand…")).toBeTruthy();
+    expect(screen.queryByRole("timer")).toBeNull();
+    runs("steamRinse");
+    expect(screen.getByText("Purging steam wand…")).toBeTruthy();
+    runs("idle");
+    expect(screen.queryByText("Purging steam wand…")).toBeNull();
+    runs("steam", "pouring");
+    expect((screen.getByRole("button", { name: "Stop Steam" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  test("shows automatic purge without sending a second command", () => {
+    const { runs, gw } = renderBrew();
+    runs("steam", "pouring");
+    runs("steam", "puffing");
+    expect((screen.getByRole("button", { name: "Purging…" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(gw.calls.filter((call) => call.startsWith("PUT"))).toEqual([]);
+  });
+
+  test("an accepted stop without telemetry can be retried after timeout", async () => {
+    vi.useFakeTimers();
+    try {
+      const { runs, gw } = renderBrew();
+      gw.on("PUT /machine/state/idle", () => ({ status: 204 }));
+      runs("steam", "pouring");
+      fireEvent.click(screen.getByRole("button", { name: "Stop Steam" }));
+      await act(async () => vi.advanceTimersByTimeAsync(8_100));
+      expect(screen.getByRole("alert").textContent).toContain("Could not confirm Stop");
+      expect((screen.getByRole("button", { name: "Stop Steam" }) as HTMLButtonElement).disabled).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("leaves the physical stop fallback visible after a failed request", async () => {
+    const { runs, gw } = renderBrew();
+    gw.on("PUT /machine/state/idle", () => ({ status: 503 }));
+    runs("steam", "pouring");
+    fireEvent.click(screen.getByRole("button", { name: "Stop Steam" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Use the machine’s controls"));
+    expect((screen.getByRole("button", { name: "Stop Steam" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  test("warns about an explicit profile upload error without writing to the machine", () => {
+    const { gw, ws } = renderBrew();
+    act(() => ws.push("/devices", { connectionStatus: { error: { kind: "profileUploadFailed" } } }));
+    expect(screen.getByRole("alert").textContent).toContain("Decaid could not load the profile");
+    act(() => ws.push("/devices", { connectionStatus: { error: null } }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(gw.calls.filter((call) => call.startsWith("PUT"))).toEqual([]);
+  });
+});
+
+
+describe("Brew grind number pad", () => {
+  test("repeated deltas accumulate on the draft; Set grind writes once", async () => {
+    const { gw } = renderBrew();
+    const writes: unknown[] = [];
+    gw.on("PUT /workflow", (body) => { writes.push(body); return { json: body }; });
+    fireEvent.click(screen.getByRole("button", { name: "10.5" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Grind" }));
+    fireEvent.click(dialog.getByRole("button", { name: "+5" }));
+    fireEvent.click(dialog.getByRole("button", { name: "+5" }));
+    fireEvent.click(dialog.getByRole("button", { name: "−1" }));
+    expect(dialog.getByText("19.5")).toBeTruthy();
+    expect(writes).toEqual([]);
+    fireEvent.click(dialog.getByRole("button", { name: "Set grind" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(writes).toEqual([{ context: { grinderSetting: "19.5" } }]));
+  });
+
+  test("deltas apply to keypad entry, clamp at zero and can be cancelled", () => {
+    const { gw } = renderBrew();
+    fireEvent.click(screen.getByRole("button", { name: "10.5" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Grind" }));
+    fireEvent.click(dialog.getByRole("button", { name: "3" }));
+    fireEvent.click(dialog.getByRole("button", { name: "−10" }));
+    expect(dialog.getByText("0", { selector: ".pad__val" })).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "+1" }));
+    expect(dialog.getByText("1", { selector: ".pad__val" })).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "10.5" })).toBeTruthy();
+    expect(gw.calls).not.toContain("PUT /workflow");
   });
 });
