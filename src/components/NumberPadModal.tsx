@@ -1,10 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-export interface QuickPreset {
-  label: string;
-  value: number;
-}
+export type QuickPreset =
+  | { label: string; value: number }
+  | { label: string; delta: number };
 
 interface NumberPadModalProps {
   title: string;
@@ -89,6 +88,20 @@ export function NumberPadModal({
     onClose();
   };
 
+  const pressPreset = (preset: QuickPreset) => {
+    if ("value" in preset) {
+      commit(preset.value);
+      return;
+    }
+    setFresh(false);
+    setRaw((previous) => {
+      const current = Number.parseFloat(previous);
+      const next = (Number.isFinite(current) ? current : initial) + preset.delta;
+      // Avoid exposing floating-point artifacts in the editable display.
+      return String(Math.min(max, Math.max(min, Number(next.toFixed(6)))));
+    });
+  };
+
   return createPortal(
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
@@ -121,7 +134,7 @@ export function NumberPadModal({
                   type="button"
                   key={p.label}
                   className="btn btn--quiet btn--compact num"
-                  onClick={() => commit(p.value)}
+                  onClick={() => pressPreset(p)}
                 >
                   {p.label}
                 </button>

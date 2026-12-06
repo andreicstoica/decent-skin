@@ -173,12 +173,12 @@ function Grind({ setting, grinderId }: { setting?: string; grinderId?: string })
     nudge(Math.max(0, round(base + direction * increment, places)));
 
   const grindPresets: QuickPreset[] = [
-    { label: "−10", value: Math.max(0, round(base - 10, places)) },
-    { label: "−5", value: Math.max(0, round(base - 5, places)) },
-    { label: "−1", value: Math.max(0, round(base - 1, places)) },
-    { label: "+1", value: round(base + 1, places) },
-    { label: "+5", value: round(base + 5, places) },
-    { label: "+10", value: round(base + 10, places) },
+    { label: "−10", delta: -10 },
+    { label: "−5", delta: -5 },
+    { label: "−1", delta: -1 },
+    { label: "+1", delta: 1 },
+    { label: "+5", delta: 5 },
+    { label: "+10", delta: 10 },
   ];
 
   return (

@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { BrewView } from "../src/views/BrewView.tsx";
 import type { MachineSnapshot, MachineState, MachineSubstate } from "../src/api/types.ts";
 import { fakeGateway, fakeSockets, queryWrapper } from "./support/gateway.ts";
@@ -17,7 +17,7 @@ function renderBrew() {
   const ws = fakeSockets();
   const Wrapper = queryWrapper();
   const props = {
-    workflow: { profile: { title: "Sey Turbo" }, context: {}, steamSettings: { duration: 30 }, rinseData: { duration: 5, targetTemperature: 90, flow: 6 } },
+    workflow: { profile: { title: "Sey Turbo" }, context: { grinderSetting: "10.5" }, steamSettings: { duration: 30 }, rinseData: { duration: 5, targetTemperature: 90, flow: 6 } },
     weight: null, weightFlow: null, scaleConnected: false, elapsed: 0, trace: [],
     onPickProfiles: () => {}, onPickBeans: () => {},
   };
@@ -112,5 +112,39 @@ describe("Steam stop", () => {
     act(() => ws.push("/devices", { connectionStatus: { error: null } }));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(gw.calls.filter((call) => call.startsWith("PUT"))).toEqual([]);
+  });
+});
+
+
+describe("Brew grind number pad", () => {
+  test("repeated deltas accumulate on the draft; Set grind writes once", async () => {
+    const { gw } = renderBrew();
+    const writes: unknown[] = [];
+    gw.on("PUT /workflow", (body) => { writes.push(body); return { json: body }; });
+    fireEvent.click(screen.getByRole("button", { name: "10.5" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Grind" }));
+    fireEvent.click(dialog.getByRole("button", { name: "+5" }));
+    fireEvent.click(dialog.getByRole("button", { name: "+5" }));
+    fireEvent.click(dialog.getByRole("button", { name: "−1" }));
+    expect(dialog.getByText("19.5")).toBeTruthy();
+    expect(writes).toEqual([]);
+    fireEvent.click(dialog.getByRole("button", { name: "Set grind" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(writes).toEqual([{ context: { grinderSetting: "19.5" } }]));
+  });
+
+  test("deltas apply to keypad entry, clamp at zero and can be cancelled", () => {
+    const { gw } = renderBrew();
+    fireEvent.click(screen.getByRole("button", { name: "10.5" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Grind" }));
+    fireEvent.click(dialog.getByRole("button", { name: "3" }));
+    fireEvent.click(dialog.getByRole("button", { name: "−10" }));
+    expect(dialog.getByText("0", { selector: ".pad__val" })).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "+1" }));
+    expect(dialog.getByText("1", { selector: ".pad__val" })).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "10.5" })).toBeTruthy();
+    expect(gw.calls).not.toContain("PUT /workflow");
   });
 });
