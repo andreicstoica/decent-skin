@@ -8,6 +8,8 @@ export interface ShotContext {
   beanBatchId?: string | null;
   coffeeName?: string;
   coffeeRoaster?: string;
+  grinderId?: string;
+  grinderBurrs?: string | null;
   grinderModel?: string;
   grinderSetting?: string;
   targetDoseWeight?: number;

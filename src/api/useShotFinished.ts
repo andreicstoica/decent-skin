@@ -71,6 +71,7 @@ export function useShotFinished(snapshot: MachineSnapshot | null, minShotSeconds
       if (record === "missing") return;
       const duration = record === "unknown" ? null : storedShotSeconds(record.measurements);
       if (duration === null || !shouldDiscardShot(duration, minShotSeconds)) {
+        if (record !== "unknown") void client.invalidateQueries({ queryKey: ["shots", "horizon"] });
         setFinishedId(id);
         return;
       }

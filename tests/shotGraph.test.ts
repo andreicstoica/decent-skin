@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { findGhostShot, ghostMatch, ghostTrace, initialTimeSpan, matchesGhost, profileIdentity, profilePlan, targetTrace, timeSpan, yDomain } from "../src/components/shotGraph.ts";
+import { findGhostShot, ghostMatch, ghostTrace, initialTimeSpan, matchesGhost, profileIdentity, profilePlan, recentShotDurations, targetTrace, timeSpan, yDomain } from "../src/components/shotGraph.ts";
 
 // Decaid profile/shot wire shape; deliberately different controlled channels.
 const profile = {
@@ -27,23 +27,38 @@ const shot = (id: string, minute: number, changes = {}) => ({
   stopReason: "targetWeight", measurements, ...changes,
 });
 
-test("live horizon does not move at every 10-second boundary, expands only for overruns", () => {
-  for (const t of [0, 1, 9.9, 10, 20, 30, 40, 50, 59.9, 60]) assert.equal(timeSpan(t), 60);
-  assert.equal(timeSpan(60.01), 90);
-  assert.equal(timeSpan(90), 90);
-  assert.equal(timeSpan(90.01), 120);
+test("live horizon starts at 40s and grows in 5s increments only on overrun", () => {
+  for (const t of [0, 1, 9.9, 10, 20, 30, 39.9, 40]) assert.equal(timeSpan(t), 40);
+  assert.equal(timeSpan(40.01), 45);
+  assert.equal(timeSpan(45), 45);
+  assert.equal(timeSpan(45.01), 50);
+  assert.equal(timeSpan(29, 30), 30);
+  assert.equal(timeSpan(32, 30), 35);
 });
 
-test("conditional phase maxima do not shrink a short shot into a huge time axis", () => {
-  assert.equal(initialTimeSpan(profile as never), 60);
-  assert.equal(initialTimeSpan({ steps: [{ pump: "flow", flow: 3, transition: "fast", seconds: 180 }] }), 180);
-  assert.equal(initialTimeSpan({ steps: [{ pump: "flow", flow: 3, transition: "fast", seconds: 999, weight: 40 }] }), 60);
+test("history sizes the live chart around recent recipe duration, not phase limits", async () => {
+  assert.equal(initialTimeSpan(), 40);
+  assert.equal(initialTimeSpan([25, 25, NaN, 4]), 30);
+  assert.equal(initialTimeSpan([19, 23, 23]), 25);
+  assert.equal(initialTimeSpan([...Array(10).fill(25), 300]), 30);
+  const good = shot("good", 2);
+  const anotherBean = shot("other-bean", 1, { workflow: { ...workflow, context: { beanBatchId: "other" } } });
+  const candidates = [shot("bad", 4, { stopReason: "error" }), shot("gone", 3), anotherBean, good];
+  const requested: string[] = [];
+  const result = await recentShotDurations(match.profile, candidates, async (id) => {
+    requested.push(id);
+    return candidates.find((candidate) => candidate.id === id && id !== "gone") ?? null;
+  });
+  assert.deepEqual(requested, ["gone", "good", "other-bean"]);
+  assert.deepEqual(result, [25, 25]);
 });
 
-test("y domain holds 0–12 normally but includes real higher/negative readings", () => {
-  assert.deepEqual(yDomain([[{ t: 0, pressure: 9, flow: 4 }]]), { min: 0, max: 12 });
-  assert.deepEqual(yDomain([[{ t: 0, pressure: 12.2, weightFlow: -0.2 }]]), { min: -2, max: 16 });
-  assert.deepEqual(yDomain([[{ t: 0, pressure: NaN, flow: Infinity }]]), { min: 0, max: 12 });
+test("y domain starts at 0–10, adds headroom at 9 and ignores negative readings", () => {
+  assert.deepEqual(yDomain([[{ t: 0, pressure: 8.9, flow: 4 }]]), { min: 0, max: 10 });
+  assert.deepEqual(yDomain([[{ t: 0, pressure: 9, flow: 4 }]]), { min: 0, max: 11 });
+  assert.deepEqual(yDomain([[{ t: 0, pressure: 12.2, weightFlow: -0.2 }]]), { min: 0, max: 14 });
+  assert.deepEqual(yDomain([[{ t: 0, pressure: NaN, flow: Infinity }]]), { min: 0, max: 10 });
+  assert.deepEqual(yDomain([], [9.5]), { min: 0, max: 11 });
 });
 
 test("plans distinguish pump goals from limiter/exit values; smooth has goal marker only", () => {

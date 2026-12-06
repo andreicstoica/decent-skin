@@ -17,7 +17,8 @@
   padding: var(--band) var(--gutter);
   text-align: center;
 }
-.utility-readout__mode { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.utility-readout__mode { font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; margin: 0; }
+.utility-readout__status { font-size: 22px; margin: 0; color: hsl(var(--muted)); }
 .utility-readout__metric { display: grid; justify-items: center; gap: 8px; min-width: 0; }
 .utility-readout__number {
   font-size: clamp(56px, 9vw, 112px);
@@ -55,3 +56,5 @@
   .utility-readout__stop { transition: none; }
   .utility-readout__stop:active:not(:disabled) { transform: none; }
 }
+
+.brew__profile-error { padding-inline: var(--gutter); }

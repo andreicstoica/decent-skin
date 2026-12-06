@@ -1,6 +1,6 @@
 import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { TracePoint } from "../api/useShotTrace";
-import { finite, initialTimeSpan, profilePlan, targetTrace, timeSpan, yDomain, type GraphProfile } from "./shotGraph";
+import { finite, profilePlan, targetTrace, timeSpan, yDomain, type GraphProfile } from "./shotGraph";
 
 const PAD = { top: 14, right: 16, bottom: 22, left: 30 };
 const SERIES = [
@@ -40,13 +40,13 @@ interface ShotChartProps {
   live?: boolean;
   profile?: GraphProfile;
   ghost?: TracePoint[];
-  /** Brew reserves its horizon before the first sample. History can fit its shot. */
-  fixedTime?: boolean;
+  /** Captured once before a live pull; elapsed data can only extend it. */
+  liveHorizon?: number;
   controls?: ReactNode;
   showLegend?: boolean;
 }
 
-export const ShotChart = memo(function ShotChart({ trace, label = "Live shot trace", live = false, profile, ghost = EMPTY, fixedTime = false, controls, showLegend = false }: ShotChartProps) {
+export const ShotChart = memo(function ShotChart({ trace, label = "Live shot trace", live = false, profile, ghost = EMPTY, liveHorizon, controls, showLegend = false }: ShotChartProps) {
   const [ref, { width, height }] = useElementSize<HTMLDivElement>();
   const clipId = useId();
   const descriptionId = useId();
@@ -57,16 +57,15 @@ export const ShotChart = memo(function ShotChart({ trace, label = "Live shot tra
   const planned = !live && trace.length === 0 ? plan.targets : [];
   const domain = yDomain([trace.map(({ targetPressure: _p, targetFlow: _f, ...point }) => point), targets, ghost], planned.map((p) => p.value));
   const yStep = domain.max - domain.min <= 16 ? 2 : tickStep(domain.max - domain.min, 6);
-  const min = Math.floor(domain.min / yStep) * yStep;
-  const max = Math.ceil(domain.max / yStep) * yStep;
+  const { min, max } = domain;
   const lastTime = (points: TracePoint[]) => points.reduce((last, p) => finite(p.t) ? Math.max(last, p.t) : last, 0);
   const last = Math.max(lastTime(trace), lastTime(ghost));
-  const span = live || fixedTime || !last ? timeSpan(last, initialTimeSpan(profile)) : Math.max(1, last);
+  const span = live ? timeSpan(last, liveHorizon) : last > 0 ? Math.max(1, last) : timeSpan(plan.duration);
   const plotW = Math.max(0, width - PAD.left - PAD.right);
   const plotH = Math.max(0, height - PAD.top - PAD.bottom);
   const xStep = tickStep(span, Math.max(2, Math.min(8, Math.floor(plotW / 45))));
   const x = (t: number) => PAD.left + (t / span) * plotW;
-  const y = (v: number) => PAD.top + plotH - ((v - min) / (max - min)) * plotH;
+  const y = (v: number) => PAD.top + plotH - ((Math.max(min, v) - min) / (max - min)) * plotH;
 
   const path = (points: TracePoint[], key: SeriesKey) => {
     let d = "", connected = false, previous = -Infinity;
@@ -95,7 +94,7 @@ export const ShotChart = memo(function ShotChart({ trace, label = "Live shot tra
               planned.length ? "Dashed lines show planned pressure or flow; exits can shorten steps. Planned smooth transitions show only goal markers, not predicted ramps." :
               "Solid lines are measured. Dashed colored lines are pump targets."}</desc>
             <defs><clipPath id={clipId}><rect x={PAD.left} y={PAD.top - 3} width={plotW + 1} height={plotH + 6} /></clipPath></defs>
-            {Array.from({ length: Math.round((max - min) / yStep) + 1 }, (_, i) => min + i * yStep).map((v) => (
+            {Array.from({ length: Math.floor((max - min) / yStep) + 1 }, (_, i) => min + i * yStep).map((v, _i, ticks) => v === ticks[ticks.length - 1] && v !== max && max - v < yStep ? max : v).map((v) => (
               <g key={v}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(v)} y2={y(v)} stroke="hsl(var(--rule))" strokeWidth={1} />
                 <text className="chart__tick" x={PAD.left - 5} y={y(v) + 3.5} textAnchor="end">{v}</text>

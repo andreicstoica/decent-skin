@@ -3,6 +3,7 @@ import type { Workflow } from "../api/useWorkflow";
 import type { TracePoint } from "../api/useShotTrace";
 import { ShotChart } from "./ShotChart";
 import { ghostMatch, graphProfile } from "./shotGraph";
+import { useShotHorizon } from "./useShotHorizon";
 import { useGhostShot } from "./useGhostShot";
 
 const EMPTY: TracePoint[] = [];
@@ -17,11 +18,12 @@ export function BrewGraph({ workflow, trace, live, elapsed, timestamp, children 
   // a just-saved shot must not quietly swap the comparison under a live trace.
   const machineTime = Date.parse(timestamp);
   const before = Number.isFinite(machineTime) ? machineTime - (live ? Math.max(0, elapsed) * 1000 : 0) : 0;
-  const [session, setSession] = useState({ live, workflow, before });
+  const historyHorizon = useShotHorizon(workflow?.profile, workflow?.profile?.title, !live);
+  const [session, setSession] = useState({ live, workflow, before, horizon: historyHorizon });
   if (session.live !== live) {
     // On entry elapsed can still be the previous shot's timer until its effect
     // resets. Use this transition's machine time, not that stale elapsed value.
-    setSession({ live, workflow, before: Number.isFinite(machineTime) ? machineTime : 0 });
+    setSession({ live, workflow, before: Number.isFinite(machineTime) ? machineTime : 0, horizon: historyHorizon });
   }
   const current = live ? session.workflow : workflow;
   const profile = graphProfile(current?.profile);
@@ -62,7 +64,7 @@ export function BrewGraph({ workflow, trace, live, elapsed, timestamp, children 
         ghost={comparing && !unavailable ? previous?.trace : undefined}
         profile={profile}
         live={live}
-        fixedTime
+        liveHorizon={session.horizon}
         showLegend={live}
         label={live ? "Live espresso trace and pump targets" : "Planned profile targets"}
       />
