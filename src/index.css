@@ -944,8 +944,7 @@ button, input, textarea, select { touch-action: manipulation; }
 }
 .btn:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
 .back { gap: 4px; }
-/* The chevron's box centers on the line box; the letters sit lower in it. */
-.back svg { display: block; flex: none; transform: translateY(2px); }
+.back svg { display: block; flex: none; }
 
 .actions { display: flex; align-items: center; gap: 10px; padding-top: 20px; }
 .actions__end { margin-left: auto; }
