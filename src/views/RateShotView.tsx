@@ -83,14 +83,13 @@ export function RateShotView({ id, onDone }: { id: string; onDone: () => void })
         </div>
 
         <div className="rate__actions">
-          <button type="button" className="btn btn--quiet rate__btn" onClick={onDone}>Skip</button>
           <button
             type="button"
-            className="btn rate__btn"
-            onClick={save}
-            disabled={!anything || annotate.isPending}
+            className={`btn rate__btn${anything ? "" : " btn--quiet"}`}
+            onClick={anything ? save : onDone}
+            disabled={anything && annotate.isPending}
           >
-            {annotate.isPending ? "Saving…" : "Save"}
+            {anything ? (annotate.isPending ? "Saving…" : "Save") : "Skip"}
           </button>
         </div>
         {annotate.isError && (
