@@ -326,20 +326,19 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
           </div>
         </div>
 
-        <ShotBeanEditor shot={shot} ratingActions={<>
+        <ShotBeanEditor shot={shot} ratingActions={dirty && <>
           <button
             type="button"
             className="btn"
             onClick={() => annotate.mutate(draft)}
-            disabled={!dirty || annotate.isPending}
+            disabled={annotate.isPending}
           >
             {annotate.isPending ? "Saving…" : "Save rating"}
           </button>
-          {dirty && (
-            <button type="button" className="btn btn--quiet" onClick={() => setDraft(shot.annotations ?? {})}>
-              Discard
-            </button>
-          )}
+          {/* Discard undoes the draft. It is not the idle state of Save, so it stays its own button. */}
+          <button type="button" className="btn btn--quiet" onClick={() => setDraft(shot.annotations ?? {})}>
+            Discard
+          </button>
         </>} />
         {annotate.isError && (
           <p className="err" role="alert">Could not save. Check that Decaid is reachable.</p>

@@ -283,17 +283,13 @@ export function CleaningWizard({ state, onClose, onFinished }: {
             ) : current === "dump" ? (
               <>
                 <p className="clean__sub">Remove the portafilter, dump the cleaning water, rinse the basket and portafilter.</p>
-                <div className="clean__actions">
+                <div className="clean__actions clean__actions--single">
                   <button
                     type="button"
-                    className={`btn btn--quiet ${dumped ? "clean__confirmed" : ""}`}
-                    aria-pressed={dumped}
-                    onClick={() => setDumped(true)}
+                    className={`btn${dumped ? "" : " btn--quiet"}`}
+                    onClick={dumped ? advance : () => setDumped(true)}
                   >
-                    {dumped ? "✓ Dumped and rinsed" : "I dumped and rinsed it"}
-                  </button>
-                  <button type="button" className="btn" disabled={!dumped} onClick={advance}>
-                    Next
+                    {dumped ? "Next" : "I dumped and rinsed it"}
                   </button>
                 </div>
               </>

@@ -137,10 +137,14 @@
   flex-wrap: wrap;
   padding-top: 6px;
 }
+.clean__actions--single {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.clean__actions--single .btn { width: 100%; }
 
 /* Wizard buttons are the shared .btn, one size up for use mid-clean. */
 .clean .btn { min-height: 48px; padding: 0 22px; font-size: 15px; }
-.clean__confirmed { border-color: hsl(var(--ok)); color: hsl(var(--ok)); }
 
 @keyframes cleanIn { from { opacity: 0; } }
 @keyframes cleanCardIn { from { opacity: 0; transform: scale(0.97); } }
