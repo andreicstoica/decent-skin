@@ -24,50 +24,80 @@ function renderShots() {
         shot("high", "Neon Sorbet", "September", 9),
         shot("low", "Worka", "Sey", 6),
         shot("gesha", "Gesha", "Sey", 7),
+        shot("onyx", "Worka", "Onyx", 8),
       ],
-      total: 3,
+      total: 4,
     },
   }));
   render(<ShotsView />, { wrapper: queryWrapper() });
   return gw;
 }
 
-// The row's accessible name keeps the JSX whitespace, so match the coffee
-// plus the rating rather than a single flattened line.
-const shotRow = (coffee: string) =>
-  screen.queryByRole("button", { name: (name) => name.includes(coffee) && name.includes("/10") });
+const listed = () =>
+  screen.getAllByRole("button")
+    .filter((button) => button.dataset.shotId)
+    .map((button) => button.dataset.shotId);
+
+const pressed = (name: string) =>
+  screen.getByRole("button", { name }).getAttribute("aria-pressed") === "true";
 
 describe("Shots list filters", () => {
-  test("shows every shot, including ones rated under 8, and has no rating filter", async () => {
+  test("shows every shot when no roaster is selected", async () => {
     const gw = renderShots();
-    expect(await screen.findByRole("button", { name: (name) => name.includes("Worka") && name.includes("6/10") })).toBeTruthy();
-    expect(shotRow("Neon Sorbet")).toBeTruthy();
-    expect(shotRow("Gesha")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Sey" })).toBeTruthy();
+    expect(listed()).toEqual(["high", "low", "gesha", "onyx"]);
+    expect(screen.queryByRole("button", { name: "All" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "All beans" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Rated 8+" })).toBeNull();
-    expect(screen.queryByRole("group", { name: "Filter by rating" })).toBeNull();
-    expect(screen.getByRole("group", { name: "Filter by roaster" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("group", { name: "Filter by bean" })).toBeNull();
+    expect(pressed("September")).toBe(false);
+    expect(pressed("Sey")).toBe(false);
+    expect(pressed("Onyx")).toBe(false);
     expect(gw.calls.some((call) => call.includes("minEnjoyment"))).toBe(false);
     expect(gw.calls.some((call) => call.startsWith("GET /shots?limit=100&offset=0"))).toBe(true);
   });
 
-  test("a roaster narrows the list, and All shows every shot again", async () => {
+  test("a pressed roaster or bean toggles off and returns to every matching shot", async () => {
     renderShots();
-    await screen.findByRole("button", { name: (name) => name.includes("Worka") && name.includes("6/10") });
+    await screen.findByRole("button", { name: "Sey" });
     fireEvent.click(screen.getByRole("button", { name: "Sey" }));
-    expect(shotRow("Neon Sorbet")).toBeNull();
-    expect(shotRow("Worka")).toBeTruthy();
-    expect(shotRow("Gesha")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "All beans" }).getAttribute("aria-pressed")).toBe("true");
+    expect(listed()).toEqual(["low", "gesha"]);
+    expect(pressed("Sey")).toBe(true);
+    expect(pressed("Worka")).toBe(false);
+    expect(pressed("Gesha")).toBe(false);
+    expect(screen.queryByRole("button", { name: "All beans" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Gesha" }));
-    expect(shotRow("Worka")).toBeNull();
-    expect(shotRow("Gesha")).toBeTruthy();
+    expect(listed()).toEqual(["gesha"]);
+    expect(pressed("Gesha")).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "All" }));
-    expect(shotRow("Neon Sorbet")).toBeTruthy();
-    expect(shotRow("Worka")).toBeTruthy();
-    expect(shotRow("Gesha")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "All beans" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Gesha" }));
+    expect(listed()).toEqual(["low", "gesha"]);
+    expect(pressed("Gesha")).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sey" }));
+    expect(listed()).toEqual(["high", "low", "gesha", "onyx"]);
+    expect(pressed("Sey")).toBe(false);
+    expect(screen.queryByRole("group", { name: "Filter by bean" })).toBeNull();
+  });
+
+  test("a different roaster keeps a bean only when that roaster has it", async () => {
+    renderShots();
+    await screen.findByRole("button", { name: "Sey" });
+    fireEvent.click(screen.getByRole("button", { name: "Sey" }));
+    fireEvent.click(screen.getByRole("button", { name: "Worka" }));
+    expect(listed()).toEqual(["low"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Onyx" }));
+    expect(pressed("Onyx")).toBe(true);
+    expect(pressed("Worka")).toBe(true);
+    expect(screen.queryByRole("button", { name: "Gesha" })).toBeNull();
+    expect(listed()).toEqual(["onyx"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "September" }));
+    expect(pressed("September")).toBe(true);
+    expect(pressed("Neon Sorbet")).toBe(false);
+    expect(screen.queryByRole("button", { name: "Worka" })).toBeNull();
+    expect(listed()).toEqual(["high"]);
   });
 });
