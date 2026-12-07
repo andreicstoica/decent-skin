@@ -60,10 +60,18 @@ export function ShotsView() {
   const filtered = roaster
     ? entries.filter((entry) => entry.roaster === roaster && (!bean || entry.name === bean))
     : entries;
-  const selectRoaster = (next: string, instant: boolean) => {
-    if (next !== roaster) {
-      setFilter({ roaster: next || filter.roaster, bean: "", active: !!next, instant });
+  // Nothing selected means every shot. A pressed pill toggles itself off.
+  // A bean stays selected only when the newly chosen roaster also has it.
+  const selectRoaster = (name: string, instant: boolean) => {
+    if (name === roaster) {
+      setFilter({ roaster: name, bean: "", active: false, instant });
+      return;
     }
+    const keep = byRoaster.get(name)?.has(filter.bean) ? filter.bean : "";
+    setFilter({ roaster: name, bean: keep, active: true, instant });
+  };
+  const selectBean = (name: string) => {
+    setFilter({ ...filter, bean: bean === name ? "" : name });
   };
 
   if (open) return <ShotDetailView id={open} onBack={() => setOpen(null)} />;
@@ -86,55 +94,49 @@ export function ShotsView() {
 
   return (
     <div className="panel" ref={panel}>
-      <div className="shots__filters">
-        <div className="shots__filter" role="group" aria-label="Filter by roaster">
-          <button
-            type="button"
-            className={`pill ${!roaster ? "pill--on" : ""}`}
-            aria-pressed={!roaster}
-            onClick={(e) => selectRoaster("", e.detail === 0)}
+      {byRoaster.size > 0 && (
+        <div className="shots__filters">
+          <div className="shots__filter" role="group" aria-label="Filter by roaster">
+            {Array.from(byRoaster, ([name, coffees]) => (
+              <button
+                type="button"
+                key={name}
+                className={`pill ${roaster === name ? "pill--on" : ""}`}
+                aria-pressed={roaster === name}
+                aria-expanded={coffees.size ? roaster === name : undefined}
+                aria-controls={coffees.size ? beanFiltersId : undefined}
+                onClick={(e) => selectRoaster(name, e.detail === 0)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <div
+            id={beanFiltersId}
+            className={`shots__subfilter ${showBeans ? "shots__subfilter--open" : ""}`}
+            data-instant={filter.instant || undefined}
+            aria-hidden={!showBeans}
+            inert={!showBeans}
           >
-            All
-          </button>
-          {Array.from(byRoaster, ([name, coffees]) => (
-            <button
-              type="button"
-              key={name}
-              className={`pill ${roaster === name ? "pill--on" : ""}`}
-              aria-pressed={roaster === name}
-              aria-expanded={coffees.size ? roaster === name : undefined}
-              aria-controls={coffees.size ? beanFiltersId : undefined}
-              onClick={(e) => selectRoaster(name, e.detail === 0)}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        <div
-          id={beanFiltersId}
-          className={`shots__subfilter ${showBeans ? "shots__subfilter--open" : ""}`}
-          data-instant={filter.instant || undefined}
-          aria-hidden={!showBeans}
-          inert={!showBeans}
-        >
-          <div className="shots__subfilter-clip">
-            <div className="shots__filter shots__beans" key={filter.roaster} role="group" aria-label="Filter by bean">
-              {["", ...(names ?? [])].map((coffee) => (
-                <button
-                  type="button"
-                  key={coffee}
-                  className={`pill ${bean === coffee ? "pill--on" : ""}`}
-                  aria-pressed={bean === coffee}
-                  disabled={!showBeans}
-                  onClick={() => setFilter({ ...filter, bean: coffee })}
-                >
-                  {coffee || "All beans"}
-                </button>
-              ))}
+            <div className="shots__subfilter-clip">
+              <div className="shots__filter shots__beans" key={filter.roaster} role="group" aria-label="Filter by bean">
+                {[...(names ?? [])].map((coffee) => (
+                  <button
+                    type="button"
+                    key={coffee}
+                    className={`pill ${bean === coffee ? "pill--on" : ""}`}
+                    aria-pressed={bean === coffee}
+                    disabled={!showBeans}
+                    onClick={() => selectBean(coffee)}
+                  >
+                    {coffee}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       <div className="rows">
         <div className="shot shot--head">

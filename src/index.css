@@ -1715,16 +1715,23 @@ button, input, textarea, select { touch-action: manipulation; }
 }
 .shots__filter .pill { min-height: var(--hit); }
 .shots__filter .pill:focus-visible { outline: 2px solid hsl(var(--fg)); outline-offset: -3px; }
+/* Height snaps. Animating the grid row left the bean pills clipped against
+   the column header for the whole transition. Opacity still fades. */
 .shots__subfilter {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
-  transition: grid-template-rows var(--duration-ui) var(--ease-out),
-    opacity var(--duration-ui) var(--ease-out);
+  transition: opacity var(--duration-ui) var(--ease-out);
 }
 .shots__subfilter--open { grid-template-rows: 1fr; opacity: 1; }
 .shots__subfilter-clip { min-height: 0; overflow: hidden; }
-.shots__beans { flex-wrap: nowrap; overflow-x: auto; padding-top: 8px; }
+.shots__subfilter--open .shots__subfilter-clip { min-height: auto; overflow: visible; }
+.shots__beans {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-top: 8px;
+}
 .shots__beans .pill { flex: none; max-width: 100%; overflow-wrap: anywhere; }
 .shots__subfilter[data-instant] { transition: none; }
 @media (prefers-reduced-motion: reduce) {
