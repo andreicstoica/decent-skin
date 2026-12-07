@@ -1,13 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { TOP_RATED_MIN_ENJOYMENT, shotsQuery } from "../src/api/useShots.ts";
+import { shotsQuery } from "../src/api/useShots.ts";
 
-describe("shots minEnjoyment filter", () => {
-  test("shotsQuery omits minEnjoyment when absent or zero", () => {
+describe("shots page query", () => {
+  test("asks for a page of shots and does not filter by enjoyment", () => {
     expect(shotsQuery(100, 0)).toBe("limit=100&offset=0");
-    expect(shotsQuery(100, 0, 0)).toBe("limit=100&offset=0");
-  });
-
-  test("Rated 8+ asks Decaid for enjoyment 8 and up on its 0-10 scale", () => {
-    expect(shotsQuery(100, 0, TOP_RATED_MIN_ENJOYMENT)).toBe("limit=100&offset=0&minEnjoyment=8");
+    expect(shotsQuery(40, 20)).toBe("limit=40&offset=20");
   });
 });

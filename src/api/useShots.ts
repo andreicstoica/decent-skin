@@ -36,19 +36,15 @@ export interface ShotSummary {
 
 export const SHOT_PAGE_LIMIT = 100;
 
-/** "Rated 8+" on the same 0–10 scale the rating screen uses. */
-export const TOP_RATED_MIN_ENJOYMENT = 8;
-
-export function shotsQuery(limit: number, offset: number, minEnjoyment?: number): string {
+export function shotsQuery(limit: number, offset: number): string {
   const params = new URLSearchParams();
   params.set("limit", String(limit));
   params.set("offset", String(offset));
-  if (minEnjoyment !== undefined && minEnjoyment > 0) params.set("minEnjoyment", String(minEnjoyment));
   return params.toString();
 }
 
-export async function readShotPage(limit: number, offset: number, signal?: AbortSignal, minEnjoyment?: number) {
-  const res = await fetch(restUrl(`/shots?${shotsQuery(limit, offset, minEnjoyment)}`), { signal });
+export async function readShotPage(limit: number, offset: number, signal?: AbortSignal) {
+  const res = await fetch(restUrl(`/shots?${shotsQuery(limit, offset)}`), { signal });
   if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
   return (await res.json()) as { items: ShotSummary[]; total: number };
 }
@@ -57,17 +53,17 @@ export function useShotPage(limit: number) {
   return useQuery(shotPageOptions(limit));
 }
 
-function shotPageOptions(limit: number, minEnjoyment?: number) {
+function shotPageOptions(limit: number) {
   return {
-    queryKey: ["shots", limit, minEnjoyment ?? 0],
-    queryFn: ({ signal }: { signal: AbortSignal }) => readShotPage(limit, 0, signal, minEnjoyment),
+    queryKey: ["shots", limit],
+    queryFn: ({ signal }: { signal: AbortSignal }) => readShotPage(limit, 0, signal),
     refetchInterval: 30_000,
   };
 }
 
-export function useShots(limit = 40, minEnjoyment?: number) {
+export function useShots(limit = 40) {
   return useQuery({
-    ...shotPageOptions(limit, minEnjoyment),
+    ...shotPageOptions(limit),
     select: (page) => page.items,
     placeholderData: keepPreviousData,
   });
