@@ -11,6 +11,13 @@ const base = {
   "aria-hidden": true,
 };
 
+/** Back-link mark. A text angle quote sits above the letters, so this is a stroke. */
+export const ChevronLeftIcon = () => (
+  <svg {...base} width={10} height={12} viewBox="0 0 10 12" strokeWidth={1.5}>
+    <path d="M7.25 1.25 2.5 6l4.75 4.75" />
+  </svg>
+);
+
 export const MoonIcon = () => (
   <svg {...base}>
     <path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.7 6.7 0 0 0 9.7 9.7z" />
