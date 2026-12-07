@@ -1695,8 +1695,7 @@ button, input, textarea, select { touch-action: manipulation; }
 .rate__actions {
   margin-top: auto;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
   padding-top: 24px;
 }
 .rate__btn {
