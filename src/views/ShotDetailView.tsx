@@ -5,6 +5,7 @@ import { shouldSaveGrind } from "../api/shotGrind";
 import { grindStatusText } from "../api/shotVisualizer";
 import { useBeans } from "../api/useBeans";
 import { ENJOYMENT, TASTE, fromDecaidEnjoyment, toDecaidEnjoyment } from "../api/tasteVocab";
+import { BackButton } from "../components/BackButton";
 import { ShotChart } from "../components/ShotChart";
 import type { TracePoint } from "../api/useShotTrace";
 import { EXTRACTING } from "../api/types";
@@ -183,9 +184,7 @@ function ShotDetailBody({ shot, onBack }: { shot: Shot; onBack: () => void }) {
 }
 
 function AllShotsButton({ onBack }: { onBack: () => void }) {
-  return <button type="button" className="btn btn--quiet detail__back" onClick={onBack}>
-    <span aria-hidden="true">‹</span> All Shots
-  </button>;
+  return <BackButton className="detail__back" onClick={onBack}>All Shots</BackButton>;
 }
 
 function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; grind: ReturnType<typeof useSetShotGrind> }) {

@@ -943,6 +943,9 @@ button, input, textarea, select { touch-action: manipulation; }
   cursor: default;
 }
 .btn:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
+.back { gap: 4px; }
+/* The chevron's box centers on the line box; the letters sit lower in it. */
+.back svg { display: block; flex: none; transform: translateY(2px); }
 
 .actions { display: flex; align-items: center; gap: 10px; padding-top: 20px; }
 .actions__end { margin-left: auto; }
@@ -1655,7 +1658,7 @@ button, input, textarea, select { touch-action: manipulation; }
 
 .detail { display: flex; flex-direction: column; }
 .detail__head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-bottom: 16px; }
-.detail__back { gap: 6px; margin-bottom: 6px; }
+.detail__back { margin-bottom: 6px; }
 .detail__h { font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; margin: 0; }
 .detail__bean .detail__section { margin: 0; padding-top: 0; }
 .detail__bean .field__in { width: min(100%, 340px); text-align: left; }
