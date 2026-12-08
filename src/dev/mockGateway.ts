@@ -26,10 +26,22 @@ interface State {
   substate: string;
   workflow: Json & { profile: Profile; rinseData: { duration: number; targetTemperature: number; flow: number } };
   store: Record<string, unknown>;
+  beans: (Json & { id: string })[];
+  batches: (Json & { id: string; beanId: string })[];
   shots: (Json & { id: string; timestamp: string })[];
   speed: number;
   presence: { userPresenceEnabled: boolean; sleepTimeoutMinutes: number };
 }
+
+const initialBeans = (): (Json & { id: string })[] => [
+  { id: "bean-neon", roaster: "September", name: "Neon Sorbet", country: "Ethiopia", processing: "Natural" },
+  { id: "bean-sey", roaster: "Sey", name: "Worka", country: "Ethiopia", processing: "Washed" },
+];
+
+const initialBatches = (): (Json & { id: string; beanId: string })[] => [
+  { id: "batch-neon", beanId: "bean-neon", roastDate: "2026-11-01T00:00:00.000Z", weightRemaining: 180 },
+  { id: "batch-sey", beanId: "bean-sey", roastDate: "2026-10-20T00:00:00.000Z", weightRemaining: 250, frozen: true },
+];
 
 const initial = (): State => ({
   machine: "idle",
@@ -50,6 +62,8 @@ const initial = (): State => ({
       favorites: { favoriteIds: ["p-milky", "p-turbo"], oneOffReturnId: null },
     },
   },
+  beans: initialBeans(),
+  batches: initialBatches(),
   shots: [sampleShot()],
   speed: 5,
   presence: { userPresenceEnabled: true, sleepTimeoutMinutes: 30 },
@@ -63,14 +77,6 @@ let state: State = (() => {
     return initial();
   }
 })();
-const beans = [
-  { id: "bean-neon", roaster: "September", name: "Neon Sorbet", country: "Ethiopia", processing: "Natural" },
-  { id: "bean-sey", roaster: "Sey", name: "Worka", country: "Ethiopia", processing: "Washed" },
-];
-const batches = [
-  { id: "batch-neon", beanId: "bean-neon", roastDate: "2026-11-01T00:00:00.000Z", weightRemaining: 180 },
-  { id: "batch-sey", beanId: "bean-sey", roastDate: "2026-10-20T00:00:00.000Z", weightRemaining: 250, frozen: true },
-];
 const grinders = [
   { id: "grinder-niche", model: "Niche Zero", burrs: "63 mm", settingSmallStep: 0.1 },
   { id: "grinder-pietro", model: "Pietro", burrs: "flat", settingSmallStep: 0.5 },
@@ -311,13 +317,141 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
     save();
     return [202, { visualizer_id: visualizerId, tag_sync_pending: true }];
   }
+  if (pathname === "/plugins/bag-lookup.reaplugin/status" && method === "GET") {
+    return [200, {
+      protocolVersion: 1,
+      pluginVersion: "0.1.0",
+      configured: true,
+      model: "gemini-2.5-flash",
+      dailyLimit: 20,
+      dailyUsed: 1,
+      busy: false,
+    }];
+  }
+  if (pathname === "/plugins/bag-lookup.reaplugin/read" && method === "POST") {
+    return [200, {
+      model: "gemini-2.5-flash",
+      read: {
+        roaster: "La Cabra",
+        name: "El Vergel Pink Bourbon",
+        country: "Colombia",
+        region: "Tolima",
+        producer: "Bayter Family",
+        processing: "Washed",
+        variety: ["Pink Bourbon"],
+        altitude: [1550, 1750],
+        roastLevel: "Light",
+        roastDate: null,
+        roastDateRaw: null,
+        harvestDate: "2026",
+        weight: 250,
+        decaf: false,
+        decafProcess: null,
+        species: "arabica",
+        tastingNotes: "Blood orange, jasmine, panela",
+        bagNotes: "Grown in Fresno, Tolima by the Bayter family.",
+        confidence: "high",
+        warnings: ["Roast date not clearly stamped on bag"],
+      },
+    }];
+  }
+  if (pathname === "/plugins/bag-lookup.reaplugin/lookup" && method === "POST") {
+    const q = (body ?? {}) as Json;
+    const roaster = typeof q.roaster === "string" && q.roaster ? q.roaster : "La Cabra";
+    const coffee = typeof q.name === "string" && q.name ? q.name : "El Vergel";
+    return [200, {
+      model: "gemini-2.5-flash",
+      lookup: {
+        match: "exact",
+        country: "Colombia",
+        region: "Tolima",
+        producer: "Bayter Family / Finca El Vergel",
+        processing: "Washed",
+        variety: ["Pink Bourbon"],
+        altitude: [1550, 1750],
+        roastLevel: "Light",
+        harvestDate: "2026",
+        decaf: false,
+        decafProcess: null,
+        species: "arabica",
+        tastingNotes: "Blood orange, jasmine, panela",
+        farmStory: `${coffee} from ${roaster} is cultivated at high elevation in Fresno, Tolima with extended washed fermentation.`,
+        producerNotes: "Selective hand picking followed by 36-hour submerged fermentation and raised-bed drying.",
+        roasterRecipe: {
+          dose: 18,
+          yield: 42,
+          timeSeconds: 26,
+          temperatureC: 93,
+          restDays: 14,
+          notes: "Rest 2 weeks off roast; pulls sweetly at a 1:2.3 turbo or blooming profile.",
+        },
+        sources: [{ title: `${roaster} — ${coffee}`, url: "https://lacabra.com/products/el-vergel" }],
+        candidates: [],
+        conflicts: [],
+      },
+    }];
+  }
   if (pathname === "/settings") return [200, { gatewayMode: "tracking", themeMode: "system", preferredMachineId: "de1" }];
-  if (pathname === "/beans") return [200, beans];
-  if (pathname === "/bean-batches") return [200, batches];
+  if (pathname === "/beans") {
+    if (method === "POST") {
+      const input = (body ?? {}) as Json;
+      const created = {
+        id: `bean-${Date.now()}`,
+        decaf: false,
+        archived: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        ...input,
+      };
+      state.beans.push(created);
+      save();
+      return [201, created];
+    }
+    return [200, state.beans.filter((b) => !b.archived)];
+  }
+  if (pathname.startsWith("/beans/") && pathname.endsWith("/batches")) {
+    const beanId = decodeURIComponent(pathname.slice("/beans/".length, -"/batches".length));
+    if (method === "POST") {
+      const input = (body ?? {}) as Json;
+      const created = {
+        id: `batch-${Date.now()}`,
+        beanId,
+        frozen: false,
+        archived: false,
+        weightRemaining: input.weight ?? null,
+        ...input,
+      };
+      state.batches.push(created);
+      save();
+      return [201, created];
+    }
+    return [200, state.batches.filter((b) => b.beanId === beanId && !b.archived)];
+  }
+  if (pathname.startsWith("/beans/")) {
+    const id = decodeURIComponent(pathname.slice("/beans/".length));
+    const idx = state.beans.findIndex((b) => b.id === id);
+    if (idx < 0) return [404, { error: "not found" }];
+    if (method === "PUT") {
+      state.beans[idx] = { ...state.beans[idx], ...(body as Json), updatedAt: new Date().toISOString() };
+      save();
+    }
+    return [200, state.beans[idx]];
+  }
+  if (pathname === "/bean-batches") return [200, state.batches.filter((b) => !b.archived)];
+  if (pathname.startsWith("/bean-batches/")) {
+    const id = decodeURIComponent(pathname.slice("/bean-batches/".length));
+    const idx = state.batches.findIndex((b) => b.id === id);
+    if (idx < 0) return [404, { error: "not found" }];
+    if (method === "PUT") {
+      state.batches[idx] = { ...state.batches[idx], ...(body as Json) };
+      save();
+    }
+    return [200, state.batches[idx]];
+  }
   if (pathname === "/grinders") return [200, grinders];
   if (pathname === "/devices") return [200, devices];
   if (pathname === "/machine/settings") return [200, { fan: 50, usb: false, flushTemp: 90, flushTimeout: 5, flushFlow: 6, hotWaterFlow: 8, steamFlow: 1.5, tankTemp: 0 }];
-  if (/^\/(beans|bean-batches|grinders|devices|presence\/schedules|webui\/skins)$/.test(pathname)) return [200, []];
+  if (/^\/(grinders|devices|presence\/schedules|webui\/skins)$/.test(pathname)) return [200, []];
   return [404, { error: "mock: no route" }];
 }
 

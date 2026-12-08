@@ -1,4 +1,25 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useReducer, useRef, useState, type InputHTMLAttributes } from "react";
+import { findMatchingBean, hasDossierContent, mergeBagExtras, parseAltitudeInput } from "../api/bagDossier";
+import {
+  bagFormReducer,
+  buildBagDossier,
+  buildBatchInput,
+  buildLookupQuery,
+  clearBagDraft,
+  initBagFormState,
+  mergeReadWarnings,
+  today,
+  writeBagDraft,
+  type BagFormValues,
+} from "../api/bagForm";
+import {
+  applyBagResult,
+  lookupBagOnline,
+  readBagPhotos,
+  useBagLookupStatus,
+  type BagCandidate,
+} from "../api/bagLookup";
+import { prepareBagPhoto, type PreparedPhoto } from "../api/imagePrep";
 import {
   useAddBean,
   useAddBatch,
@@ -8,36 +29,60 @@ import {
   useUpdateBean,
   type Bean,
   type BeanBatchRecord,
+  type BeanWithBatches,
 } from "../api/useBeans";
 import { useUpdateWorkflow } from "../api/useWorkflow";
-
-const today = () => new Date().toISOString().slice(0, 10);
+import { BagContextSection } from "./BagContextSection";
+import { BagScanPanel, type ScanPhase } from "./BagScanPanel";
 
 interface BagModalProps {
   /** Omit to create a new bag; pass to edit an existing bean & its active batch. */
   bean?: Bean;
   batch?: BeanBatchRecord;
   loaded?: boolean;
+  existingBeans?: BeanWithBatches[];
   onClose: () => void;
 }
 
-export function BagModal({ bean, batch, loaded = false, onClose }: BagModalProps) {
-  const isEdit = !!bean;
+const MAX_PHOTOS = 2;
+
+interface BagFieldProps extends InputHTMLAttributes<HTMLInputElement> {
+  id: string;
+  label: string;
+  span?: boolean;
+  half?: boolean;
+  num?: boolean;
+}
+
+function BagField({ id, label, span = false, half = false, num = false, className = "", ...props }: BagFieldProps) {
+  return (
+    <div className={`bagform__cell ${span ? "bagform__cell--span" : ""} ${half ? "bagform__cell--half" : ""}`.trim()}>
+      <label className="lbl" htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        className={`field__in field__in--full ${num ? "num" : ""} ${className}`.trim()}
+        {...props}
+      />
+    </div>
+  );
+}
+
+export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }: BagModalProps) {
+  const isEdit = Boolean(bean);
   const titleId = useId();
   const box = useRef<HTMLFormElement>(null);
   const closeRef = useRef(onClose);
+  const requestSeqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const [formState, dispatch] = useReducer(bagFormReducer, { bean, batch }, initBagFormState);
+  const formStateRef = useRef(formState);
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    box.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeRef.current();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      opener?.focus();
-    };
-  }, []);
+    formStateRef.current = formState;
+  });
+
+  const { values, dossierMeta } = formState;
+  const currentDossier = buildBagDossier(formState);
 
   const addBean = useAddBean();
   const updateBean = useUpdateBean();
@@ -46,26 +91,57 @@ export function BagModal({ bean, batch, loaded = false, onClose }: BagModalProps
   const selectBean = useSelectBean();
   const archiveBean = useArchiveBean();
   const updateWorkflow = useUpdateWorkflow();
+  const lookupStatus = useBagLookupStatus(!isEdit);
 
-  const [roaster, setRoaster] = useState(bean?.roaster ?? "");
-  const [name, setName] = useState(bean?.name ?? "");
-  const [country, setCountry] = useState(bean?.country ?? "");
-  const [region, setRegion] = useState(bean?.region ?? "");
-  const [processing, setProcessing] = useState(bean?.processing ?? "");
-  const [variety, setVariety] = useState(bean?.variety?.join(", ") ?? "");
-  const [roastLevel, setRoastLevel] = useState(batch?.roastLevel ?? "");
-  const [roastDate, setRoastDate] = useState(
-    batch?.roastDate ? batch.roastDate.slice(0, 10) : today(),
-  );
-  const [weight, setWeight] = useState(
-    String(batch?.weightRemaining ?? batch?.weight ?? (isEdit ? "" : 250)),
-  );
-  const [notes, setNotes] = useState(bean?.notes ?? "");
-  const [decaf, setDecaf] = useState(Boolean(bean?.decaf));
-  const [frozen, setFrozen] = useState(Boolean(batch?.frozen));
+  const [photos, setPhotos] = useState<PreparedPhoto[]>([]);
+  const photosRef = useRef(photos);
+  useEffect(() => {
+    photosRef.current = photos;
+  });
+  const [prepProgress, setPrepProgress] = useState<{ done: number; total: number } | null>(null);
+  const [photoNotice, setPhotoNotice] = useState<string | null>(null);
+  const [scanPhase, setScanPhase] = useState<ScanPhase>("idle");
+  const [scanSummary, setScanSummary] = useState<string | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [bagWarnings, setBagWarnings] = useState<string[]>([]);
+  const [lookupConflicts, setLookupConflicts] = useState<string[]>([]);
+  const [candidates, setCandidates] = useState<BagCandidate[]>([]);
+  const [contextOpen, setContextOpen] = useState(() => hasDossierContent(currentDossier));
   const [armedArchive, setArmedArchive] = useState(false);
   const [savedBag, setSavedBag] = useState<{ bean: Bean; batch: BeanBatchRecord } | null>(null);
   const savedBean = !isEdit ? addBean.data : undefined;
+
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    box.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeRef.current();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      abortRef.current?.abort();
+      document.removeEventListener("keydown", onKey);
+      opener?.focus();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isEdit || savedBag) return;
+    const dossier = buildBagDossier(formState);
+    if (
+      formState.touched.size === 0 &&
+      Object.keys(formState.fieldSources).length === 0 &&
+      !dossier
+    ) {
+      return;
+    }
+    writeBagDraft({
+      values: formState.values,
+      touched: [...formState.touched],
+      fieldSources: formState.fieldSources,
+      dossier,
+    });
+  }, [isEdit, savedBag, formState]);
 
   useEffect(() => {
     if (!armedArchive) return;
@@ -73,7 +149,7 @@ export function BagModal({ bean, batch, loaded = false, onClose }: BagModalProps
     return () => clearTimeout(t);
   }, [armedArchive]);
 
-  const ready = !!roaster.trim() && !!name.trim();
+  const ready = Boolean(values.roaster.trim() && values.name.trim());
   const pending =
     addBean.isPending ||
     updateBean.isPending ||
@@ -89,82 +165,337 @@ export function BagModal({ bean, batch, loaded = false, onClose }: BagModalProps
     addBatch.isError ||
     updateWorkflow.isError ||
     archiveBean.isError;
-  const requestClose = () => { if (!pending) onClose(); };
+  const scanBusy =
+    scanPhase === "preparing" || scanPhase === "reading" || scanPhase === "searching";
+
+  const cancelInflightScan = () => {
+    requestSeqRef.current += 1;
+    abortRef.current?.abort();
+    abortRef.current = null;
+  };
+
+  const requestClose = () => {
+    if (pending) return;
+    cancelInflightScan();
+    if (!isEdit) clearBagDraft();
+    onClose();
+  };
   useEffect(() => {
     closeRef.current = requestClose;
   });
 
+  const edit = <K extends keyof BagFormValues>(field: K, value: BagFormValues[K]) => {
+    dispatch({ type: "edit", field, value });
+  };
+
+  const handleAddPhotos = async (files: File[]) => {
+    if (!files.length || pending || savedBag || savedBean) return;
+    const available = MAX_PHOTOS - photosRef.current.length;
+    if (available <= 0) return;
+
+    const picked = files.slice(0, available);
+    const overflowMsg =
+      files.length > available
+        ? available === MAX_PHOTOS
+          ? "Using the first 2 photos."
+          : "Up to 2 photos — kept the first one."
+        : null;
+
+    cancelInflightScan();
+    const seq = requestSeqRef.current;
+    setScanPhase("preparing");
+    setPrepProgress({ done: 0, total: picked.length });
+    setPhotoNotice(overflowMsg);
+    setScanError(null);
+    setScanSummary(null);
+    setBagWarnings([]);
+    setLookupConflicts([]);
+    setCandidates([]);
+
+    let firstError: string | null = null;
+    for (let i = 0; i < picked.length; i++) {
+      if (seq !== requestSeqRef.current) return;
+      setPrepProgress({ done: i, total: picked.length });
+      try {
+        const prepared = await prepareBagPhoto(picked[i]);
+        if (seq !== requestSeqRef.current) return;
+        setPhotos((prev) => (prev.length < MAX_PHOTOS ? [...prev, prepared] : prev));
+      } catch (error) {
+        if (seq !== requestSeqRef.current) return;
+        if (!firstError) {
+          firstError = error instanceof Error ? error.message : "Could not prepare photo.";
+        }
+      }
+    }
+
+    if (seq !== requestSeqRef.current) return;
+    setPrepProgress(null);
+    setScanPhase("idle");
+    if (firstError) setScanError(firstError);
+  };
+
+  const handleReplacePhoto = async (index: number, file: File | undefined) => {
+    if (!file || pending || savedBag || savedBean) return;
+    cancelInflightScan();
+    const seq = requestSeqRef.current;
+    setScanPhase("preparing");
+    setPrepProgress(null);
+    setPhotoNotice(null);
+    setScanError(null);
+    setScanSummary(null);
+    setBagWarnings([]);
+    setLookupConflicts([]);
+    setCandidates([]);
+    try {
+      const prepared = await prepareBagPhoto(file);
+      if (seq !== requestSeqRef.current) return;
+      setPhotos((prev) => prev.map((p, i) => (i === index ? prepared : p)));
+      setScanPhase("idle");
+    } catch (error) {
+      if (seq !== requestSeqRef.current) return;
+      setScanPhase("idle");
+      setScanError(error instanceof Error ? error.message : "Could not prepare photo.");
+    }
+  };
+
+  const removePhoto = (index: number) => {
+    if (pending || savedBag || savedBean) return;
+    cancelInflightScan();
+    setPhotos((prev) => prev.filter((_, i) => i !== index));
+    setPrepProgress(null);
+    setPhotoNotice(null);
+    setScanPhase("idle");
+    setScanError(null);
+    setScanSummary(null);
+  };
+
+  const runWebLookup = async (
+    seq: number,
+    controller: AbortController,
+    seed: BagFormValues,
+    fromBagScan: boolean,
+  ) => {
+    setScanPhase("searching");
+    try {
+      const { model, lookup } = await lookupBagOnline(buildLookupQuery(seed), controller.signal);
+      if (seq !== requestSeqRef.current || controller.signal.aborted) return;
+
+      dispatch({
+        type: "apply",
+        source: "web",
+        incoming: lookup,
+        model,
+        lookedUpAt: new Date().toISOString(),
+        roasterRecipe: lookup.roasterRecipe,
+        sources: lookup.sources,
+      });
+
+      if (lookup.farmStory || lookup.producerNotes || lookup.roasterRecipe || lookup.sources.length) {
+        setContextOpen(true);
+      }
+
+      setLookupConflicts(lookup.conflicts ?? []);
+      setCandidates(lookup.match !== "exact" ? lookup.candidates : []);
+      setScanSummary(
+        lookup.match === "none"
+          ? fromBagScan
+            ? "No exact roaster page matched — kept details read from the bag."
+            : "No exact roaster page matched."
+          : lookup.match === "likely"
+            ? "Filled from a probable match — double-check the source links."
+            : fromBagScan
+              ? "Filled from bag & roaster page."
+              : "Filled from roaster page.",
+      );
+      setScanPhase("done");
+    } catch (error) {
+      if (seq !== requestSeqRef.current || controller.signal.aborted) return;
+      setScanPhase("done");
+      const message = error instanceof Error ? error.message : "Online lookup failed.";
+      setScanError(
+        fromBagScan
+          ? `Online search failed (${message}). You can still review and save what was filled from the bag.`
+          : message,
+      );
+    }
+  };
+
+  const scanBag = async () => {
+    if (!photos.length || scanBusy || pending || savedBag || savedBean) return;
+
+    cancelInflightScan();
+    const seq = requestSeqRef.current;
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setPhotoNotice(null);
+    setScanError(null);
+    setScanSummary(null);
+    setBagWarnings([]);
+    setLookupConflicts([]);
+    setCandidates([]);
+    setScanPhase("reading");
+
+    const currentSnapshot = formStateRef.current;
+    const hintParts = [currentSnapshot.values.roaster.trim(), currentSnapshot.values.name.trim()].filter(Boolean);
+    const hint = hintParts.length ? hintParts.join(" — ") : undefined;
+
+    try {
+      const { model, read } = await readBagPhotos(
+        photos.map((p) => ({ mimeType: "image/jpeg", data: p.base64 })),
+        hint,
+        controller.signal,
+      );
+      if (seq !== requestSeqRef.current || controller.signal.aborted) return;
+
+      const latest = formStateRef.current;
+      const merged = applyBagResult(latest.values, latest.touched, latest.fieldSources, read, "bag");
+      dispatch({ type: "apply", source: "bag", incoming: read, model });
+
+      if (read.bagNotes) setContextOpen(true);
+      setBagWarnings(mergeReadWarnings(read.warnings ?? [], Boolean(read.roastDate), latest.touched.has("roastDate")));
+
+      if (merged.values.roaster.trim() || merged.values.name.trim()) {
+        await runWebLookup(seq, controller, merged.values, true);
+      } else {
+        setScanSummary("Read label. Enter roaster or coffee name to search online.");
+        setScanPhase("done");
+      }
+    } catch (error) {
+      if (seq !== requestSeqRef.current || controller.signal.aborted) return;
+      setScanPhase("idle");
+      setScanError(error instanceof Error ? error.message : "Could not read bag photo.");
+    }
+  };
+
+  const searchWeb = async () => {
+    const latest = formStateRef.current.values;
+    if ((!latest.roaster.trim() && !latest.name.trim()) || scanBusy || pending || savedBag || savedBean) {
+      return;
+    }
+    cancelInflightScan();
+    const seq = requestSeqRef.current;
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setScanError(null);
+    setScanSummary(null);
+    setLookupConflicts([]);
+    setCandidates([]);
+    await runWebLookup(seq, controller, latest, false);
+  };
+
+  const duplicateMatch =
+    !isEdit && !savedBean && !savedBag && existingBeans
+      ? findMatchingBean(existingBeans, values.roaster, values.name)
+      : null;
+
+  const parseWeight = () => {
+    const parsedWeight = Number.parseFloat(values.weight);
+    return Number.isFinite(parsedWeight) && parsedWeight >= 0 ? parsedWeight : undefined;
+  };
+
+  const finishSuccess = () => {
+    if (!isEdit) clearBagDraft();
+    onClose();
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (pending || (!ready && !savedBag)) return;
-    const parsedWeight = Number.parseFloat(weight);
-    const validWeight = Number.isFinite(parsedWeight) && parsedWeight >= 0 ? parsedWeight : undefined;
-    const varieties = variety
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
+    cancelInflightScan();
+
+    const validWeight = parseWeight();
+    const varieties = values.variety.split(",").map((s) => s.trim()).filter(Boolean);
+    const altitude = parseAltitudeInput(values.altitude);
 
     try {
       if (savedBag) {
         await selectBean.mutateAsync(savedBag);
       } else if (!isEdit) {
-        const createdBean = savedBean ?? await addBean.mutateAsync({
-          roaster: roaster.trim(),
-          name: name.trim(),
-          country: country.trim() || undefined,
-          region: region.trim() || undefined,
-          processing: processing.trim() || undefined,
-          variety: varieties.length ? varieties : undefined,
-          decaf: decaf || undefined,
-          notes: notes.trim() || undefined,
-        });
+        const createdBean =
+          savedBean ??
+          (await addBean.mutateAsync({
+            roaster: values.roaster.trim(),
+            name: values.name.trim(),
+            country: values.country.trim() || undefined,
+            region: values.region.trim() || undefined,
+            producer: values.producer.trim() || undefined,
+            processing: values.processing.trim() || undefined,
+            variety: varieties.length ? varieties : undefined,
+            altitude: altitude ?? undefined,
+            species: values.species.trim() || undefined,
+            decaf: values.decaf || undefined,
+            decafProcess: values.decaf ? values.decafProcess.trim() || undefined : undefined,
+            notes: values.notes.trim() || undefined,
+            extras: mergeBagExtras(undefined, currentDossier) ?? undefined,
+          }));
         const createdBatch = await addBatch.mutateAsync({
           beanId: createdBean.id,
-          batch: {
-            roastDate: roastDate || undefined,
-            roastLevel: roastLevel.trim() || undefined,
-            weight: validWeight && validWeight > 0 ? validWeight : undefined,
-            frozen: frozen || undefined,
-          },
+          batch: buildBatchInput(values, validWeight),
         });
         const saved = { bean: createdBean, batch: createdBatch };
         setSavedBag(saved);
         await selectBean.mutateAsync(saved);
-      } else {
+      } else if (bean) {
+        const mergedExtras = mergeBagExtras(bean.extras, currentDossier);
         await updateBean.mutateAsync({
           id: bean.id,
           patch: {
-            roaster: roaster.trim(),
-            name: name.trim(),
-            country: country.trim() || null,
-            region: region.trim() || null,
-            processing: processing.trim() || null,
+            roaster: values.roaster.trim(),
+            name: values.name.trim(),
+            country: values.country.trim() || null,
+            region: values.region.trim() || null,
+            producer: values.producer.trim() || null,
+            processing: values.processing.trim() || null,
             variety: varieties.length ? varieties : null,
-            decaf,
-            notes: notes.trim() || null,
+            altitude: altitude ?? null,
+            species: values.species.trim() || null,
+            decaf: values.decaf,
+            decafProcess: values.decaf ? values.decafProcess.trim() || null : null,
+            notes: values.notes.trim() || null,
+            ...(mergedExtras !== null || bean.extras ? { extras: mergedExtras } : {}),
           },
         });
         if (batch) {
           await updateBatch.mutateAsync({
             id: batch.id,
             patch: {
-              roastDate: roastDate || null,
-              roastLevel: roastLevel.trim() || null,
+              roastDate: values.roastDate || null,
+              roastLevel: values.roastLevel.trim() || null,
+              harvestDate: values.harvestDate.trim() || null,
               weightRemaining: validWeight,
-              frozen,
+              frozen: values.frozen,
             },
           });
         }
         if (loaded) {
           await updateWorkflow.mutateAsync({
             context: {
-              coffeeName: name.trim(),
-              coffeeRoaster: roaster.trim(),
+              coffeeName: values.name.trim(),
+              coffeeRoaster: values.roaster.trim(),
             },
           });
         }
       }
-      onClose();
+      finishSuccess();
+    } catch {
+      // Mutation error state surfaces below.
+    }
+  };
+
+  const addAsNewRoastToMatched = async () => {
+    if (!duplicateMatch || pending || savedBag || savedBean) return;
+    cancelInflightScan();
+    try {
+      const created = await addBatch.mutateAsync({
+        beanId: duplicateMatch.bean.id,
+        batch: buildBatchInput(values, parseWeight()),
+      });
+      const saved = { bean: duplicateMatch.bean, batch: created };
+      setSavedBag(saved);
+      await selectBean.mutateAsync(saved);
+      finishSuccess();
     } catch {
       // Mutation error state surfaces below.
     }
@@ -172,17 +503,10 @@ export function BagModal({ bean, batch, loaded = false, onClose }: BagModalProps
 
   const addNewRoast = async () => {
     if (!bean || pending) return;
-    const parsedWeight = Number.parseFloat(weight);
-    const validWeight = Number.isFinite(parsedWeight) && parsedWeight > 0 ? parsedWeight : undefined;
     try {
       const created = await addBatch.mutateAsync({
         beanId: bean.id,
-        batch: {
-          roastDate: today(),
-          roastLevel: roastLevel.trim() || undefined,
-          weight: validWeight,
-          frozen,
-        },
+        batch: buildBatchInput(values, parseWeight(), today()),
       });
       if (loaded) {
         const saved = { bean, batch: created };
@@ -206,6 +530,9 @@ export function BagModal({ bean, batch, loaded = false, onClose }: BagModalProps
     }
   };
 
+  const beanDisabled = Boolean(savedBean);
+  const scanLocked = Boolean(savedBag || savedBean || pending);
+
   return (
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && requestClose()}>
       <form
@@ -217,45 +544,90 @@ export function BagModal({ bean, batch, loaded = false, onClose }: BagModalProps
         tabIndex={-1}
         onSubmit={submit}
       >
-        <div className="modal__body">
-          <header className="modal__head modal__head--close">
-            <div className="modal__titles">
-              <h2 className="modal__h" id={titleId}>
-                {isEdit ? bean.name : "Add bag"}
-              </h2>
-            </div>
-            <button type="button" className="modal__close" onClick={requestClose} disabled={pending} aria-label="Close">
-              ×
-            </button>
-          </header>
+        <header className="modal__head modal__head--close">
+          <div className="modal__titles">
+            <h2 className="modal__h" id={titleId}>
+              {isEdit && bean ? bean.name : "Add bag"}
+            </h2>
+          </div>
+          <button
+            type="button"
+            className="modal__close"
+            onClick={requestClose}
+            disabled={pending}
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </header>
 
-          <fieldset disabled={!!savedBag} className="bagform__fields">
+        <div className="modal__body">
+          {!isEdit && lookupStatus.data && (
+            <BagScanPanel
+              status={lookupStatus.data}
+              photos={photos}
+              maxPhotos={MAX_PHOTOS}
+              prepProgress={prepProgress}
+              photoNotice={photoNotice}
+              phase={scanPhase}
+              summary={scanSummary}
+              error={scanError}
+              bagWarnings={bagWarnings}
+              lookupConflicts={lookupConflicts}
+              candidates={candidates}
+              hasIdentity={Boolean(values.roaster.trim() || values.name.trim())}
+              busy={scanBusy}
+              locked={scanLocked}
+              onAddPhotos={(files) => void handleAddPhotos(files)}
+              onReplacePhoto={(index, file) => void handleReplacePhoto(index, file)}
+              onRemovePhoto={removePhoto}
+              onScanBag={() => void scanBag()}
+              onSearchWeb={() => void searchWeb()}
+            />
+          )}
+
+          {duplicateMatch && (
+            <div className="bagmatch" role="status">
+              <div className="bagmatch__text">
+                <span className="row__title">
+                  Already in library: {duplicateMatch.bean.roaster} — {duplicateMatch.bean.name}
+                </span>
+                <span className="row__sub">
+                  Add this bag as a new roast batch instead of creating a duplicate coffee.
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn btn--quiet btn--compact"
+                disabled={pending}
+                onClick={() => void addAsNewRoastToMatched()}
+              >
+                Add as new roast
+              </button>
+            </div>
+          )}
+
+          <fieldset disabled={Boolean(savedBag)} className="bagform__fields">
             <div className="bagform__grid">
-            <div className="bagform__cell">
-              <label className="lbl" htmlFor="bag-roaster">Roaster</label>
-              <input
+              <BagField
                 id="bag-roaster"
-                className="field__in field__in--full"
-                value={roaster}
-                disabled={!!savedBean}
-                onChange={(e) => setRoaster(e.target.value)}
+                label="Roaster"
+                value={values.roaster}
+                disabled={beanDisabled}
+                onChange={(e) => edit("roaster", e.target.value)}
                 placeholder="Sey, La Cabra…"
                 autoCapitalize="words"
                 autoComplete="off"
                 spellCheck={false}
                 enterKeyHint="next"
-                autoFocus={!isEdit}
                 required
               />
-            </div>
-            <div className="bagform__cell">
-              <label className="lbl" htmlFor="bag-name">Coffee</label>
-              <input
+              <BagField
                 id="bag-name"
-                className="field__in field__in--full"
-                value={name}
-                disabled={!!savedBean}
-                onChange={(e) => setName(e.target.value)}
+                label="Coffee"
+                value={values.name}
+                disabled={beanDisabled}
+                onChange={(e) => edit("name", e.target.value)}
                 placeholder="Pink Bourbon"
                 autoCapitalize="words"
                 autoComplete="off"
@@ -263,138 +635,161 @@ export function BagModal({ bean, batch, loaded = false, onClose }: BagModalProps
                 enterKeyHint="next"
                 required
               />
-            </div>
-            <div className="bagform__cell">
-              <label className="lbl" htmlFor="bag-country">Country</label>
-              <input
+              <BagField
                 id="bag-country"
-                className="field__in field__in--full"
-                value={country}
-                disabled={!!savedBean}
-                onChange={(e) => setCountry(e.target.value)}
+                label="Country"
+                half
+                value={values.country}
+                disabled={beanDisabled}
+                onChange={(e) => edit("country", e.target.value)}
                 placeholder="Colombia, Ethiopia…"
                 autoCapitalize="words"
                 autoComplete="off"
                 enterKeyHint="next"
               />
-            </div>
-            <div className="bagform__cell">
-              <label className="lbl" htmlFor="bag-region">Region / Farm</label>
-              <input
+              <BagField
                 id="bag-region"
-                className="field__in field__in--full"
-                value={region}
-                disabled={!!savedBean}
-                onChange={(e) => setRegion(e.target.value)}
+                label="Region"
+                half
+                value={values.region}
+                disabled={beanDisabled}
+                onChange={(e) => edit("region", e.target.value)}
                 placeholder="Huila, Yirgacheffe…"
                 autoCapitalize="words"
                 autoComplete="off"
                 enterKeyHint="next"
               />
-            </div>
-            <div className="bagform__cell">
-              <label className="lbl" htmlFor="bag-process">Process</label>
-              <input
+              <BagField
+                id="bag-producer"
+                label="Producer / Farm"
+                value={values.producer}
+                disabled={beanDisabled}
+                onChange={(e) => edit("producer", e.target.value)}
+                placeholder="Finca El Paraíso…"
+                autoCapitalize="words"
+                autoComplete="off"
+                enterKeyHint="next"
+              />
+              <BagField
                 id="bag-process"
-                className="field__in field__in--full"
-                value={processing}
-                disabled={!!savedBean}
-                onChange={(e) => setProcessing(e.target.value)}
+                label="Process"
+                value={values.processing}
+                disabled={beanDisabled}
+                onChange={(e) => edit("processing", e.target.value)}
                 placeholder="Washed, Natural, Honey…"
                 autoCapitalize="words"
                 autoComplete="off"
                 enterKeyHint="next"
               />
-            </div>
-            <div className="bagform__cell">
-              <label className="lbl" htmlFor="bag-variety">Variety</label>
-              <input
+              <BagField
                 id="bag-variety"
-                className="field__in field__in--full"
-                value={variety}
-                disabled={!!savedBean}
-                onChange={(e) => setVariety(e.target.value)}
+                label="Variety"
+                value={values.variety}
+                disabled={beanDisabled}
+                onChange={(e) => edit("variety", e.target.value)}
                 placeholder="Gesha, SL28"
                 autoCapitalize="words"
                 autoComplete="off"
                 enterKeyHint="next"
               />
-            </div>
-            <div className="bagform__cell">
-              <label className="lbl" htmlFor="bag-roast-level">Roast level</label>
-              <input
+              <BagField
+                id="bag-altitude"
+                label="Elevation (m)"
+                num
+                value={values.altitude}
+                disabled={beanDisabled}
+                onChange={(e) => edit("altitude", e.target.value)}
+                placeholder="1800–2100"
+                autoComplete="off"
+                enterKeyHint="next"
+              />
+              <BagField
                 id="bag-roast-level"
-                className="field__in field__in--full"
-                value={roastLevel}
-                onChange={(e) => setRoastLevel(e.target.value)}
+                label="Roast level"
+                value={values.roastLevel}
+                onChange={(e) => edit("roastLevel", e.target.value)}
                 placeholder="Light, Medium-light…"
                 autoCapitalize="words"
                 autoComplete="off"
                 enterKeyHint="next"
               />
-            </div>
-            <div className="bagform__cell">
-              <label className="lbl" htmlFor="bag-roast">Roast date</label>
-              <input
+              <BagField
                 id="bag-roast"
-                className="field__in field__in--full num"
+                label="Roast date"
+                num
                 type="date"
                 max={today()}
-                value={roastDate}
-                onChange={(e) => setRoastDate(e.target.value)}
+                value={values.roastDate}
+                onChange={(e) => edit("roastDate", e.target.value)}
               />
-            </div>
-            <div className="bagform__cell">
-              <label className="lbl" htmlFor="bag-weight">
-                {isEdit ? "Remaining (g)" : "Bag weight (g)"}
-              </label>
-              <input
+              <BagField
+                id="bag-harvest"
+                label="Harvest"
+                half
+                value={values.harvestDate}
+                onChange={(e) => edit("harvestDate", e.target.value)}
+                placeholder="2026"
+                autoComplete="off"
+                enterKeyHint="next"
+              />
+              <BagField
                 id="bag-weight"
-                className="field__in field__in--full num"
+                label={isEdit ? "Remaining (g)" : "Bag weight (g)"}
+                half
+                num
                 type="number"
                 inputMode="numeric"
                 min="0"
                 step="5"
-                value={weight}
-                onChange={(e) => setWeight(e.target.value)}
+                value={values.weight}
+                onChange={(e) => edit("weight", e.target.value)}
               />
-            </div>
-            <div className="bagform__cell">
-              <label className="lbl" htmlFor="bag-notes">Tasting notes</label>
-              <input
+              <BagField
                 id="bag-notes"
-                className="field__in field__in--full"
-                value={notes}
-                disabled={!!savedBean}
-                onChange={(e) => setNotes(e.target.value)}
+                label="Tasting notes"
+                span
+                value={values.notes}
+                disabled={beanDisabled}
+                onChange={(e) => edit("notes", e.target.value)}
                 placeholder="Strawberry, cacao…"
                 autoComplete="off"
                 enterKeyHint="done"
               />
             </div>
-            </div>
-          </fieldset>
 
-          <div className="bagform__flags">
-            <button
-              type="button"
-              className={`btn btn--compact ${frozen ? "" : "btn--quiet"}`}
-              aria-pressed={frozen}
-              disabled={!!savedBag}
-              onClick={() => setFrozen((v) => !v)}
-            >
-              {frozen ? "Frozen" : "Freeze bag"}
-            </button>
-            <button
-              type="button"
-              className={`btn btn--compact ${decaf ? "" : "btn--quiet"}`}
-              aria-pressed={decaf}
-              disabled={!!savedBag || !!savedBean}
-              onClick={() => setDecaf((v) => !v)}
-            >
-              Decaf
-            </button>
-          </div>
+            <div className="bagform__flags">
+              <button
+                type="button"
+                className={`btn btn--compact ${values.frozen ? "" : "btn--quiet"}`}
+                aria-pressed={values.frozen}
+                onClick={() => edit("frozen", !values.frozen)}
+              >
+                {values.frozen ? "Frozen" : "Freeze bag"}
+              </button>
+              <button
+                type="button"
+                className={`btn btn--compact ${values.decaf ? "" : "btn--quiet"}`}
+                aria-pressed={values.decaf}
+                disabled={beanDisabled}
+                onClick={() => edit("decaf", !values.decaf)}
+              >
+                Decaf
+              </button>
+            </div>
+
+            <BagContextSection
+              open={contextOpen}
+              hasContent={Boolean(currentDossier)}
+              disabled={beanDisabled}
+              farmStory={values.farmStory}
+              producerNotes={values.producerNotes}
+              roasterRecipeNotes={values.roasterRecipeNotes}
+              roasterRecipe={dossierMeta.roasterRecipe}
+              sources={dossierMeta.sources}
+              onToggle={() => setContextOpen((v) => !v)}
+              onChange={(field, value) => edit(field, value)}
+            />
+          </fieldset>
 
           {selectBean.isError ? (
             <p className="err" role="alert">Saved, but not loaded. Retry loading without creating another roast.</p>

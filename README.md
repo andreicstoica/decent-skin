@@ -33,3 +33,7 @@ npm run build
 ```
 
 Attach the ZIP to a new GitHub release, keeping `decent-skin.zip` as the asset name across releases. Update `public/manifest.json` to match the release version.
+
+## Bag photo lookup (optional)
+
+An optional companion Decaid plugin in [plugins/bag-lookup.reaplugin](plugins/bag-lookup.reaplugin/README.md) lets the phone QR flow scan coffee bag photos and enrich roaster/farm notes with Google Gemini. It stays out of `dist/` and `decent-skin.zip`, and Cubby works normally without it. See [docs/bag-photo.md](docs/bag-photo.md).

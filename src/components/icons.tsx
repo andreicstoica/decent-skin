@@ -46,3 +46,18 @@ export const StarIcon = ({ filled = false }: { filled?: boolean }) => (
     <path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />
   </svg>
 );
+
+export const CameraIcon = () => (
+  <svg {...base}>
+    <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-2h5.2l1.3 2h1.6A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z" />
+    <circle cx="12" cy="13" r="3.5" />
+  </svg>
+);
+
+export const PhotoLibraryIcon = () => (
+  <svg {...base}>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+    <circle cx="9" cy="9.5" r="1.5" />
+    <path d="M4.5 17.5 10 12l3.5 3.5 2.5-2.5 3.5 3.5" />
+  </svg>
+);

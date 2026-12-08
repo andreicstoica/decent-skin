@@ -82,10 +82,15 @@ export default function App() {
   const [tab, setTab] = useState<Tab>(launch.tab);
   const [powerRequest, setPowerRequest] = useState<"sleeping" | "idle" | null>(null);
   const [powerError, setPowerError] = useState<string | null>(null);
-  // The deep-linked add form opens once; later visits to Beans start closed.
+  // The deep-linked add form opens once; keep ?add=1 until it closes so a
+  // mobile camera reload resumes the flow instead of dropping to Brew.
   const [addPending, setAddPending] = useState(launch.add);
+  const clearLaunchSearch = () => {
+    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+  };
   const go = (t: Tab) => {
     setAddPending(false);
+    clearLaunchSearch();
     setTab(t);
   };
   const settings = useSettings();
@@ -93,8 +98,10 @@ export default function App() {
   const { data: app } = useDecaidSettings();
 
   useEffect(() => {
-    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
-  }, []);
+    if (!launch.add && window.location.search) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, [launch.add]);
 
   // Follow Decaid's own theme setting; "system" falls through to the media query.
   useEffect(() => {
@@ -193,7 +200,13 @@ export default function App() {
       ) : tab === "Shots" ? (
         <ShotsView />
       ) : tab === "Beans" ? (
-        <BeansView initialAdd={addPending} />
+        <BeansView
+          initialAdd={addPending}
+          onAddClosed={() => {
+            setAddPending(false);
+            clearLaunchSearch();
+          }}
+        />
       ) : tab === "Profiles" ? (
         <ProfilesView onOneOffLoaded={() => go("Brew")} />
       ) : tab === "Settings" ? (

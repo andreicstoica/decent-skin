@@ -70,7 +70,15 @@ const touched = (bean: Bean) => Math.max(time(bean.updatedAt), time(bean.created
 
 function matches({ bean }: BeanWithBatches, query: string) {
   if (!query) return true;
-  const hay = [bean.name, bean.roaster, bean.notes, bean.country, bean.region, bean.processing]
+  const hay = [
+    bean.name,
+    bean.roaster,
+    bean.notes,
+    bean.country,
+    bean.region,
+    bean.producer,
+    bean.processing,
+  ]
     .map(fold)
     .join(" ");
   return query.split(/\s+/).every((word) => hay.includes(word));
@@ -81,7 +89,13 @@ function isLoaded({ bean, batches }: BeanWithBatches, activeBatchId?: string, ac
   return !!activeName && bean.name === activeName;
 }
 
-export function BeansView({ initialAdd = false }: { initialAdd?: boolean }) {
+export function BeansView({
+  initialAdd = false,
+  onAddClosed,
+}: {
+  initialAdd?: boolean;
+  onAddClosed?: () => void;
+}) {
   const [qr, setQr] = useState(false);
   const { data: items, isLoading, isError, refetch } = useBeans(qr);
   const { data: workflow, refetch: refreshWorkflow } = useWorkflow(qr ? 5_000 : undefined);
@@ -348,7 +362,11 @@ export function BeansView({ initialAdd = false }: { initialAdd?: boolean }) {
           bean={modal.mode === "edit" ? modal.bean : undefined}
           batch={modal.mode === "edit" ? modal.batch : undefined}
           loaded={modal.mode === "edit" ? modal.loaded : false}
-          onClose={() => setModal(null)}
+          existingBeans={modal.mode === "add" ? items : undefined}
+          onClose={() => {
+            if (modal.mode === "add") onAddClosed?.();
+            setModal(null);
+          }}
         />
       )}
       {qr && <QrModal onClose={closeQr} />}

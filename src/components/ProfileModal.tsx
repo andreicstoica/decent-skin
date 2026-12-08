@@ -72,18 +72,18 @@ export function ProfileModal({
         aria-labelledby={titleId}
         tabIndex={-1}
       >
-        <div className="modal__body">
-          <header className="modal__head modal__head--close">
-            <div className="modal__titles">
-              <span className="lbl">{styleOf(record)}</span>
-              <h2 className="modal__h" id={titleId}>{name}</h2>
-              {p.author && <span className="row__sub">{p.author}</span>}
-            </div>
-            <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
-              ×
-            </button>
-          </header>
+        <header className="modal__head modal__head--close">
+          <div className="modal__titles">
+            <span className="lbl">{styleOf(record)}</span>
+            <h2 className="modal__h" id={titleId}>{name}</h2>
+            {p.author && <span className="row__sub">{p.author}</span>}
+          </div>
+          <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
+            ×
+          </button>
+        </header>
 
+        <div className="modal__body">
           {p.notes && <p className="modal__notes">{p.notes}</p>}
 
           <div className="facts modal__facts">

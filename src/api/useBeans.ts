@@ -8,11 +8,16 @@ export interface Bean {
   name: string;
   country?: string | null;
   region?: string | null;
+  producer?: string | null;
   processing?: string | null;
   variety?: string[] | null;
+  altitude?: number[] | null;
+  species?: string | null;
+  decafProcess?: string | null;
   notes?: string | null;
   decaf?: boolean;
   archived?: boolean;
+  extras?: Record<string, unknown> | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -22,12 +27,15 @@ export interface BeanBatchRecord {
   beanId: string;
   roastDate?: string | null;
   roastLevel?: string | null;
+  harvestDate?: string | null;
   weight?: number | null;
   weightRemaining?: number | null;
   price?: number | null;
   currency?: string | null;
   frozen?: boolean;
   archived?: boolean;
+  notes?: string | null;
+  extras?: Record<string, unknown> | null;
 }
 
 export interface BeanWithBatches {
@@ -87,8 +95,12 @@ interface NewBeanInput {
   producer?: string;
   processing?: string;
   variety?: string[];
+  altitude?: number[];
+  species?: string;
   decaf?: boolean;
+  decafProcess?: string;
   notes?: string;
+  extras?: Record<string, unknown>;
 }
 
 export type BeanPatch = Partial<Omit<Bean, "id" | "createdAt" | "updatedAt">>;
@@ -126,8 +138,12 @@ export function useAddBean() {
           ...(input.producer?.trim() ? { producer: input.producer.trim() } : {}),
           ...(input.processing?.trim() ? { processing: input.processing.trim() } : {}),
           ...(input.variety?.length ? { variety: input.variety } : {}),
+          ...(input.altitude?.length ? { altitude: input.altitude } : {}),
+          ...(input.species?.trim() ? { species: input.species.trim() } : {}),
           ...(input.decaf ? { decaf: true } : {}),
+          ...(input.decafProcess?.trim() ? { decafProcess: input.decafProcess.trim() } : {}),
           ...(input.notes?.trim() ? { notes: input.notes.trim() } : {}),
+          ...(input.extras && Object.keys(input.extras).length ? { extras: input.extras } : {}),
         }),
       });
       if (!beanRes.ok) throw new Error(`Create bean failed (${beanRes.status})`);
