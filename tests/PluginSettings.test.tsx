@@ -56,10 +56,20 @@ const samplePlugins = [
       },
     },
   },
+  {
+    id: "time-to-ready.reaplugin",
+    name: "Time to Ready",
+    description: "Estimates heat-up time.",
+    version: "1.0.0",
+    permissions: ["log", "emit"],
+    loaded: true,
+    autoLoad: true,
+    source: null,
+  },
 ];
 
 describe("PluginSettings", () => {
-  test("lists installed plugins with status/source and toggles enable/disable", async () => {
+  test("uses InUseBadge for loaded plugins, omits redundant pills/buttons, and toggles enable/disable", async () => {
     const gw = fakeGateway();
     let loaded = false;
     gw.on("GET /plugins", () => ({
@@ -70,18 +80,27 @@ describe("PluginSettings", () => {
       return { status: 200, json: { message: "enabled", id: "visualizer.reaplugin" } };
     });
 
-    render(<PluginSettings />, { wrapper: queryWrapper() });
+    const { container } = render(<PluginSettings />, { wrapper: queryWrapper() });
 
     expect(await screen.findByText("Bag Lookup")).toBeTruthy();
     expect(screen.getByText(/v0\.1\.1 · andreicstoica\/decent-skin@plugin-dist/)).toBeTruthy();
     expect(screen.getByText("Visualizer")).toBeTruthy();
+    expect(screen.getByText("Time to Ready")).toBeTruthy();
+
+    // Standard InUseBadge for the two loaded plugins; no "Loaded" or "Off" tags; no Settings/Details button when plugin has no settings.
+    expect(container.querySelectorAll(".inuse-badge")).toHaveLength(2);
+    expect(screen.queryByText("Loaded")).toBeNull();
+    expect(screen.queryByText("Off")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Details/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Settings for Time to Ready/i })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Enable Visualizer" }));
     await waitFor(() => expect(gw.calls).toContain("POST /plugins/visualizer.reaplugin/enable"));
     expect(await screen.findByRole("button", { name: "Disable Visualizer" })).toBeTruthy();
+    expect(container.querySelectorAll(".inuse-badge")).toHaveLength(3);
   });
 
-  test("edits plugin settings, keeps untouched secure credentials omitted, and supports clearing secure keys", async () => {
+  test("edits plugin settings without clutter, keeps untouched secure keys omitted, and supports clearing secure keys", async () => {
     const gw = fakeGateway();
     let stored: Record<string, unknown> = {
       geminiApiKey: { isSet: true },
@@ -115,10 +134,12 @@ describe("PluginSettings", () => {
     const modelInput = (await screen.findByLabelText("Gemini model")) as HTMLInputElement;
     expect(modelInput.value).toBe("gemini-4-hydrogen");
     expect(screen.getByText("Saved")).toBeTruthy();
+    expect(screen.queryByText("bag-lookup.reaplugin")).toBeNull();
+    expect(screen.queryByText("by Andrei Stoica")).toBeNull();
 
     // Update model only -> must NOT send geminiApiKey in patch.
     fireEvent.change(modelInput, { target: { value: "gemini-3.8-flash" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(postedPatches).toHaveLength(1));
     expect(postedPatches[0]).toEqual({ model: "gemini-3.8-flash" });
@@ -126,19 +147,20 @@ describe("PluginSettings", () => {
     // Enter a new Gemini API key -> sends trimmed key and clears password input afterward.
     const keyInput = screen.getByLabelText("Gemini API key") as HTMLInputElement;
     fireEvent.change(keyInput, { target: { value: "  AIzaNewKey999  " } });
-    fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(postedPatches).toHaveLength(2));
     expect(postedPatches[1]).toEqual({ geminiApiKey: "AIzaNewKey999" });
     await waitFor(() => expect(keyInput.value).toBe(""));
 
-    // Clear the stored API key -> sends null and updates badge to Not set.
+    // Clear the stored API key -> sends null and removes the Saved marker (no "Not set" noise).
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(postedPatches).toHaveLength(3));
     expect(postedPatches[2]).toEqual({ geminiApiKey: null });
-    expect(await screen.findByText("Not set")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Clear" })).toBeNull());
+    expect(screen.queryByText("Not set")).toBeNull();
   });
 
   test("renders boolean and enum settings and surfaces 403 launcher-blocked error", async () => {
@@ -160,9 +182,34 @@ describe("PluginSettings", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "On" }));
     fireEvent.change(modeSelect, { target: { value: "auto" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Decaid blocked saving plugin settings");
+  });
+
+  test("checks for plugin updates and reports updated plugins and errors", async () => {
+    const gw = fakeGateway();
+    gw.on("GET /plugins", () => ({ json: samplePlugins }));
+    gw.on("POST /plugins/update", () => ({
+      status: 200,
+      json: {
+        message: "Plugin update check complete",
+        results: [{ item: "bag-lookup.reaplugin", status: "updated" }],
+      },
+    }));
+
+    render(<PluginSettings />, { wrapper: queryWrapper() });
+    await screen.findByText("Bag Lookup");
+
+    fireEvent.click(screen.getByRole("button", { name: "Check for updates" }));
+    expect(await screen.findByText("Updated Bag Lookup.")).toBeTruthy();
+
+    gw.on("POST /plugins/update", () => ({
+      status: 403,
+      json: { error: "Forbidden" },
+    }));
+    fireEvent.click(screen.getByRole("button", { name: "Check for updates" }));
+    expect(await screen.findByText(/Decaid blocked this check/i)).toBeTruthy();
   });
 });

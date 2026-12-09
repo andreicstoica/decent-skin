@@ -47,6 +47,12 @@ export interface PluginRecord {
 
 export type PluginSettingsValues = Record<string, unknown>;
 
+export interface PluginUpdateResult {
+  item: string;
+  status: "updated" | "alreadyCurrent" | "failed" | "pendingApproval";
+  error?: string;
+}
+
 export const pluginsKey = ["plugins"] as const;
 export const pluginSettingsKey = (id: string) => ["plugin-settings", id] as const;
 
@@ -166,6 +172,34 @@ export function useSavePluginSettings() {
     },
     onSuccess: (updated, { id }) => {
       client.setQueryData(pluginSettingsKey(id), updated);
+      void client.invalidateQueries({ queryKey: pluginsKey });
+      void client.invalidateQueries({ queryKey: ["bag-lookup-status"] });
+    },
+  });
+}
+
+export function useCheckPluginUpdates() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (): Promise<PluginUpdateResult[] | null> => {
+      const response = await fetch(restUrl("/plugins/update"), {
+        method: "POST",
+        redirect: "error",
+        headers: { Accept: "application/json" },
+      });
+      if (response.status === 401 || response.status === 403) {
+        throw new Error("Decaid blocked this check. Use Plugins → Check for updates in the Decaid launcher.");
+      }
+      if (!response.ok) {
+        throw new Error("Could not check for plugin updates. Try again from the Decaid launcher.");
+      }
+      if (!response.headers.get("content-type")?.includes("application/json")) {
+        throw new Error("Decaid did not return an update status. Check from the Decaid launcher.");
+      }
+      const body = (await response.json()) as { results?: PluginUpdateResult[] };
+      return Array.isArray(body.results) ? body.results : null;
+    },
+    onSuccess: () => {
       void client.invalidateQueries({ queryKey: pluginsKey });
       void client.invalidateQueries({ queryKey: ["bag-lookup-status"] });
     },

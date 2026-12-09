@@ -4,6 +4,7 @@ import {
   isSecureMarker,
   pluginSourceLabel,
   settingLabel,
+  useCheckPluginUpdates,
   usePluginSettings,
   usePlugins,
   useSavePluginSettings,
@@ -12,20 +13,18 @@ import {
   type PluginSettingSchema,
   type PluginSettingsValues,
 } from "../api/usePlugins";
+import { InUseBadge } from "./InUseBadge";
 
-function PluginDetailPanel({ plugin }: { plugin: PluginRecord }) {
+function PluginSettingsForm({ plugin }: { plugin: PluginRecord }) {
   const baseId = useId();
   const entries = Object.entries(plugin.settings ?? {});
-  const hasSettings = entries.length > 0;
-  const settings = usePluginSettings(hasSettings ? plugin.id : null);
+  const settings = usePluginSettings(plugin.id);
   const save = useSavePluginSettings();
 
   const [dirty, setDirty] = useState<Record<string, unknown>>({});
   const [validationError, setValidationError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
 
-  const source = pluginSourceLabel(plugin.source);
-  const permissions = plugin.permissions ?? [];
   const stored = settings.data ?? {};
   const dirtyKeys = Object.keys(dirty);
 
@@ -148,9 +147,11 @@ function PluginDetailPanel({ plugin }: { plugin: PluginRecord }) {
         <div className="field field--stack plugin__field" key={key}>
           <div className="plugin__field-head">
             <label className="row__title" htmlFor={id}>{label}</label>
-            <span className={`tag ${markedClear ? "tag--quiet" : isSet ? "marked" : "tag--quiet"}`}>
-              {markedClear ? "Will clear" : isSet ? "Saved" : "Not set"}
-            </span>
+            {markedClear ? (
+              <span className="lbl">Will clear</span>
+            ) : isSet ? (
+              <span className="lbl marked">Saved</span>
+            ) : null}
           </div>
           {schema.description && <span className="row__sub">{schema.description}</span>}
           <div className="plugin__secret-row">
@@ -276,57 +277,38 @@ function PluginDetailPanel({ plugin }: { plugin: PluginRecord }) {
 
   return (
     <div className="plugin__body">
-      <div className="plugin__meta">
-        <span className="row__sub num">{plugin.id}</span>
-        {plugin.author && <span className="row__sub">by {plugin.author}</span>}
-        {source && <span className="row__sub num">{source}</span>}
-      </div>
-
-      {permissions.length > 0 && (
-        <div className="plugin__perms" aria-label="Permissions">
-          {permissions.map((perm) => (
-            <span className="tag tag--quiet" key={perm}>
-              {perm}
-            </span>
-          ))}
-        </div>
-      )}
-
       {plugin.pendingUpdate && (
         <p className="row__sub">
-          Update {plugin.pendingUpdate.version ? `v${plugin.pendingUpdate.version} ` : ""}waiting for permission
+          Update {plugin.pendingUpdate.version ? `v${plugin.pendingUpdate.version} ` : ""}needs permission
           approval in Decaid settings.
         </p>
       )}
-
       {plugin.source?.lastError && (
         <p className="err" role="alert">
           Last update check: {plugin.source.lastError}
         </p>
       )}
 
-      {hasSettings && (
-        settings.isLoading ? (
-          <p className="row__sub">Loading settings…</p>
-        ) : settings.isError ? (
-          <p className="err" role="alert">Could not load settings for this plugin.</p>
-        ) : (
-          <form className="plugin__form" onSubmit={submit}>
-            {entries.map(([key, schema]) => renderControl(key, schema))}
-            <div className="actions">
-              {savedNotice && <span className="row__sub" role="status">Saved</span>}
-              <button
-                type="submit"
-                className="btn btn--compact actions__end"
-                disabled={!dirtyKeys.length || save.isPending}
-              >
-                {save.isPending ? "Saving…" : "Save settings"}
-              </button>
-            </div>
-            {validationError && <p className="err" role="alert">{validationError}</p>}
-            {save.isError && <p className="err" role="alert">{save.error.message}</p>}
-          </form>
-        )
+      {settings.isLoading ? (
+        <p className="row__sub">Loading settings…</p>
+      ) : settings.isError ? (
+        <p className="err" role="alert">Could not load settings for this plugin.</p>
+      ) : (
+        <form className="plugin__form" onSubmit={submit}>
+          {entries.map(([key, schema]) => renderControl(key, schema))}
+          <div className="actions">
+            {savedNotice && <span className="row__sub" role="status">Saved</span>}
+            <button
+              type="submit"
+              className="btn btn--compact actions__end"
+              disabled={!dirtyKeys.length || save.isPending}
+            >
+              {save.isPending ? "Saving…" : "Save"}
+            </button>
+          </div>
+          {validationError && <p className="err" role="alert">{validationError}</p>}
+          {save.isError && <p className="err" role="alert">{save.error.message}</p>}
+        </form>
       )}
     </div>
   );
@@ -335,11 +317,30 @@ function PluginDetailPanel({ plugin }: { plugin: PluginRecord }) {
 export function PluginSettings() {
   const plugins = usePlugins();
   const toggle = useTogglePlugin();
+  const checkUpdates = useCheckPluginUpdates();
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const list = [...(plugins.data ?? [])].sort((a, b) =>
     (a.name || a.id).localeCompare(b.name || b.id, undefined, { sensitivity: "base" }),
   );
+  const nameOf = (id: string) => list.find((p) => p.id === id)?.name || id;
+  const results = checkUpdates.data ?? null;
+  const updated = results?.filter((r) => r.status === "updated") ?? [];
+  const pending = results?.filter((r) => r.status === "pendingApproval") ?? [];
+  const failures = results?.filter((r) => r.status === "failed") ?? [];
+  const updateSummary = !checkUpdates.isSuccess
+    ? null
+    : results === null
+      ? "Check complete."
+      : results.length === 0
+        ? "No updatable plugins installed."
+        : updated.length > 0
+          ? `Updated ${updated.map((r) => nameOf(r.item)).join(", ")}.`
+          : pending.length > 0
+            ? `${pending.map((r) => nameOf(r.item)).join(", ")}: approve new permissions in Decaid settings.`
+            : failures.length === 0
+              ? "All plugins are up to date."
+              : null;
 
   return (
     <section className="group">
@@ -348,12 +349,36 @@ export function PluginSettings() {
         <button
           type="button"
           className="btn btn--quiet btn--compact"
-          disabled={plugins.isFetching}
-          onClick={() => void plugins.refetch()}
+          aria-disabled={checkUpdates.isPending}
+          onClick={() => {
+            if (!checkUpdates.isPending) checkUpdates.mutate();
+          }}
         >
-          {plugins.isFetching && !plugins.isLoading ? "Refreshing…" : "Refresh"}
+          {checkUpdates.isPending ? "Checking…" : "Check for updates"}
         </button>
       </div>
+
+      {(checkUpdates.isError || checkUpdates.isSuccess) && (
+        <div className="plugin__status" role="status">
+          {checkUpdates.isError && (
+            <p className="err">
+              {checkUpdates.error instanceof TypeError
+                ? "Could not reach the update service from Cubby. Try in the Decaid launcher."
+                : checkUpdates.error.message}
+            </p>
+          )}
+          {checkUpdates.isSuccess && (
+            <>
+              {updateSummary && <p className="row__sub">{updateSummary}</p>}
+              {failures.map(({ item, error }) => (
+                <p className="err" key={item}>
+                  {nameOf(item)}: {error ?? "Update failed."}
+                </p>
+              ))}
+            </>
+          )}
+        </div>
+      )}
 
       {plugins.isLoading && <p className="row__sub section__empty">Loading plugins…</p>}
       {plugins.isError && <p className="err" role="alert">Could not load plugins from Decaid.</p>}
@@ -364,12 +389,12 @@ export function PluginSettings() {
 
       {list.map((plugin) => {
         const loaded = Boolean(plugin.loaded);
-        const open = expandedId === plugin.id;
         const hasSettings = Object.keys(plugin.settings ?? {}).length > 0;
+        const open = hasSettings && expandedId === plugin.id;
         const source = pluginSourceLabel(plugin.source);
-        const meta = [
+        const sub = [
           plugin.version ? `v${plugin.version}` : null,
-          source,
+          source || plugin.description || null,
         ]
           .filter(Boolean)
           .join(" · ");
@@ -381,13 +406,10 @@ export function PluginSettings() {
               <div className="field__label">
                 <div className="plugin__title">
                   <span className="row__title truncate">{plugin.name || plugin.id}</span>
-                  <span className={`tag ${loaded ? "marked" : "tag--quiet"}`}>
-                    {loaded ? "Loaded" : "Off"}
-                  </span>
+                  {loaded && <InUseBadge />}
                   {plugin.pendingUpdate && <span className="tag tag--quiet">Update</span>}
                 </div>
-                {plugin.description && <span className="row__sub">{plugin.description}</span>}
-                {meta && <span className="row__sub num">{meta}</span>}
+                {sub && <span className="row__sub truncate num">{sub}</span>}
               </div>
 
               <div className="toolbar__acts">
@@ -400,25 +422,27 @@ export function PluginSettings() {
                 >
                   {togglingThis ? "Saving…" : loaded ? "Disable" : "Enable"}
                 </button>
-                <button
-                  type="button"
-                  className="btn btn--quiet btn--compact"
-                  aria-expanded={open}
-                  aria-label={`${open ? "Hide" : hasSettings ? "Settings for" : "Details for"} ${plugin.name || plugin.id}`}
-                  onClick={() => setExpandedId(open ? null : plugin.id)}
-                >
-                  {open ? "Hide" : hasSettings ? "Settings" : "Details"}
-                </button>
+                {hasSettings && (
+                  <button
+                    type="button"
+                    className="btn btn--quiet btn--compact"
+                    aria-expanded={open}
+                    aria-label={`${open ? "Hide" : "Settings for"} ${plugin.name || plugin.id}`}
+                    onClick={() => setExpandedId(open ? null : plugin.id)}
+                  >
+                    {open ? "Hide" : "Settings"}
+                  </button>
+                )}
               </div>
             </div>
 
-            {open && <PluginDetailPanel key={plugin.id} plugin={plugin} />}
+            {open && <PluginSettingsForm key={plugin.id} plugin={plugin} />}
           </div>
         );
       })}
 
       <p className="row__sub section__hint">
-        Install or remove plugins in{" "}
+        Install or remove in{" "}
         <a
           className="update-link"
           href={restUrl("/plugins/settings.reaplugin/ui?backName=Cubby")}

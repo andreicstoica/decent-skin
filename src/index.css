@@ -1861,30 +1861,39 @@ button, input, textarea, select { touch-action: manipulation; }
 }
 .grinderform { padding-top: 4px; }
 
-.plugin { min-width: 0; }
+.plugin {
+  min-width: 0;
+  border-bottom: var(--rule-w) solid hsl(var(--rule));
+}
+.plugin__row { border-bottom: 0; }
 .plugin__row .toolbar__acts { flex-wrap: wrap; }
-.plugin__title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.plugin__title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.plugin__title .row__title { min-width: 0; }
+.plugin__status { padding-top: 8px; }
+.plugin__status p { margin: 0; }
+.plugin__status p + p { margin-top: 4px; }
 .plugin__body {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
   max-width: 100%;
-  margin: 8px 0 12px;
+  margin: 0 0 12px;
   padding: 12px 16px;
   background: hsl(var(--surface));
   border: 1px solid hsl(var(--rule));
   border-radius: var(--radius-lg);
 }
-.plugin__meta { display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
-.plugin__perms { display: flex; flex-wrap: wrap; gap: 6px; }
+.plugin__body > p { margin: 0; }
 .plugin__form { display: flex; flex-direction: column; min-width: 0; }
+.plugin__form .field:first-child { padding-top: 0; }
+.plugin__form .field:last-of-type { border-bottom: 0; padding-bottom: 0; }
 .plugin__body .field__in { background: hsl(var(--bg)); }
 .plugin__field { gap: 6px; }
 .plugin__field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .plugin__secret-row { display: flex; align-items: center; gap: 8px; min-width: 0; width: 100%; }
 .plugin__secret-row .field__in { flex: 1; min-width: 0; }
-.plugin__form .actions { padding-top: 12px; }
+.plugin__form .actions { padding-top: 16px; }
 
 @media (max-width: 859px) {
   .settings { grid-template-columns: minmax(0, 1fr); }

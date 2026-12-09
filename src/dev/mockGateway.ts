@@ -410,6 +410,12 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
   if (pathname === "/plugins" && method === "GET") {
     return [200, mockPlugins];
   }
+  if (pathname === "/plugins/update" && method === "POST") {
+    return [200, {
+      message: "Plugin update check complete",
+      results: [{ item: "bag-lookup.reaplugin", status: "alreadyCurrent" }],
+    }];
+  }
   if (pathname.startsWith("/plugins/")) {
     const parts = pathname.slice("/plugins/".length).split("/");
     const pluginId = decodeURIComponent(parts[0] ?? "");
