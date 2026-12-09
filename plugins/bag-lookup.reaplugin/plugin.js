@@ -8,7 +8,7 @@ function createPlugin(host) {
   "use strict";
 
   const PLUGIN_ID = "bag-lookup.reaplugin";
-  const PLUGIN_VERSION = "0.1.1";
+  const PLUGIN_VERSION = "0.1.2";
   const PROTOCOL_VERSION = 1;
   const DEFAULT_MODEL = "gemini-4-hydrogen";
   const DEFAULT_DAILY_LIMIT = 20;
@@ -420,6 +420,14 @@ function createPlugin(host) {
   function isToolSchemaIncompatible(status, bodyText) {
     if (status !== 400 || typeof bodyText !== "string") return false;
     const lower = bodyText.toLowerCase();
+    const mentionsTool =
+      lower.indexOf("tool") !== -1 ||
+      lower.indexOf("grounding") !== -1 ||
+      lower.indexOf("search") !== -1;
+    const mentionsFormat =
+      lower.indexOf("json") !== -1 ||
+      lower.indexOf("schema") !== -1 ||
+      lower.indexOf("mime") !== -1;
     return (
       lower.indexOf("response_mime_type") !== -1 ||
       lower.indexOf("responsemimetype") !== -1 ||
@@ -428,8 +436,21 @@ function createPlugin(host) {
       lower.indexOf("controlled generation") !== -1 ||
       lower.indexOf("structured output") !== -1 ||
       lower.indexOf("json mode") !== -1 ||
-      (lower.indexOf("tool") !== -1 && lower.indexOf("json") !== -1)
+      (mentionsTool && mentionsFormat)
     );
+  }
+
+  function extractProviderErrorDetail(bodyText) {
+    const parsed = tryParseJsonObject(bodyText);
+    const raw =
+      parsed && parsed.error && typeof parsed.error === "object" && typeof parsed.error.message === "string"
+        ? parsed.error.message
+        : null;
+    if (!raw) return null;
+    const cleaned = cleanString(raw, 160);
+    if (!cleaned) return null;
+    if (apiKey && apiKey.length >= 8 && cleaned.indexOf(apiKey) !== -1) return null;
+    return cleaned;
   }
 
   function extractCandidateText(payload) {
@@ -639,10 +660,11 @@ function createPlugin(host) {
           error: "Google Gemini is temporarily overloaded (503). Try again shortly, or switch models in Bag Lookup settings.",
         };
       }
+      const detail = extractProviderErrorDetail(attempt.text);
       return {
         errorStatus: 502,
         code: "provider_error",
-        error: `Google Gemini request failed (${status}).`,
+        error: detail ? `Google Gemini request failed (${status}): ${detail}` : `Google Gemini request failed (${status}).`,
       };
     }
 
@@ -837,8 +859,8 @@ function createPlugin(host) {
     return runGeminiRequest(
       {
         contents: [{ role: "user", parts: [{ text: buildLookupPrompt(query) }] }],
-        tools: [{ google_search: {} }],
-        generationConfig: buildGenerationConfig(LOOKUP_SCHEMA, 0.2, "MEDIUM"),
+        tools: [{ googleSearch: {} }],
+        generationConfig: buildGenerationConfig(LOOKUP_SCHEMA, 0.2, "LOW"),
       },
       true,
       (result) => ({ model, lookup: sanitizeLookupResult(result.parsed, result.grounding) }),

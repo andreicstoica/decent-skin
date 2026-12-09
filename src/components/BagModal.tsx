@@ -91,7 +91,8 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
   const selectBean = useSelectBean();
   const archiveBean = useArchiveBean();
   const updateWorkflow = useUpdateWorkflow();
-  const lookupStatus = useBagLookupStatus(!isEdit);
+  const isDecaidTablet = typeof window !== "undefined" && Boolean(window.__DECENT_HOST__);
+  const lookupStatus = useBagLookupStatus(!isEdit && !isDecaidTablet);
 
   const [photos, setPhotos] = useState<PreparedPhoto[]>([]);
   const photosRef = useRef(photos);
@@ -562,7 +563,7 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
         </header>
 
         <div className="modal__body">
-          {!isEdit && lookupStatus.data && (
+          {!isEdit && !isDecaidTablet && lookupStatus.data && (
             <BagScanPanel
               status={lookupStatus.data}
               photos={photos}
@@ -741,7 +742,7 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
                   type="number"
                   inputMode="numeric"
                   min="0"
-                  step="5"
+                  step="1"
                   value={values.weight}
                   onChange={(e) => edit("weight", e.target.value)}
                 />

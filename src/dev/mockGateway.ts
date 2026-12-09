@@ -103,7 +103,7 @@ const mockPlugins: {
     name: "Bag Lookup",
     author: "Andrei Stoica",
     description: "Reads coffee bag photos and looks up roaster origin notes using Google Gemini.",
-    version: "0.1.1",
+    version: "0.1.2",
     apiVersion: 1,
     permissions: ["log", "api"],
     loaded: true,
@@ -446,7 +446,7 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
     const settings = mockPluginSettings["bag-lookup.reaplugin"] ?? {};
     return [200, {
       protocolVersion: 1,
-      pluginVersion: "0.1.1",
+      pluginVersion: "0.1.2",
       configured: Boolean(settings.geminiApiKey),
       model: typeof settings.model === "string" && settings.model ? settings.model : "gemini-4-hydrogen",
       dailyLimit: typeof settings.dailyLimit === "number" ? settings.dailyLimit : 20,

@@ -117,7 +117,7 @@ export function useBagLookupStatus(enabled = true) {
         if (typeof body.configured !== "boolean") return { state: "unavailable" };
         const base: BagLookupStatusInfo = {
           protocolVersion: body.protocolVersion ?? 1,
-          pluginVersion: body.pluginVersion ?? "0.1.1",
+          pluginVersion: body.pluginVersion ?? "0.1.2",
           model: body.model ?? "gemini-4-hydrogen",
           dailyLimit: body.dailyLimit ?? 20,
           dailyUsed: body.dailyUsed ?? 0,

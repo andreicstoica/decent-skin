@@ -432,11 +432,14 @@ describe("bag-lookup.reaplugin", () => {
     expect(r429.status).toBe(429);
     expect(parseBody(r429).code).toBe("provider_rate_limited");
 
-    const { instance: i500 } = loadPluginInSandbox(async () => new Response("oops", { status: 500 }));
+    const { instance: i500 } = loadPluginInSandbox(async () =>
+      new Response(JSON.stringify({ error: { message: "Backend error on search" } }), { status: 500 }),
+    );
     i500.onLoad({ geminiApiKey: "k" });
     const r500 = await i500.handleHttpRequest({ endpoint: "lookup", method: "POST", body: { roaster: "Sey" } });
     expect(r500.status).toBe(502);
     expect(parseBody(r500).code).toBe("provider_error");
+    expect(String(parseBody(r500).error)).toContain("Backend error on search");
 
     const { instance: iBadJson } = loadPluginInSandbox(async () => new Response("not-json", { status: 200 }));
     iBadJson.onLoad({ geminiApiKey: "k" });
@@ -538,10 +541,12 @@ describe("bag-lookup.reaplugin", () => {
       lookup: { match: "exact", country: "Ethiopia" },
     });
     const body4 = JSON.parse(String(fetchCalls[0].init?.body)) as {
+      tools?: unknown[];
       generationConfig?: { temperature?: number; thinkingConfig?: { thinkingLevel?: string } };
     };
+    expect(body4.tools).toEqual([{ googleSearch: {} }]);
     expect(body4.generationConfig?.temperature).toBeUndefined();
-    expect(body4.generationConfig?.thinkingConfig).toEqual({ thinkingLevel: "MEDIUM" });
+    expect(body4.generationConfig?.thinkingConfig).toEqual({ thinkingLevel: "LOW" });
 
     instance.onLoad({ geminiApiKey: "key", model: "gemini-3.8-flash" });
     const res3 = await instance.handleHttpRequest({
@@ -557,7 +562,7 @@ describe("bag-lookup.reaplugin", () => {
       generationConfig?: { temperature?: number; thinkingConfig?: { thinkingLevel?: string } };
     };
     expect(body3.generationConfig?.temperature).toBe(0.2);
-    expect(body3.generationConfig?.thinkingConfig).toEqual({ thinkingLevel: "MEDIUM" });
+    expect(body3.generationConfig?.thinkingConfig).toEqual({ thinkingLevel: "LOW" });
   });
 
   test("retries transient 503 once and maps persistent 503 / 404 clearly without burning daily quota on 503", async () => {

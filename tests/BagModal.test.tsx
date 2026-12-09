@@ -560,4 +560,39 @@ describe("BagModal photo scan & rich dossier flow", () => {
     expect(roastDateInput.matches(":disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "Freeze bag" }).matches(":disabled")).toBe(true);
   });
+
+  test("accepts exact gram weights like 283g (step=1) and hides photo scan on the Decaid tablet host", async () => {
+    const gw = fakeGateway();
+    setupReadyStatus(gw);
+    let savedBatch: unknown;
+    gw.on("POST /beans", (body) => ({ status: 201, json: { id: "bean-283", ...(body as object) } }));
+    gw.on("POST /beans/bean-283/batches", (body) => {
+      savedBatch = body;
+      return { status: 201, json: { id: "batch-283", beanId: "bean-283", ...(body as object) } };
+    });
+    gw.on("PUT /workflow", () => ({ status: 200, json: {} }));
+
+    const prevHost = window.__DECENT_HOST__;
+    window.__DECENT_HOST__ = true;
+    try {
+      const onClose = vi.fn();
+      render(<BagModal onClose={onClose} />, { wrapper: queryWrapper() });
+
+      const weightInput = screen.getByLabelText("Bag weight (g)") as HTMLInputElement;
+      expect(weightInput.step).toBe("1");
+      fireEvent.change(screen.getByLabelText("Roaster"), { target: { value: "Heart" } });
+      fireEvent.change(screen.getByLabelText("Coffee"), { target: { value: "Stereo" } });
+      fireEvent.change(weightInput, { target: { value: "283" } });
+      expect(weightInput.checkValidity()).toBe(true);
+
+      fireEvent.click(screen.getByRole("button", { name: "Save & load bag" }));
+      await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+
+      expect(savedBatch).toMatchObject({ weight: 283 });
+      expect(screen.queryByRole("region", { name: "Scan coffee bag" })).toBeNull();
+      expect(gw.calls).not.toContain("GET /plugins/bag-lookup.reaplugin/status");
+    } finally {
+      window.__DECENT_HOST__ = prevHost;
+    }
+  });
 });

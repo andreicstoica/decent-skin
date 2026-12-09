@@ -1473,6 +1473,10 @@ button, input, textarea, select { touch-action: manipulation; }
   flex-direction: column;
   gap: 12px;
 }
+/* Photo capture belongs on phones, not landscape tablets mounted on the machine. */
+@media (min-width: 761px) and (min-height: 500px) and (orientation: landscape) {
+  .bagscan { display: none; }
+}
 .bagscan__setup { display: flex; flex-direction: column; gap: 6px; }
 .bagscan__head {
   display: flex;
