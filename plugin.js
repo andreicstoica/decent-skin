@@ -1,6 +1,6 @@
 /*
  * Decaid companion plugin for reading coffee bag photos and looking up roaster
- * details via Google Gemini Flash. Runs in Decaid's flutter_js sandbox, so avoid
+ * details via Google Gemini. Runs in Decaid's flutter_js sandbox, so avoid
  * DOM, Node, Blob, FormData, URL, atob, and AbortController APIs.
  */
 // eslint-disable-next-line no-unused-vars
@@ -8,9 +8,9 @@ function createPlugin(host) {
   "use strict";
 
   const PLUGIN_ID = "bag-lookup.reaplugin";
-  const PLUGIN_VERSION = "0.1.0";
+  const PLUGIN_VERSION = "0.1.1";
   const PROTOCOL_VERSION = 1;
-  const DEFAULT_MODEL = "gemini-2.5-flash";
+  const DEFAULT_MODEL = "gemini-4-hydrogen";
   const DEFAULT_DAILY_LIMIT = 20;
   const MAX_DAILY_LIMIT = 500;
   const MAX_IMAGES = 2;
@@ -441,7 +441,7 @@ function createPlugin(host) {
     if (!parts) return null;
     let out = "";
     for (let i = 0; i < parts.length; i++) {
-      if (parts[i] && typeof parts[i].text === "string") out += parts[i].text;
+      if (parts[i] && !parts[i].thought && typeof parts[i].text === "string") out += parts[i].text;
     }
     return out || null;
   }
@@ -560,11 +560,16 @@ function createPlugin(host) {
     );
   }
 
+  function delay(ms) {
+    if (typeof setTimeout !== "function") return Promise.resolve();
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
   async function callGemini(requestBody, allowToolSchemaFallback) {
     const endpoint = `${GEMINI_BASE}${model}:generateContent`;
     const reqGen = generation;
 
-    async function send(body, countUsage) {
+    async function send(body) {
       const res = await fetch(endpoint, {
         method: "POST",
         headers: {
@@ -574,11 +579,21 @@ function createPlugin(host) {
         body: JSON.stringify(body),
       });
       const text = await res.text();
-      if (countUsage && reqGen === generation) recordUsage();
       return { res, text };
     }
 
-    let attempt = await send(requestBody, false);
+    async function sendWithTransientRetry(body) {
+      let attempt = await send(body);
+      if (attempt.res.status === 503 && reqGen === generation) {
+        log(`Model ${model} returned 503 (overloaded); retrying once.`);
+        await delay(800);
+        if (reqGen !== generation) return attempt;
+        attempt = await send(body);
+      }
+      return attempt;
+    }
+
+    let attempt = await sendWithTransientRetry(requestBody);
     if (
       allowToolSchemaFallback &&
       !attempt.res.ok &&
@@ -588,8 +603,9 @@ function createPlugin(host) {
       const fallbackConfig = Object.assign({}, requestBody.generationConfig || {});
       delete fallbackConfig.responseMimeType;
       delete fallbackConfig.responseSchema;
-      attempt = await send(Object.assign({}, requestBody, { generationConfig: fallbackConfig }), true);
-    } else if (reqGen === generation) {
+      attempt = await sendWithTransientRetry(Object.assign({}, requestBody, { generationConfig: fallbackConfig }));
+    }
+    if (reqGen === generation && attempt.res.status !== 503) {
       recordUsage();
     }
 
@@ -602,11 +618,25 @@ function createPlugin(host) {
           error: "Google Gemini rejected the API key. Check it in Bag Lookup plugin settings.",
         };
       }
+      if (status === 404) {
+        return {
+          errorStatus: 502,
+          code: "model_not_found",
+          error: `Model "${model}" was not found on Google Gemini. Check the model ID in Bag Lookup settings.`,
+        };
+      }
       if (status === 429) {
         return {
           errorStatus: 429,
           code: "provider_rate_limited",
           error: "Google Gemini rate limit reached. Try again shortly.",
+        };
+      }
+      if (status === 503) {
+        return {
+          errorStatus: 503,
+          code: "provider_unavailable",
+          error: "Google Gemini is temporarily overloaded (503). Try again shortly, or switch models in Bag Lookup settings.",
         };
       }
       return {
@@ -691,11 +721,32 @@ function createPlugin(host) {
     return null;
   }
 
+  function parseRequestBody(rawBody) {
+    return typeof rawBody === "string" ? tryParseJsonObject(rawBody) : rawBody;
+  }
+
+  function buildGenerationConfig(schema, temperature, thinkingLevel) {
+    const config = {
+      responseMimeType: "application/json",
+      responseSchema: schema,
+    };
+    if (/^gemini-4(?:[.-]|$)/i.test(model)) {
+      // Gemini 4 reasoning models ignore custom temperature and default to HIGH thinking.
+      config.thinkingConfig = { thinkingLevel };
+    } else if (/^gemini-3(?:[.-]|$)/i.test(model)) {
+      config.temperature = temperature;
+      config.thinkingConfig = { thinkingLevel };
+    } else {
+      config.temperature = temperature;
+    }
+    return config;
+  }
+
   async function handleRead(request) {
     const gate = checkReady(request.method, "POST");
     if (gate) return gate;
 
-    const body = request.body;
+    const body = parseRequestBody(request.body);
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return jsonResponse(400, { code: "invalid_input", error: "Expected a JSON object body." });
     }
@@ -741,11 +792,7 @@ function createPlugin(host) {
     return runGeminiRequest(
       {
         contents: [{ role: "user", parts }],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: "application/json",
-          responseSchema: READ_SCHEMA,
-        },
+        generationConfig: buildGenerationConfig(READ_SCHEMA, 0.1, "LOW"),
       },
       false,
       (result) => ({ model, read: sanitizeReadResult(result.parsed) }),
@@ -756,7 +803,7 @@ function createPlugin(host) {
     const gate = checkReady(request.method, "POST");
     if (gate) return gate;
 
-    const body = request.body;
+    const body = parseRequestBody(request.body);
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return jsonResponse(400, { code: "invalid_input", error: "Expected a JSON object body." });
     }
@@ -791,11 +838,7 @@ function createPlugin(host) {
       {
         contents: [{ role: "user", parts: [{ text: buildLookupPrompt(query) }] }],
         tools: [{ google_search: {} }],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: "application/json",
-          responseSchema: LOOKUP_SCHEMA,
-        },
+        generationConfig: buildGenerationConfig(LOOKUP_SCHEMA, 0.2, "MEDIUM"),
       },
       true,
       (result) => ({ model, lookup: sanitizeLookupResult(result.parsed, result.grounding) }),
@@ -821,7 +864,13 @@ function createPlugin(host) {
     },
 
     async handleHttpRequest(request) {
-      const endpoint = request && typeof request.endpoint === "string" ? request.endpoint : "";
+      const rawEndpoint =
+        request && typeof request.endpoint === "string"
+          ? request.endpoint
+          : request && typeof request.path === "string"
+            ? request.path
+            : "";
+      const endpoint = rawEndpoint.replace(/^\/+/, "");
       if (endpoint === "status") {
         if (String(request.method || "").toUpperCase() !== "GET") {
           return jsonResponse(405, { code: "method_not_allowed", error: "Use GET for status." });

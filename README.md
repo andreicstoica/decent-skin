@@ -18,6 +18,6 @@ node scripts/push-plugin.mjs
 
 1. Open **Decaid → Plugins → Bag Lookup → Settings**.
 2. Paste your **Gemini API key** from Google AI Studio and save.
-3. Optionally adjust **Gemini model** (defaults to `gemini-2.5-flash`) or **Daily request limit** (defaults to `20` calls per UTC day).
+3. Optionally adjust **Gemini model** (defaults to `gemini-4-hydrogen`; also works with `gemini-3.8-flash`) or **Daily request limit** (defaults to `20` calls per UTC day).
 
 See [docs/bag-photo.md](../../docs/bag-photo.md) for the full architecture and LAN security notes.
