@@ -208,6 +208,7 @@ button, input, textarea, select { touch-action: manipulation; }
   height: 100%;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
 }
@@ -1017,9 +1018,12 @@ button, input, textarea, select { touch-action: manipulation; }
 .field__in--text { flex: 1 1 240px; width: auto; min-width: 0; text-align: left; }
 
 .notes {
+  display: block;
   font: inherit;
   font-size: 16px;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 88px;
   resize: vertical;
   background: hsl(var(--surface));
@@ -1173,22 +1177,25 @@ button, input, textarea, select { touch-action: manipulation; }
   align-items: center;
   justify-content: center;
   padding: 24px;
+  overflow: hidden;
   background: rgba(0, 0, 0, 0.36);
   animation: scrimIn 220ms var(--ease-out);
 }
 .modal {
   width: 100%;
+  min-width: 0;
   max-width: 640px;
   max-height: 100%;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background: hsl(var(--bg));
   border: 1px solid hsl(var(--rule));
   border-radius: var(--radius-lg);
   outline: none;
   animation: modalIn 220ms var(--ease-out);
 }
-.modal__body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 20px 20px 16px; }
+.modal__body { flex: 1; min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 20px 20px 16px; }
 .modal > .modal__head {
   flex: none;
   padding: 16px 20px 12px;
@@ -1229,6 +1236,8 @@ button, input, textarea, select { touch-action: manipulation; }
 }
 .modal__facts { padding-bottom: 0; }
 .modal__foot {
+  flex: none;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1403,16 +1412,26 @@ button, input, textarea, select { touch-action: manipulation; }
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px 20px;
+  width: 100%;
+  min-width: 0;
 }
 .bagform__fields {
+  display: block;
+  width: 100%;
+  min-width: 0;
   min-inline-size: 0;
+  max-width: 100%;
   max-inline-size: 100%;
   margin: 0;
   padding: 0;
   border: 0;
+}
+.bagform__stack {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  width: 100%;
+  min-width: 0;
 }
 .bagform__cell {
   display: flex;
@@ -1423,15 +1442,29 @@ button, input, textarea, select { touch-action: manipulation; }
 .bagform__cell--span { grid-column: 1 / -1; }
 .bagform__flags { display: flex; gap: 8px; flex-wrap: wrap; }
 .field__in--full {
+  display: block;
   width: 100%;
   min-width: 0;
   max-width: 100%;
   text-align: left;
 }
-.modal--bag input[type="date"] { min-height: var(--hit); height: var(--hit); }
+.modal--bag input[type="date"] {
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--hit);
+  height: var(--hit);
+  overflow: hidden;
+}
+.modal--bag input[type="date"]::-webkit-datetime-edit { min-width: 0; padding: 0; }
 .modal--bag input[type="date"]::-webkit-date-and-time-value { min-width: 0; text-align: start; }
 
 .bagscan {
+  min-width: 0;
+  max-width: 100%;
   padding: 12px 16px;
   background: hsl(var(--surface));
   border: 1px solid hsl(var(--rule));
@@ -1458,7 +1491,9 @@ button, input, textarea, select { touch-action: manipulation; }
   gap: 8px;
 }
 .bagscan__picker {
+  position: relative;
   min-width: 0;
+  max-width: 100%;
   min-height: var(--hit);
   padding: 8px 12px;
   display: inline-flex;
@@ -1494,6 +1529,7 @@ button, input, textarea, select { touch-action: manipulation; }
   border-radius: var(--radius-md);
 }
 .bagscan__preview-hit {
+  position: relative;
   flex: 1;
   min-width: 0;
   min-height: 56px;
@@ -1569,6 +1605,9 @@ button, input, textarea, select { touch-action: manipulation; }
 }
 
 .bagctx {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
   border-top: var(--rule-w) solid hsl(var(--rule));
   padding-top: 8px;
 }
@@ -1600,6 +1639,8 @@ button, input, textarea, select { touch-action: manipulation; }
 .bagctx__sources { display: flex; flex-direction: column; gap: 6px; }
 .bagctx__links { display: flex; flex-direction: column; gap: 6px; }
 .bagctx__link {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1819,6 +1860,31 @@ button, input, textarea, select { touch-action: manipulation; }
   .grinder:not(.grinder--on):not([disabled]):hover { background: var(--veil); }
 }
 .grinderform { padding-top: 4px; }
+
+.plugin { min-width: 0; }
+.plugin__row .toolbar__acts { flex-wrap: wrap; }
+.plugin__title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.plugin__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 8px 0 12px;
+  padding: 12px 16px;
+  background: hsl(var(--surface));
+  border: 1px solid hsl(var(--rule));
+  border-radius: var(--radius-lg);
+}
+.plugin__meta { display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
+.plugin__perms { display: flex; flex-wrap: wrap; gap: 6px; }
+.plugin__form { display: flex; flex-direction: column; min-width: 0; }
+.plugin__body .field__in { background: hsl(var(--bg)); }
+.plugin__field { gap: 6px; }
+.plugin__field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.plugin__secret-row { display: flex; align-items: center; gap: 8px; min-width: 0; width: 100%; }
+.plugin__secret-row .field__in { flex: 1; min-width: 0; }
+.plugin__form .actions { padding-top: 12px; }
 
 @media (max-width: 859px) {
   .settings { grid-template-columns: minmax(0, 1fr); }
@@ -2133,7 +2199,7 @@ button, input, textarea, select { touch-action: manipulation; }
     padding: max(12px, env(safe-area-inset-top)) 0 0;
   }
   .modal {
-    max-width: none;
+    max-width: 100%;
     max-height: 100%;
     border-left: 0;
     border-right: 0;

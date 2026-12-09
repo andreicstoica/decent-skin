@@ -85,6 +85,96 @@ const devices = [
   { id: "de1", name: "DE1", type: "machine", state: "connected", available: true },
   { id: "scale", name: "Half Decent Scale", type: "scale", state: "disconnected", available: true },
 ];
+const mockPlugins: {
+  id: string;
+  name: string;
+  author: string;
+  description: string;
+  version: string;
+  apiVersion: number;
+  permissions: string[];
+  loaded: boolean;
+  autoLoad: boolean;
+  source: Json | null;
+  settings: Record<string, Json>;
+}[] = [
+  {
+    id: "bag-lookup.reaplugin",
+    name: "Bag Lookup",
+    author: "Andrei Stoica",
+    description: "Reads coffee bag photos and looks up roaster origin notes using Google Gemini.",
+    version: "0.1.1",
+    apiVersion: 1,
+    permissions: ["log", "api"],
+    loaded: true,
+    autoLoad: true,
+    source: { kind: "github_branch", repo: "andreicstoica/decent-skin", branch: "plugin-dist" },
+    settings: {
+      geminiApiKey: {
+        type: "string",
+        label: "Gemini API key",
+        description: "Google AI Studio API key used to read bag photos and search roaster pages.",
+        secure: true,
+      },
+      model: {
+        type: "string",
+        label: "Gemini model",
+        description: "Gemini model ID used for bag reading and web lookup (e.g. gemini-4-hydrogen or gemini-3.8-flash).",
+        default: "gemini-4-hydrogen",
+      },
+      dailyLimit: {
+        type: "number",
+        label: "Daily request limit",
+        description: "Maximum Gemini API calls per UTC day (0 disables the limit).",
+        default: 20,
+      },
+    },
+  },
+  {
+    id: "visualizer.reaplugin",
+    name: "Visualizer",
+    author: "Decent",
+    description: "Syncs espresso shots with visualizer.coffee.",
+    version: "1.5.11",
+    apiVersion: 1,
+    permissions: ["log", "api", "events.shots"],
+    loaded: true,
+    autoLoad: true,
+    source: null,
+    settings: {
+      AutoUpload: {
+        type: "boolean",
+        label: "Upload shots automatically",
+        description: "Upload shots automatically when they finish.",
+        default: false,
+      },
+      LengthThreshold: {
+        type: "number",
+        label: "Minimum shot length",
+        description: "Only upload shots longer than this many seconds.",
+        default: 5,
+      },
+    },
+  },
+];
+const mockPluginSettings: Record<string, Json> = {
+  "bag-lookup.reaplugin": { geminiApiKey: "mock-key", model: "gemini-4-hydrogen", dailyLimit: 20 },
+  "visualizer.reaplugin": { AutoUpload: true, LengthThreshold: 5 },
+};
+
+function redactedPluginSettings(pluginId: string): Json {
+  const plugin = mockPlugins.find((p) => p.id === pluginId);
+  const raw = mockPluginSettings[pluginId] ?? {};
+  const out: Json = {};
+  for (const [key, schema] of Object.entries(plugin?.settings ?? {})) {
+    if (schema.secure) {
+      out[key] = { isSet: typeof raw[key] === "string" && (raw[key] as string).length > 0 };
+    } else if (raw[key] !== undefined) {
+      out[key] = raw[key];
+    }
+  }
+  return out;
+}
 
 function sampleShot() {
   const start = Date.parse("2026-11-28T15:04:00.000Z");
@@ -317,20 +407,52 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
     save();
     return [202, { visualizer_id: visualizerId, tag_sync_pending: true }];
   }
+  if (pathname === "/plugins" && method === "GET") {
+    return [200, mockPlugins];
+  }
+  if (pathname.startsWith("/plugins/")) {
+    const parts = pathname.slice("/plugins/".length).split("/");
+    const pluginId = decodeURIComponent(parts[0] ?? "");
+    const action = parts[1];
+    const plugin = mockPlugins.find((p) => p.id === pluginId);
+    if (plugin && action === "settings" && method === "GET") {
+      return [200, redactedPluginSettings(pluginId)];
+    }
+    if (plugin && action === "settings" && method === "POST") {
+      const current = mockPluginSettings[pluginId] ?? {};
+      const patch = (body ?? {}) as Json;
+      for (const [key, val] of Object.entries(patch)) {
+        if (val === null) delete current[key];
+        else current[key] = val;
+      }
+      mockPluginSettings[pluginId] = current;
+      return [200, redactedPluginSettings(pluginId)];
+    }
+    if (plugin && (action === "enable" || action === "disable") && method === "POST") {
+      plugin.loaded = action === "enable";
+      plugin.autoLoad = action === "enable";
+      return [200, { message: `Plugin ${action}d`, id: plugin.id }];
+    }
+  }
   if (pathname === "/plugins/bag-lookup.reaplugin/status" && method === "GET") {
+    const plugin = mockPlugins.find((p) => p.id === "bag-lookup.reaplugin");
+    if (!plugin?.loaded) return [404, { error: "not loaded" }];
+    const settings = mockPluginSettings["bag-lookup.reaplugin"] ?? {};
     return [200, {
       protocolVersion: 1,
-      pluginVersion: "0.1.0",
-      configured: true,
-      model: "gemini-2.5-flash",
-      dailyLimit: 20,
+      pluginVersion: "0.1.1",
+      configured: Boolean(settings.geminiApiKey),
+      model: typeof settings.model === "string" && settings.model ? settings.model : "gemini-4-hydrogen",
+      dailyLimit: typeof settings.dailyLimit === "number" ? settings.dailyLimit : 20,
       dailyUsed: 1,
       busy: false,
     }];
   }
   if (pathname === "/plugins/bag-lookup.reaplugin/read" && method === "POST") {
+    const settings = mockPluginSettings["bag-lookup.reaplugin"] ?? {};
+    const activeModel = typeof settings.model === "string" && settings.model ? settings.model : "gemini-4-hydrogen";
     return [200, {
-      model: "gemini-2.5-flash",
+      model: activeModel,
       read: {
         roaster: "La Cabra",
         name: "El Vergel Pink Bourbon",
@@ -356,11 +478,13 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
     }];
   }
   if (pathname === "/plugins/bag-lookup.reaplugin/lookup" && method === "POST") {
+    const settings = mockPluginSettings["bag-lookup.reaplugin"] ?? {};
+    const activeModel = typeof settings.model === "string" && settings.model ? settings.model : "gemini-4-hydrogen";
     const q = (body ?? {}) as Json;
     const roaster = typeof q.roaster === "string" && q.roaster ? q.roaster : "La Cabra";
     const coffee = typeof q.name === "string" && q.name ? q.name : "El Vergel";
     return [200, {
-      model: "gemini-2.5-flash",
+      model: activeModel,
       lookup: {
         match: "exact",
         country: "Colombia",

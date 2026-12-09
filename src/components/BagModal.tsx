@@ -608,187 +608,189 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
           )}
 
           <fieldset disabled={Boolean(savedBag)} className="bagform__fields">
-            <div className="bagform__grid">
-              <BagField
-                id="bag-roaster"
-                label="Roaster"
-                value={values.roaster}
+            <div className="bagform__stack">
+              <div className="bagform__grid">
+                <BagField
+                  id="bag-roaster"
+                  label="Roaster"
+                  value={values.roaster}
+                  disabled={beanDisabled}
+                  onChange={(e) => edit("roaster", e.target.value)}
+                  placeholder="Sey, La Cabra…"
+                  autoCapitalize="words"
+                  autoComplete="off"
+                  spellCheck={false}
+                  enterKeyHint="next"
+                  required
+                />
+                <BagField
+                  id="bag-name"
+                  label="Coffee"
+                  value={values.name}
+                  disabled={beanDisabled}
+                  onChange={(e) => edit("name", e.target.value)}
+                  placeholder="Pink Bourbon"
+                  autoCapitalize="words"
+                  autoComplete="off"
+                  spellCheck={false}
+                  enterKeyHint="next"
+                  required
+                />
+                <BagField
+                  id="bag-country"
+                  label="Country"
+                  half
+                  value={values.country}
+                  disabled={beanDisabled}
+                  onChange={(e) => edit("country", e.target.value)}
+                  placeholder="Colombia, Ethiopia…"
+                  autoCapitalize="words"
+                  autoComplete="off"
+                  enterKeyHint="next"
+                />
+                <BagField
+                  id="bag-region"
+                  label="Region"
+                  half
+                  value={values.region}
+                  disabled={beanDisabled}
+                  onChange={(e) => edit("region", e.target.value)}
+                  placeholder="Huila, Yirgacheffe…"
+                  autoCapitalize="words"
+                  autoComplete="off"
+                  enterKeyHint="next"
+                />
+                <BagField
+                  id="bag-producer"
+                  label="Producer / Farm"
+                  value={values.producer}
+                  disabled={beanDisabled}
+                  onChange={(e) => edit("producer", e.target.value)}
+                  placeholder="Finca El Paraíso…"
+                  autoCapitalize="words"
+                  autoComplete="off"
+                  enterKeyHint="next"
+                />
+                <BagField
+                  id="bag-process"
+                  label="Process"
+                  value={values.processing}
+                  disabled={beanDisabled}
+                  onChange={(e) => edit("processing", e.target.value)}
+                  placeholder="Washed, Natural, Honey…"
+                  autoCapitalize="words"
+                  autoComplete="off"
+                  enterKeyHint="next"
+                />
+                <BagField
+                  id="bag-variety"
+                  label="Variety"
+                  value={values.variety}
+                  disabled={beanDisabled}
+                  onChange={(e) => edit("variety", e.target.value)}
+                  placeholder="Gesha, SL28"
+                  autoCapitalize="words"
+                  autoComplete="off"
+                  enterKeyHint="next"
+                />
+                <BagField
+                  id="bag-altitude"
+                  label="Elevation (m)"
+                  num
+                  value={values.altitude}
+                  disabled={beanDisabled}
+                  onChange={(e) => edit("altitude", e.target.value)}
+                  placeholder="1800–2100"
+                  autoComplete="off"
+                  enterKeyHint="next"
+                />
+                <BagField
+                  id="bag-roast-level"
+                  label="Roast level"
+                  value={values.roastLevel}
+                  onChange={(e) => edit("roastLevel", e.target.value)}
+                  placeholder="Light, Medium-light…"
+                  autoCapitalize="words"
+                  autoComplete="off"
+                  enterKeyHint="next"
+                />
+                <BagField
+                  id="bag-roast"
+                  label="Roast date"
+                  num
+                  type="date"
+                  max={today()}
+                  value={values.roastDate}
+                  onChange={(e) => edit("roastDate", e.target.value)}
+                />
+                <BagField
+                  id="bag-harvest"
+                  label="Harvest"
+                  half
+                  value={values.harvestDate}
+                  onChange={(e) => edit("harvestDate", e.target.value)}
+                  placeholder="2026"
+                  autoComplete="off"
+                  enterKeyHint="next"
+                />
+                <BagField
+                  id="bag-weight"
+                  label={isEdit ? "Remaining (g)" : "Bag weight (g)"}
+                  half
+                  num
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  step="5"
+                  value={values.weight}
+                  onChange={(e) => edit("weight", e.target.value)}
+                />
+                <BagField
+                  id="bag-notes"
+                  label="Tasting notes"
+                  span
+                  value={values.notes}
+                  disabled={beanDisabled}
+                  onChange={(e) => edit("notes", e.target.value)}
+                  placeholder="Strawberry, cacao…"
+                  autoComplete="off"
+                  enterKeyHint="done"
+                />
+              </div>
+
+              <div className="bagform__flags">
+                <button
+                  type="button"
+                  className={`btn btn--compact ${values.frozen ? "" : "btn--quiet"}`}
+                  aria-pressed={values.frozen}
+                  onClick={() => edit("frozen", !values.frozen)}
+                >
+                  {values.frozen ? "Frozen" : "Freeze bag"}
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn--compact ${values.decaf ? "" : "btn--quiet"}`}
+                  aria-pressed={values.decaf}
+                  disabled={beanDisabled}
+                  onClick={() => edit("decaf", !values.decaf)}
+                >
+                  Decaf
+                </button>
+              </div>
+
+              <BagContextSection
+                open={contextOpen}
+                hasContent={Boolean(currentDossier)}
                 disabled={beanDisabled}
-                onChange={(e) => edit("roaster", e.target.value)}
-                placeholder="Sey, La Cabra…"
-                autoCapitalize="words"
-                autoComplete="off"
-                spellCheck={false}
-                enterKeyHint="next"
-                required
-              />
-              <BagField
-                id="bag-name"
-                label="Coffee"
-                value={values.name}
-                disabled={beanDisabled}
-                onChange={(e) => edit("name", e.target.value)}
-                placeholder="Pink Bourbon"
-                autoCapitalize="words"
-                autoComplete="off"
-                spellCheck={false}
-                enterKeyHint="next"
-                required
-              />
-              <BagField
-                id="bag-country"
-                label="Country"
-                half
-                value={values.country}
-                disabled={beanDisabled}
-                onChange={(e) => edit("country", e.target.value)}
-                placeholder="Colombia, Ethiopia…"
-                autoCapitalize="words"
-                autoComplete="off"
-                enterKeyHint="next"
-              />
-              <BagField
-                id="bag-region"
-                label="Region"
-                half
-                value={values.region}
-                disabled={beanDisabled}
-                onChange={(e) => edit("region", e.target.value)}
-                placeholder="Huila, Yirgacheffe…"
-                autoCapitalize="words"
-                autoComplete="off"
-                enterKeyHint="next"
-              />
-              <BagField
-                id="bag-producer"
-                label="Producer / Farm"
-                value={values.producer}
-                disabled={beanDisabled}
-                onChange={(e) => edit("producer", e.target.value)}
-                placeholder="Finca El Paraíso…"
-                autoCapitalize="words"
-                autoComplete="off"
-                enterKeyHint="next"
-              />
-              <BagField
-                id="bag-process"
-                label="Process"
-                value={values.processing}
-                disabled={beanDisabled}
-                onChange={(e) => edit("processing", e.target.value)}
-                placeholder="Washed, Natural, Honey…"
-                autoCapitalize="words"
-                autoComplete="off"
-                enterKeyHint="next"
-              />
-              <BagField
-                id="bag-variety"
-                label="Variety"
-                value={values.variety}
-                disabled={beanDisabled}
-                onChange={(e) => edit("variety", e.target.value)}
-                placeholder="Gesha, SL28"
-                autoCapitalize="words"
-                autoComplete="off"
-                enterKeyHint="next"
-              />
-              <BagField
-                id="bag-altitude"
-                label="Elevation (m)"
-                num
-                value={values.altitude}
-                disabled={beanDisabled}
-                onChange={(e) => edit("altitude", e.target.value)}
-                placeholder="1800–2100"
-                autoComplete="off"
-                enterKeyHint="next"
-              />
-              <BagField
-                id="bag-roast-level"
-                label="Roast level"
-                value={values.roastLevel}
-                onChange={(e) => edit("roastLevel", e.target.value)}
-                placeholder="Light, Medium-light…"
-                autoCapitalize="words"
-                autoComplete="off"
-                enterKeyHint="next"
-              />
-              <BagField
-                id="bag-roast"
-                label="Roast date"
-                num
-                type="date"
-                max={today()}
-                value={values.roastDate}
-                onChange={(e) => edit("roastDate", e.target.value)}
-              />
-              <BagField
-                id="bag-harvest"
-                label="Harvest"
-                half
-                value={values.harvestDate}
-                onChange={(e) => edit("harvestDate", e.target.value)}
-                placeholder="2026"
-                autoComplete="off"
-                enterKeyHint="next"
-              />
-              <BagField
-                id="bag-weight"
-                label={isEdit ? "Remaining (g)" : "Bag weight (g)"}
-                half
-                num
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="5"
-                value={values.weight}
-                onChange={(e) => edit("weight", e.target.value)}
-              />
-              <BagField
-                id="bag-notes"
-                label="Tasting notes"
-                span
-                value={values.notes}
-                disabled={beanDisabled}
-                onChange={(e) => edit("notes", e.target.value)}
-                placeholder="Strawberry, cacao…"
-                autoComplete="off"
-                enterKeyHint="done"
+                farmStory={values.farmStory}
+                producerNotes={values.producerNotes}
+                roasterRecipeNotes={values.roasterRecipeNotes}
+                roasterRecipe={dossierMeta.roasterRecipe}
+                sources={dossierMeta.sources}
+                onToggle={() => setContextOpen((v) => !v)}
+                onChange={(field, value) => edit(field, value)}
               />
             </div>
-
-            <div className="bagform__flags">
-              <button
-                type="button"
-                className={`btn btn--compact ${values.frozen ? "" : "btn--quiet"}`}
-                aria-pressed={values.frozen}
-                onClick={() => edit("frozen", !values.frozen)}
-              >
-                {values.frozen ? "Frozen" : "Freeze bag"}
-              </button>
-              <button
-                type="button"
-                className={`btn btn--compact ${values.decaf ? "" : "btn--quiet"}`}
-                aria-pressed={values.decaf}
-                disabled={beanDisabled}
-                onClick={() => edit("decaf", !values.decaf)}
-              >
-                Decaf
-              </button>
-            </div>
-
-            <BagContextSection
-              open={contextOpen}
-              hasContent={Boolean(currentDossier)}
-              disabled={beanDisabled}
-              farmStory={values.farmStory}
-              producerNotes={values.producerNotes}
-              roasterRecipeNotes={values.roasterRecipeNotes}
-              roasterRecipe={dossierMeta.roasterRecipe}
-              sources={dossierMeta.sources}
-              onToggle={() => setContextOpen((v) => !v)}
-              onChange={(field, value) => edit(field, value)}
-            />
           </fieldset>
 
           {selectBean.isError ? (

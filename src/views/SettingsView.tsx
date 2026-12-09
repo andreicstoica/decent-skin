@@ -16,6 +16,7 @@ import { usePresenceSettings, useSavePresenceSettings } from "../api/usePresence
 import { updateNotice, useDecaidUpdate } from "../api/useDecaidUpdate";
 import { Cleaning, Tank } from "./WaterView";
 import { DeviceSettings } from "../components/DeviceSettings";
+import { PluginSettings } from "../components/PluginSettings";
 import { CUBBY_VERSION, installedVersionNote } from "../api/skinVersion";
 import { WakeSchedules } from "../components/WakeSchedules";
 import { InUseBadge } from "../components/InUseBadge";
@@ -521,6 +522,7 @@ export function SettingsView({
           <Tank water={water} tankFullMm={tankFullMm} />
           {state && <Cleaning state={state} onCleaned={onCleaned} />}
           <GrinderSetup />
+          <PluginSettings />
         </div>
 
         <div className="settings__col">

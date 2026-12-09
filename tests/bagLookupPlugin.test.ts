@@ -111,7 +111,7 @@ describe("bag-lookup.reaplugin", () => {
     expect(parseBody(statusRes)).toMatchObject({
       protocolVersion: 1,
       configured: false,
-      model: "gemini-2.5-flash",
+      model: "gemini-4-hydrogen",
       dailyLimit: 42,
       dailyUsed: 0,
       busy: false,
@@ -244,23 +244,28 @@ describe("bag-lookup.reaplugin", () => {
         { status: 200 },
       ),
     );
-    instance.onLoad({ geminiApiKey: "AIzaSecretKey123", model: "gemini-2.5-flash" });
+    instance.onLoad({ geminiApiKey: "AIzaSecretKey123" });
 
     const photoBytes = "QUJDREVGRw==";
     const res = await instance.handleHttpRequest({
-      endpoint: "read",
+      endpoint: "/read",
       method: "POST",
-      body: { images: [{ mimeType: "image/jpeg", data: photoBytes }], hint: "September" },
+      body: JSON.stringify({ images: [{ mimeType: "image/jpeg", data: photoBytes }], hint: "September" }),
     });
 
     expect(res.status).toBe(200);
     expect(fetchCalls).toHaveLength(1);
     expect(fetchCalls[0].url).toBe(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent",
     );
     expect(fetchCalls[0].url).not.toContain("AIzaSecretKey123");
     const headers = fetchCalls[0].init?.headers as Record<string, string>;
     expect(headers["x-goog-api-key"]).toBe("AIzaSecretKey123");
+    const sentRead = JSON.parse(String(fetchCalls[0].init?.body)) as {
+      generationConfig?: { temperature?: number; thinkingConfig?: { thinkingLevel?: string } };
+    };
+    expect(sentRead.generationConfig?.temperature).toBeUndefined();
+    expect(sentRead.generationConfig?.thinkingConfig).toEqual({ thinkingLevel: "LOW" });
 
     const parsed = parseBody(res);
     expect(parsed.read).toMatchObject({
@@ -492,5 +497,118 @@ describe("bag-lookup.reaplugin", () => {
     expect(stale.status).toBe(503);
     expect(parseBody(stale).code).toBe("plugin_reloaded");
     expect(parseBody(await instance.handleHttpRequest({ endpoint: "status", method: "GET" })).dailyUsed).toBe(0);
+  });
+
+  test("ignores thought parts and configures thinkingLevel for gemini-4-hydrogen and gemini-3.8-flash", async () => {
+    const { instance, fetchCalls } = loadPluginInSandbox(async () =>
+      new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  { thought: true, text: "Internal reasoning with { malformed json" },
+                  {
+                    text: JSON.stringify({
+                      match: "exact",
+                      country: "Ethiopia",
+                      sources: [{ title: "Sey", url: "https://seycoffee.com/worka" }],
+                      candidates: [],
+                      conflicts: [],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    instance.onLoad({ geminiApiKey: "key", model: "gemini-4-hydrogen" });
+    const res4 = await instance.handleHttpRequest({
+      endpoint: "lookup",
+      method: "POST",
+      body: { roaster: "Sey", name: "Worka" },
+    });
+    expect(res4.status).toBe(200);
+    expect(parseBody(res4)).toMatchObject({
+      model: "gemini-4-hydrogen",
+      lookup: { match: "exact", country: "Ethiopia" },
+    });
+    const body4 = JSON.parse(String(fetchCalls[0].init?.body)) as {
+      generationConfig?: { temperature?: number; thinkingConfig?: { thinkingLevel?: string } };
+    };
+    expect(body4.generationConfig?.temperature).toBeUndefined();
+    expect(body4.generationConfig?.thinkingConfig).toEqual({ thinkingLevel: "MEDIUM" });
+
+    instance.onLoad({ geminiApiKey: "key", model: "gemini-3.8-flash" });
+    const res3 = await instance.handleHttpRequest({
+      endpoint: "lookup",
+      method: "POST",
+      body: { roaster: "Sey", name: "Worka" },
+    });
+    expect(res3.status).toBe(200);
+    expect(fetchCalls[1].url).toBe(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+    );
+    const body3 = JSON.parse(String(fetchCalls[1].init?.body)) as {
+      generationConfig?: { temperature?: number; thinkingConfig?: { thinkingLevel?: string } };
+    };
+    expect(body3.generationConfig?.temperature).toBe(0.2);
+    expect(body3.generationConfig?.thinkingConfig).toEqual({ thinkingLevel: "MEDIUM" });
+  });
+
+  test("retries transient 503 once and maps persistent 503 / 404 clearly without burning daily quota on 503", async () => {
+    vi.useFakeTimers();
+
+    let attempts = 0;
+    const { instance: retryInst } = loadPluginInSandbox(async () => {
+      attempts += 1;
+      if (attempts === 1) return new Response("overloaded", { status: 503 });
+      return new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: JSON.stringify({ confidence: "high", warnings: [] }) }] } }],
+        }),
+        { status: 200 },
+      );
+    });
+    retryInst.onLoad({ geminiApiKey: "k", model: "gemini-3.8-flash" });
+
+    const pending = retryInst.handleHttpRequest({
+      endpoint: "read",
+      method: "POST",
+      body: { images: [{ mimeType: "image/jpeg", data: "AAAA" }] },
+    });
+    await vi.advanceTimersByTimeAsync(900);
+    const recovered = await pending;
+    expect(recovered.status).toBe(200);
+    expect(attempts).toBe(2);
+    expect(parseBody(await retryInst.handleHttpRequest({ endpoint: "status", method: "GET" })).dailyUsed).toBe(1);
+
+    const { instance: persistent503 } = loadPluginInSandbox(async () => new Response("overloaded", { status: 503 }));
+    persistent503.onLoad({ geminiApiKey: "k", model: "gemini-3.8-flash" });
+    const p503 = persistent503.handleHttpRequest({
+      endpoint: "read",
+      method: "POST",
+      body: { images: [{ mimeType: "image/jpeg", data: "AAAA" }] },
+    });
+    await vi.advanceTimersByTimeAsync(900);
+    const failed503 = await p503;
+    expect(failed503.status).toBe(503);
+    expect(parseBody(failed503)).toMatchObject({ code: "provider_unavailable" });
+    expect(parseBody(await persistent503.handleHttpRequest({ endpoint: "status", method: "GET" })).dailyUsed).toBe(0);
+
+    const { instance: i404 } = loadPluginInSandbox(async () => new Response("not found", { status: 404 }));
+    i404.onLoad({ geminiApiKey: "k", model: "geminie-3.8-flash" });
+    const r404 = await i404.handleHttpRequest({
+      endpoint: "read",
+      method: "POST",
+      body: { images: [{ mimeType: "image/jpeg", data: "AAAA" }] },
+    });
+    expect(r404.status).toBe(502);
+    expect(parseBody(r404)).toMatchObject({ code: "model_not_found" });
+    expect(String(parseBody(r404).error)).toContain("geminie-3.8-flash");
   });
 });

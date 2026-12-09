@@ -527,4 +527,37 @@ describe("BagModal photo scan & rich dossier flow", () => {
     expect(onClose).toHaveBeenCalledOnce();
     expect(sessionStorage.getItem("cubby:bag-draft")).toBeNull();
   });
+
+  test("wraps form grid inside .bagform__stack inside fieldset and disables nested controls when saved", async () => {
+    const gw = fakeGateway();
+    gw.on("GET /plugins/bag-lookup.reaplugin/status", () => ({ status: 404 }));
+    gw.on("POST /beans", (body) => ({ status: 201, json: { id: "bean-stack", ...(body as object) } }));
+    gw.on("POST /beans/bean-stack/batches", (body) => ({
+      status: 201,
+      json: { id: "batch-stack", beanId: "bean-stack", ...(body as object) },
+    }));
+    gw.on("PUT /workflow", () => ({ status: 500 }));
+
+    const { container } = render(<BagModal onClose={() => {}} />, { wrapper: queryWrapper() });
+
+    const fieldset = container.querySelector("fieldset.bagform__fields") as HTMLFieldSetElement | null;
+    expect(fieldset).toBeTruthy();
+    expect(fieldset?.disabled).toBe(false);
+    expect(fieldset?.querySelector(":scope > .bagform__stack > .bagform__grid")).toBeTruthy();
+    expect(fieldset?.querySelector(":scope > .bagform__grid")).toBeNull();
+
+    const roasterInput = screen.getByLabelText("Roaster") as HTMLInputElement;
+    const roastDateInput = screen.getByLabelText("Roast date") as HTMLInputElement;
+    expect(roasterInput.matches(":disabled")).toBe(false);
+
+    fireEvent.change(roasterInput, { target: { value: "Sey" } });
+    fireEvent.change(screen.getByLabelText("Coffee"), { target: { value: "Pink Bourbon" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save & load bag" }));
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(fieldset?.disabled).toBe(true);
+    expect(roasterInput.matches(":disabled")).toBe(true);
+    expect(roastDateInput.matches(":disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Freeze bag" }).matches(":disabled")).toBe(true);
+  });
 });
