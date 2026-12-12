@@ -12,6 +12,7 @@ Does it stop or change the machine right now (Stop, start a cycle)?
       ├── Pick one of 2 to 4 short options (On/Off, theme) → .seg
       ├── Pick one of 2 to 4 saved recipes with a summary line → PresetCard (.preset)
       ├── Load a favorite profile → .fav
+      ├── Adjust a utility setting with fixed limits → NumberSlider
       ├── Nudge a number (dose, grind, temp) → Stepper / NumberStepper
       ├── Type a number in settings → .field__in inside a .field row
       ├── Show a status, not clickable → .tag
@@ -114,3 +115,11 @@ Settings and forms. Label column: `.row__title` plus optional
 - A flow that drives the pump (the cleaning wizard) is a full-screen
   takeover on a solid `--bg`, with Cancel on every step and a manual Skip
   when the machine is idle.
+
+## Slider (`src/components/NumberSlider.tsx`)
+
+Steam, hot water, and flush use native range inputs for bounded settings.
+Show the current value and both limits, with a 44px input hit area. Keep
+the existing range and step. Preview while dragging; commit on release,
+keyboard release, or blur, and disable while saving. Cancelled gestures
+discard the draft. Unknown values show “—” and disable the slider.

@@ -371,6 +371,14 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
     }
   }
   if (pathname.startsWith("/store/")) {
+    // Bulk reads must include per-key writes, just like Decaid's store.
+    if (method === "GET" && path.includes("?full=1")) {
+      const prefix = `${pathname}/`;
+      const entries = Object.entries(state.store)
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([key, value]) => [decodeURIComponent(key.slice(prefix.length)), value]);
+      return [200, { ...(state.store[pathname] as Json ?? {}), ...Object.fromEntries(entries) }];
+    }
     if (method === "GET") return pathname in state.store ? [200, state.store[pathname]] : [404, { error: "not found" }];
     if (method === "POST") state.store[pathname] = body;
     if (method === "DELETE") delete state.store[pathname];

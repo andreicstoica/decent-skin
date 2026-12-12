@@ -1,10 +1,9 @@
 import { useId, useState } from "react";
 import type { SteamPreset, WaterPreset } from "../api/useDrinkPresets";
 import { useUpdateWorkflow, useWorkflow } from "../api/useWorkflow";
-import { NumberStepper, Stepper } from "./Stepper";
+import { NumberSlider } from "./NumberSlider";
 import { useCountdown } from "../api/useCountdown";
 import { useFlushPresets } from "../api/useFlushPresets";
-import { clamp, round } from "./nudge";
 import "./FlushPanel.css";
 import "./UtilityReadout.css";
 import {
@@ -67,27 +66,27 @@ export function SteamPanel() {
         ))}
       </div>
       <div className="dials drink__dials" key={active.id}>
-        <NumberStepper
+        <NumberSlider
           label="Flow mL/s"
           value={applied?.flow ?? active.flow}
           range={STEAM_RANGE.flow}
-          disabled={!heaterOn}
+          disabled={!heaterOn || select.isPending || update.isPending}
           onCommit={(flow, settled) => save({ flow }, settled)}
         />
-        <NumberStepper
+        <NumberSlider
           ruled
           label="Temp °C"
           value={heaterOn ? applied?.targetTemperature : active.targetTemperature}
           range={STEAM_RANGE.temp}
-          disabled={!heaterOn}
+          disabled={!heaterOn || select.isPending || update.isPending}
           onCommit={(targetTemperature, settled) => save({ targetTemperature }, settled)}
         />
-        <NumberStepper
+        <NumberSlider
           ruled
           label="Duration s"
           value={applied?.duration ?? active.duration}
           range={STEAM_RANGE.duration}
-          disabled={!heaterOn}
+          disabled={!heaterOn || select.isPending || update.isPending}
           onCommit={(duration, settled) => save({ duration }, settled)}
         />
         <div className="dial dial--ruled">
@@ -112,6 +111,7 @@ export function WaterPanel() {
   const temp = hot?.targetTemperature ?? active.targetTemperature;
   const flow = hot?.flow ?? active.flow;
   const duration = hot?.duration ?? active.duration;
+  const busy = select.isPending || update.isPending || updateWorkflow.isPending;
 
   const save = (patch: Partial<Omit<WaterPreset, "id">>, settled: () => void) => {
     if (custom) {
@@ -140,30 +140,34 @@ export function WaterPanel() {
             />
           );
         })}
-        <PresetCard label="Custom" pressed={custom} onClick={() => setEditingCustom(true)} />
+        <PresetCard label="Custom" disabled={busy} pressed={custom} onClick={() => setEditingCustom(true)} />
       </div>
       <div className="dials drink__dials" key={custom ? "custom" : active.id}>
-        <NumberStepper
+        <NumberSlider
+          disabled={busy}
           label="Volume mL"
           value={volume}
           range={WATER_RANGE.volume}
           onCommit={(v, settled) => save({ volume: v }, settled)}
         />
-        <NumberStepper
+        <NumberSlider
+          disabled={busy}
           ruled
           label="Temp °C"
           value={temp}
           range={WATER_RANGE.temp}
           onCommit={(targetTemperature, settled) => save({ targetTemperature }, settled)}
         />
-        <NumberStepper
+        <NumberSlider
+          disabled={busy}
           ruled
           label="Flow mL/s"
           value={flow}
           range={WATER_RANGE.flow}
           onCommit={(f, settled) => save({ flow: f }, settled)}
         />
-        <NumberStepper
+        <NumberSlider
+          disabled={busy}
           ruled
           label="Duration s"
           value={duration}
@@ -202,19 +206,12 @@ export function FlushPanel({ flushing }: { flushing: boolean }) {
       <div className="dials drink__dials flush__dials" aria-busy={busy}>
         {fields.map(({ field, label, range }) => {
           const value = applied?.[field];
-          // Use applied values without a deferred draft: starting a flush always
-          // uses the same duration displayed here and by BrewView's countdown.
+          // Commit on release; the countdown continues to use applied workflow values.
           const editable = !busy && value !== undefined && !(flushing && field === "duration");
-          const change = (dir: number) => value !== undefined && mutation.mutate({
-            id: activeId,
-            patch: { [field]: clamp(round(value + dir * range.step, range.places), range.min, range.max) },
-          });
           return (
-            <Stepper key={field} label={label}
-              value={value === undefined ? "—" : value.toFixed(range.places)}
-              less={`Lower ${label}`} more={`Raise ${label}`}
-              onLess={editable && value > range.min ? () => change(-1) : undefined}
-              onMore={editable && value < range.max ? () => change(1) : undefined}
+            <NumberSlider key={field} label={label} value={value} range={range}
+              disabled={!editable}
+              onCommit={(next, settled) => mutation.mutate({ id: activeId, patch: { [field]: next } }, { onSettled: settled })}
             />
           );
         })}
