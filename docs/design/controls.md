@@ -123,3 +123,13 @@ Show the current value and both limits, with a 44px input hit area. Keep
 the existing range and step. Preview while dragging; commit on release,
 keyboard release, or blur, and disable while saving. Cancelled gestures
 discard the draft. Unknown values show “—” and disable the slider.
+
+## Update actions (`src/components/UpdateRow.tsx`)
+
+Keep each update action, description and live result inside the same field
+row. Feedback spans the full row below its controls and wraps long source
+errors. On phones the controls sit below the label. Keep app, skin and
+plugin results separate, including permission refusals and partial failures.
+Keep labels stable while checking, reserve one line for feedback, and guard
+`aria-disabled` actions without removing keyboard focus. Keyboard activation
+has no press animation; pointer presses retain the shared button feedback.

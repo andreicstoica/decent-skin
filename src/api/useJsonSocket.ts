@@ -1,60 +1,61 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { wsUrl } from "./gateway";
 
 type SocketState = "connecting" | "open" | "closed";
 
-/**
- * Reconnects on socket closure only. Decaid keeps telemetry sockets open across
- * machine power cycles and emits no status frame, so a gap in frames is not
- * evidence the socket died and must not trigger a reconnect.
- */
-export function useJsonSocket<T>(path: string, onFrame: (frame: T) => void) {
+/** Reconnect only after closure; gaps in telemetry are normal during sleep. */
+export function useJsonChannel<T>(path: string, onFrame: (frame: T) => void, onConnection?: (open: boolean) => void) {
   const [state, setState] = useState<SocketState>("connecting");
   const handler = useRef(onFrame);
-  handler.current = onFrame;
+  const connection = useRef(onConnection);
+  const active = useRef<WebSocket | null>(null);
+  useEffect(() => { handler.current = onFrame; connection.current = onConnection; });
 
   useEffect(() => {
-    let socket: WebSocket | null = null;
     let retryTimer: number | undefined;
     let attempt = 0;
     let disposed = false;
-
     const connect = () => {
       if (disposed) return;
       setState("connecting");
-      socket = new WebSocket(wsUrl(path));
-
+      const socket = new WebSocket(wsUrl(path));
+      active.current = socket;
       socket.onopen = () => {
+        if (disposed) return;
         attempt = 0;
         setState("open");
+        connection.current?.(true);
       };
-
       socket.onmessage = (event) => {
-        try {
-          handler.current(JSON.parse(event.data) as T);
-        } catch {
-          // A malformed frame must not tear down a working stream.
-        }
-      };
-
-      socket.onclose = () => {
-        setState("closed");
         if (disposed) return;
-        const backoff = Math.min(1000 * 2 ** attempt++, 15000);
-        retryTimer = window.setTimeout(connect, backoff);
+        try { handler.current(JSON.parse(event.data) as T); } catch { /* Ignore malformed frames. */ }
       };
-
-      socket.onerror = () => socket?.close();
+      socket.onclose = () => {
+        if (disposed) return;
+        active.current = null;
+        setState("closed");
+        connection.current?.(false);
+        retryTimer = window.setTimeout(connect, Math.min(1000 * 2 ** attempt++, 15000));
+      };
+      socket.onerror = () => socket.close();
     };
-
     connect();
-
     return () => {
       disposed = true;
       window.clearTimeout(retryTimer);
-      socket?.close();
+      active.current?.close();
+      active.current = null;
     };
   }, [path]);
 
-  return state;
+  const send = useCallback((frame: unknown) => {
+    const socket = active.current;
+    if (!socket || socket.readyState !== 1) return false;
+    try { socket.send(JSON.stringify(frame)); return true; } catch { return false; }
+  }, []);
+  return { state, send };
+}
+
+export function useJsonSocket<T>(path: string, onFrame: (frame: T) => void) {
+  return useJsonChannel(path, onFrame).state;
 }

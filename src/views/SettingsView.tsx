@@ -13,12 +13,13 @@ import type { useWater } from "../api/useWater";
 import { useWorkflow } from "../api/useWorkflow";
 import { useAddGrinder, useGrinders, useSelectGrinder, type GrinderRecord } from "../api/useGrinders";
 import { usePresenceSettings, useSavePresenceSettings } from "../api/usePresence";
-import { updateNotice, useDecaidUpdate } from "../api/useDecaidUpdate";
+import { updateNotice, useDecaidUpdateControls } from "../api/useDecaidUpdate";
 import { Cleaning, Tank } from "./WaterView";
 import { DeviceSettings } from "../components/DeviceSettings";
 import { PluginSettings } from "../components/PluginSettings";
 import { CUBBY_VERSION, installedVersionNote } from "../api/skinVersion";
 import { WakeSchedules } from "../components/WakeSchedules";
+import { UpdateRow } from "../components/UpdateRow";
 import { InUseBadge } from "../components/InUseBadge";
 
 declare global {
@@ -161,7 +162,7 @@ interface SkinUpdateResult {
   error?: string;
 }
 
-function CubbyUpdates() {
+export function CubbyUpdates() {
   const client = useQueryClient();
   const { data: skins } = useInstalledSkins();
   const versionNote = installedVersionNote(CUBBY_VERSION, skins?.find((s) => s.id === "decent-skin")?.version);
@@ -214,22 +215,9 @@ function CubbyUpdates() {
           )}
         />
       )}
-      <div className="field">
-        <div className="field__label">
-          <span className="row__title">Skin updates</span>
-          <span className="row__sub">Decaid checks and installs updates for all skins with an update source.</span>
-        </div>
-        <button
-          type="button"
-          className="btn btn--quiet btn--compact"
-          aria-disabled={check.isPending}
-          onClick={() => { if (!check.isPending) check.mutate(); }}
-        >
-          Check for updates
-        </button>
-      </div>
-      {save.isError && <p className="err" role="alert">Could not change automatic updates. Try in the Decaid launcher.</p>}
-      <div className="skin-update-status" role="status">
+      <UpdateRow title="Skin updates" description="Checks for and installs available skin updates."
+        actions={<button type="button" className="btn btn--quiet btn--compact" aria-disabled={check.isPending}
+          onClick={() => { if (!check.isPending) check.mutate(); }}>Check for updates</button>}>
         {check.isPending && <p className="row__sub">Checking…</p>}
         {check.isError && (
           <p className="err">
@@ -244,7 +232,8 @@ function CubbyUpdates() {
             {failures.map(({ item, error }) => <p className="err" key={item}>{item === "decent-skin" ? "Cubby" : item}: {error ?? "Update failed."}</p>)}
           </>
         )}
-      </div>
+      </UpdateRow>
+      {save.isError && <p className="err" role="alert">Could not save automatic updates. Try in Decaid settings.</p>}
     </Group>
   );
 }
@@ -286,21 +275,34 @@ function PresenceSettings() {
   );
 }
 
-function DecaidUpdateNotice() {
-  const update = useDecaidUpdate();
+export function DecaidUpdates() {
+  const { update, pending, busy, connected, command, commandError } = useDecaidUpdateControls();
   const notice = updateNotice(update);
-  if (!notice) return null;
+  const phase = update?.phase;
+  const status = pending === "check" || phase === "checking" ? "Checking for updates…"
+    : pending === "install" ? "Requesting installation…"
+    : phase === "downloading" ? `Downloading${typeof update?.progress === "number" ? ` · ${Math.round(update.progress * 100)}%` : "…"}`
+    : phase === "installing" ? "Follow the installer on your tablet."
+    : phase === "idle" ? "No update available from the last check."
+    : notice?.text;
+  const error = commandError?.reason === "local_approval_required"
+    ? "Allow Decaid to install apps on the tablet, then press Install update again."
+    : commandError?.error ?? (phase === "error" ? update?.error : null);
+  const url = commandError?.url ?? notice?.url;
   return (
-    <Group title="Decaid update">
-      <div className="field">
-        <div className="field__label">
-          {notice.url ? (
-            <a className="update-link" href={notice.url} rel="noreferrer">{notice.text}</a>
-          ) : (
-            <span className="row__title">{notice.text}</span>
-          )}
-        </div>
-      </div>
+    <Group title="Decaid updates">
+      <UpdateRow title="Decaid app" description={update?.currentVersion ? `Version ${update.currentVersion}` : "Check for a newer version of Decaid."}
+        actions={<>
+          <button type="button" className="btn btn--quiet btn--compact" aria-disabled={!connected || busy}
+            onClick={() => { if (connected && !busy) command("check"); }}>Check for updates</button>
+          {update?.installable && (phase === "available" || phase === "downloading" || phase === "installing") && <button type="button" className="btn btn--compact"
+            aria-disabled={!connected || busy} onClick={() => { if (connected && !busy) command("install"); }}>Install update</button>}
+        </>}>
+        {status && <p className="row__sub">{status}</p>}
+        {error && <p className={commandError?.reason === "local_approval_required" ? "row__sub" : "err"}>{error}</p>}
+        {!connected && <p className="row__sub">Connect to Decaid to use its updater.</p>}
+        {url && <a className="update-link" href={url} rel="noreferrer">View release</a>}
+      </UpdateRow>
     </Group>
   );
 }
@@ -653,7 +655,7 @@ export function SettingsView({
 
           <WakeSchedules />
           <PresenceSettings />
-          <DecaidUpdateNotice />
+          <DecaidUpdates />
           <CubbyUpdates />
           <SkinSwitcher />
         </div>

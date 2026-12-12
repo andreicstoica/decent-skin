@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "./gateway";
+import { workflowStreamKey } from "./useWorkflowEvents";
 
 export interface WorkflowContext {
   targetDoseWeight?: number;
@@ -39,6 +40,7 @@ export interface RinseData {
 }
 
 export interface Workflow {
+  profileHash?: string;
   id?: string;
   name?: string;
   description?: string;
@@ -58,13 +60,15 @@ export interface WorkflowPatch {
 }
 
 export function useWorkflow(refetchInterval = 15_000) {
+  const { data: streaming } = useQuery({ queryKey: workflowStreamKey, queryFn: () => false, initialData: false, enabled: false });
   return useQuery({
     queryKey: ["workflow"],
-    queryFn: async (): Promise<Workflow | null> => {
-      const res = await fetch(restUrl("/workflow"));
+    queryFn: async ({ signal }): Promise<Workflow | null> => {
+      const res = await fetch(restUrl("/workflow"), { signal });
       return res.ok ? ((await res.json()) as Workflow) : null;
     },
-    refetchInterval,
+    refetchInterval: streaming ? false : refetchInterval,
+    staleTime: streaming ? Infinity : 0,
   });
 }
 
