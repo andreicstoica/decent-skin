@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useBrewStop } from "../api/useBrewStop";
 import { useDeviceConnectionError } from "../api/useDevices";
 import { BrewGraph } from "../components/BrewGraph";
-import { profileIdentity } from "../components/shotGraph";
+import { isCurrentProfile } from "../api/currentProfile";
 import { NumberPadModal, type QuickPreset } from "../components/NumberPadModal";
 import { Stepper } from "../components/Stepper";
 import { clamp, round, useNudge } from "../components/nudge";
@@ -298,11 +298,7 @@ function Favorites({
   const { favoriteIds, oneOffReturnId } = useFavorites();
   const select = useSelectProfile();
   const currentTitle = workflow?.profile?.title;
-  const currentIdentity = profileIdentity(workflow?.profile);
-  const isCurrent = (record: ProfileRecord) => {
-    const identity = profileIdentity(record.profile);
-    return currentIdentity && identity ? currentIdentity === identity : record.profile.title === currentTitle;
-  };
+  const isCurrent = (record: ProfileRecord) => isCurrentProfile(record, workflow);
 
   const byId = new Map((profiles ?? []).map((record) => [record.id, record]));
   const pinned = favoriteIds

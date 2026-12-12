@@ -64,3 +64,17 @@ a build toolchain and its app needs a display. A nightly smoke against a
 release build with Decaid's mock devices is possible later.
 Playwright runs current Chromium and WebKit; it does not prove Chrome 90
 or Safari 14.
+
+## Decaid 0.9.4 compatibility
+
+Cubby subscribes once to `/ws/v1/app/events`. The initial workflow snapshot
+disables routine polling; disconnection restores REST reads and polling.
+Hosts without the channel continue polling. Reconnection accepts a new
+snapshot even if the host restarted and reset its revision. Profile badges
+prefer the host's `profileHash`, with content/title fallback on older hosts.
+
+The Settings page sends app-update `check` and `install` commands only after
+a button press. Android permission refusals need a fresh Install press after
+local approval. The mock updater simulates that refusal without installing
+anything. Check app, skin and plugin results at 1280x800 and 402x874, including
+long errors, partial failures, an unavailable gateway and both themes.

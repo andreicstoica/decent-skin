@@ -7,6 +7,7 @@ import { useShotTimer } from "./api/useShotTimer";
 import { useShotTrace } from "./api/useShotTrace";
 import { useShotFinished } from "./api/useShotFinished";
 import { useWater } from "./api/useWater";
+import { useWorkflowEvents } from "./api/useWorkflowEvents";
 import { useWorkflow } from "./api/useWorkflow";
 import { useMinShotSeconds, useSettings } from "./api/useSettings";
 import { useDecaidSettings } from "./api/useDecaidSettings";
@@ -78,6 +79,7 @@ function MachineStatus({ snapshot, heatUp }: { snapshot: MachineSnapshot | null;
 }
 
 export default function App() {
+  useWorkflowEvents();
   const [launch] = useState(readLaunch);
   const [tab, setTab] = useState<Tab>(launch.tab);
   const [powerRequest, setPowerRequest] = useState<"sleeping" | "idle" | null>(null);

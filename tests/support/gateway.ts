@@ -61,6 +61,7 @@ export function queryWrapper() {
 
 interface FakeSocketInstance {
   url: string;
+  close?: () => void;
   onopen: ((event: Event) => void) | null;
   onmessage: ((event: { data: string }) => void) | null;
   onclose: ((event: Event) => void) | null;
@@ -68,6 +69,8 @@ interface FakeSocketInstance {
 }
 
 export interface FakeSockets {
+  sent: Array<{ path: string; frame: unknown }>;
+  disconnect: (path: string) => void;
   /** Deliver one JSON frame to every open socket whose URL ends with `path`. */
   push: (path: string, frame: unknown) => void;
 }
@@ -75,6 +78,7 @@ export interface FakeSockets {
 /** Replaces WebSocket with in-memory sockets that tests feed frames into. */
 export function fakeSockets(): FakeSockets {
   const open: FakeSocketInstance[] = [];
+  const sent: Array<{ path: string; frame: unknown }> = [];
   class FakeSocket implements FakeSocketInstance {
     onopen: FakeSocketInstance["onopen"] = null;
     onmessage: FakeSocketInstance["onmessage"] = null;
@@ -86,7 +90,8 @@ export function fakeSockets(): FakeSockets {
       open.push(this);
       queueMicrotask(() => this.onopen?.(new Event("open")));
     }
-    send() {}
+    readyState = 1;
+    send(data: string) { sent.push({ path: new URL(this.url).pathname, frame: JSON.parse(data) }); }
     close() {
       const index = open.indexOf(this);
       if (index >= 0) open.splice(index, 1);
@@ -94,6 +99,13 @@ export function fakeSockets(): FakeSockets {
   }
   globalThis.WebSocket = FakeSocket as unknown as typeof WebSocket;
   return {
+    sent,
+    disconnect: (path) => {
+      for (const socket of open.filter((s) => s.url.endsWith(path))) {
+        socket.close?.();
+        socket.onclose?.(new Event("close"));
+      }
+    },
     push: (path, frame) => {
       for (const socket of open.filter((s) => s.url.endsWith(path))) socket.onmessage?.({ data: JSON.stringify(frame) });
     },

@@ -217,6 +217,10 @@ type Listener = { path: string; deliver: (frame: unknown) => void };
 const listeners = new Set<Listener>();
 const emit = (path: string, frame: unknown) => listeners.forEach((l) => l.path.endsWith(path) && l.deliver(frame));
 
+let workflowRevision = 0;
+const mockUpdate = { phase: "available", currentVersion: "0.9.3", latestVersion: "0.9.4", releaseUrl: "https://github.com/decentespresso/decaid/releases/tag/v0.9.4", installable: true };
+const workflowEvent = (event: string) => ({ version: 1, id: crypto.randomUUID(), timestamp: new Date().toISOString(), event, data: { revision: workflowRevision, workflow: state.workflow } });
+
 class MockSocket extends EventTarget {
   static readonly CONNECTING = 0;
   static readonly OPEN = 1;
@@ -237,10 +241,20 @@ class MockSocket extends EventTarget {
     setTimeout(() => {
       this.readyState = 1;
       this.onopen?.(new Event("open"));
+      if (url.endsWith("/app/events")) this.listener.deliver(workflowEvent("workflow.snapshot"));
+      if (url.endsWith("/update")) this.listener.deliver(mockUpdate);
       if (url.includes("/scale/snapshot")) this.listener.deliver({ status: "disconnected" });
     }, 30);
   }
-  send() {}
+  send(raw: string) {
+    if (!this.url.endsWith("/update")) return;
+    const { command } = JSON.parse(raw) as { command?: string };
+    if (command === "check") {
+      this.listener.deliver({ phase: "checking" });
+      setTimeout(() => this.listener.deliver(mockUpdate), 300);
+    }
+    if (command === "install") this.listener.deliver({ error: "Installation requires approval on the Android device", reason: "local_approval_required" });
+  }
   close() {
     listeners.delete(this.listener);
     this.readyState = 3;
@@ -348,6 +362,8 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
   if (pathname === "/workflow") {
     if (method === "PUT") {
       state.workflow = merge(state.workflow, body as Json) as State["workflow"];
+      workflowRevision++;
+      emit("/app/events", workflowEvent("workflow.updated"));
       save();
     }
     return [200, state.workflow];
@@ -361,7 +377,8 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
     }
     return [200, { ...state.presence, schedules: [] }];
   }
-  if (pathname === "/update") return [200, { phase: "available", latestVersion: "0.9.4", releaseUrl: "https://github.com/decentespresso/decaid/releases", installable: false }];
+  if (pathname === "/update") return [200, mockUpdate];
+  if (pathname === "/webui/skins/update" && method === "POST") return [200, { results: [{ item: "decent-skin", status: "alreadyCurrent" }] }];
   if (pathname.startsWith("/machine/state/") && method === "PUT") {
     try {
       requestState(pathname.split("/").pop()!);

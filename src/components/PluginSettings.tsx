@@ -1,3 +1,4 @@
+import { UpdateRow } from "./UpdateRow";
 import { useId, useState, type FormEvent } from "react";
 import { restUrl } from "../api/gateway";
 import {
@@ -346,20 +347,11 @@ export function PluginSettings() {
     <section className="group">
       <div className="group__h">
         <h2 className="lbl">Plugins</h2>
-        <button
-          type="button"
-          className="btn btn--quiet btn--compact"
-          aria-disabled={checkUpdates.isPending}
-          onClick={() => {
-            if (!checkUpdates.isPending) checkUpdates.mutate();
-          }}
-        >
-          {checkUpdates.isPending ? "Checking…" : "Check for updates"}
-        </button>
       </div>
-
-      {(checkUpdates.isError || checkUpdates.isSuccess) && (
-        <div className="plugin__status" role="status">
+      <UpdateRow title="Plugin updates" description="Checks for and installs available plugin updates."
+        actions={<button type="button" className="btn btn--quiet btn--compact" aria-disabled={checkUpdates.isPending}
+          onClick={() => { if (!checkUpdates.isPending) checkUpdates.mutate(); }}>Check for updates</button>}>
+        {checkUpdates.isPending && <p className="row__sub">Checking plugins…</p>}
           {checkUpdates.isError && (
             <p className="err">
               {checkUpdates.error instanceof TypeError
@@ -377,8 +369,7 @@ export function PluginSettings() {
               ))}
             </>
           )}
-        </div>
-      )}
+      </UpdateRow>
 
       {plugins.isLoading && <p className="row__sub section__empty">Loading plugins…</p>}
       {plugins.isError && <p className="err" role="alert">Could not load plugins from Decaid.</p>}

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useProfiles, type ProfileRecord } from "../api/useProfiles";
+import { isCurrentProfile } from "../api/currentProfile";
 import { useWorkflow } from "../api/useWorkflow";
 import {
   MAX_FAVORITES,
@@ -27,7 +28,6 @@ export function ProfilesView({ onOneOffLoaded }: ProfilesViewProps) {
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const current = workflow?.profile?.title;
   const full = favoriteIds.length >= MAX_FAVORITES;
   const busy = select.isPending;
 
@@ -45,7 +45,7 @@ export function ProfilesView({ onOneOffLoaded }: ProfilesViewProps) {
 
   // A 1-off from inside a 1-off keeps the original way back.
   const returnToId =
-    oneOffReturnId ?? profiles?.find((record) => record.profile.title === current)?.id ?? null;
+    oneOffReturnId ?? profiles?.find((record) => isCurrentProfile(record, workflow))?.id ?? null;
 
   const open = profiles?.find((record) => record.id === openId);
   const close = () => setOpenId(null);
@@ -116,7 +116,7 @@ export function ProfilesView({ onOneOffLoaded }: ProfilesViewProps) {
           </div>
           <div className="rows">
             {entries.map(({ record, name }) => {
-              const on = record.profile.title === current;
+              const on = isCurrentProfile(record, workflow);
               const pinned = favoriteIds.includes(record.id);
               const pinning = toggleFavorite.isPending && toggleFavorite.variables === record.id;
               const facts = factsOf(record);
@@ -169,7 +169,7 @@ export function ProfilesView({ onOneOffLoaded }: ProfilesViewProps) {
       {open && (
         <ProfileModal
           record={open}
-          loaded={open.profile.title === current}
+          loaded={isCurrentProfile(open, workflow)}
           pinned={favoriteIds.includes(open.id)}
           pinnedCount={favoriteIds.length}
           busy={busy}
