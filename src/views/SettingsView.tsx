@@ -22,6 +22,7 @@ import { CUBBY_VERSION, installedVersionNote } from "../api/skinVersion";
 import { WakeSchedules } from "../components/WakeSchedules";
 import { UpdateRow } from "../components/UpdateRow";
 import { InUseBadge } from "../components/InUseBadge";
+import { NumberSlider } from "../components/NumberSlider";
 
 declare global {
   interface Window {
@@ -245,19 +246,20 @@ function PresenceSettings() {
   if (!data) return null;
   return (
     <Group title="Presence">
-      <Row
+      <NumberSlider
+        variant="field"
         label="Auto-sleep after"
         unit="min"
-        control={({ id }) => (
-          <Num
-            id={id}
-            value={data.sleepTimeoutMinutes}
-            step={1}
-            onCommit={(sleepTimeoutMinutes) =>
-              save.mutate({ sleepTimeoutMinutes: Math.round(Math.min(240, Math.max(0, sleepTimeoutMinutes))) })
-            }
-          />
-        )}
+        value={data.sleepTimeoutMinutes}
+        range={{ min: 0, max: 240, step: 1, places: 0 }}
+        formatValue={(v) => (v === 0 ? "Off" : String(v))}
+        disabled={save.isPending}
+        onCommit={(sleepTimeoutMinutes, settled) =>
+          save.mutate(
+            { sleepTimeoutMinutes: Math.round(Math.min(240, Math.max(0, sleepTimeoutMinutes))) },
+            { onSettled: settled },
+          )
+        }
       />
       <Row
         label="Detect presence"
@@ -640,18 +642,20 @@ export function SettingsView({
           )}
 
           <Group title="Shot log">
-            <Row
+            <NumberSlider
+              variant="field"
               label="Ignore shots under"
               unit="s"
-              control={({ id }) => (
-                <Num
-                  id={id}
-                  value={skin.minShotSeconds}
-                  onCommit={(minShotSeconds) =>
-                    saveSkin.mutate({ minShotSeconds: Math.round(Math.min(60, Math.max(0, minShotSeconds))) })
-                  }
-                />
-              )}
+              value={skin.minShotSeconds}
+              range={{ min: 0, max: 60, step: 1, places: 0 }}
+              formatValue={(v) => (v === 0 ? "Off" : String(v))}
+              disabled={saveSkin.isPending}
+              onCommit={(minShotSeconds, settled) =>
+                saveSkin.mutate(
+                  { minShotSeconds: Math.round(Math.min(60, Math.max(0, minShotSeconds))) },
+                  { onSettled: settled },
+                )
+              }
             />
             <p className="row__sub">Shorter shots are deleted and not rated. 0 keeps every shot.</p>
           </Group>

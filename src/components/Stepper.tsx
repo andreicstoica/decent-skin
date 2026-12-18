@@ -1,4 +1,77 @@
+import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { clamp, round, useNudge, type Range } from "./nudge";
+
+const HOLD_DELAY_MS = 400;
+const HOLD_INTERVAL_MS = 60;
+
+/**
+ * Step once on primary pointer down, wait 400ms, then repeat every 60ms.
+ * Keyboard Enter/Space and synthetic clicks (detail === 0) stay on onClick.
+ */
+function useHoldRepeat(action: (() => void) | undefined) {
+  const latest = useRef(action);
+  const delayTimer = useRef<number | undefined>(undefined);
+  const repeatTimer = useRef<number | undefined>(undefined);
+  const handledByPointer = useRef(false);
+
+  useEffect(() => {
+    latest.current = action;
+  }, [action]);
+
+  const stop = (clearPointerFlag = false) => {
+    window.clearTimeout(delayTimer.current);
+    window.clearInterval(repeatTimer.current);
+    delayTimer.current = undefined;
+    repeatTimer.current = undefined;
+    if (clearPointerFlag) handledByPointer.current = false;
+  };
+
+  useEffect(() => {
+    if (!action) stop(true);
+  }, [action]);
+
+  useEffect(() => () => stop(true), []);
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!latest.current) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    stop(false);
+    handledByPointer.current = true;
+    latest.current();
+    delayTimer.current = window.setTimeout(() => {
+      delayTimer.current = undefined;
+      latest.current?.();
+      repeatTimer.current = window.setInterval(() => {
+        if (!latest.current) {
+          stop(false);
+          return;
+        }
+        latest.current();
+      }, HOLD_INTERVAL_MS);
+    }, HOLD_DELAY_MS);
+  };
+
+  const onClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    if (event.detail === 0) {
+      latest.current?.();
+      return;
+    }
+    if (handledByPointer.current) {
+      handledByPointer.current = false;
+      return;
+    }
+    latest.current?.();
+  };
+
+  return {
+    onPointerDown,
+    onPointerUp: () => stop(false),
+    onPointerCancel: () => stop(true),
+    onPointerLeave: () => stop(true),
+    onBlur: () => stop(true),
+    onClick,
+  };
+}
 
 export function Stepper({
   label,
@@ -19,11 +92,20 @@ export function Stepper({
   onTapValue?: () => void;
   ruled?: boolean;
 }) {
+  const lessHold = useHoldRepeat(onLess);
+  const moreHold = useHoldRepeat(onMore);
+
   return (
     <div className={`dial ${ruled ? "dial--ruled" : ""}`}>
       <span className="lbl">{label}</span>
       <div className="stepper">
-        <button type="button" className="step stepper__less" onClick={onLess} disabled={!onLess} aria-label={less}>
+        <button
+          type="button"
+          className="step stepper__less"
+          disabled={!onLess}
+          aria-label={less}
+          {...lessHold}
+        >
           −
         </button>
         {onTapValue ? (
@@ -33,7 +115,13 @@ export function Stepper({
         ) : (
           <span className="dial__v num stepper__v">{value}</span>
         )}
-        <button type="button" className="step stepper__more" onClick={onMore} disabled={!onMore} aria-label={more}>
+        <button
+          type="button"
+          className="step stepper__more"
+          disabled={!onMore}
+          aria-label={more}
+          {...moreHold}
+        >
           +
         </button>
       </div>
