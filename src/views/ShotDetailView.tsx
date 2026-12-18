@@ -5,7 +5,14 @@ import { shouldSaveGrind } from "../api/shotGrind";
 import { grindStatusText } from "../api/shotVisualizer";
 import { useBeans } from "../api/useBeans";
 import { ENJOYMENT, TASTE, fromDecaidEnjoyment, toDecaidEnjoyment } from "../api/tasteVocab";
-import { SYNC_EXTRA, ratingEditorKey } from "../api/shotAnnotations";
+import {
+  buildAnnotationsPayload,
+  isAnnotationsDirty,
+  otherTasteExtras,
+  ratingEditorKey,
+  readTasteSelection,
+  toggleTaste,
+} from "../api/shotAnnotations";
 import { BackButton } from "../components/BackButton";
 import { ShotChart } from "../components/ShotChart";
 import type { TracePoint } from "../api/useShotTrace";
@@ -33,23 +40,6 @@ function toTrace(measurements: Shot["measurements"]): TracePoint[] {
       },
     ];
   });
-}
-
-/** Known taste keys first, in vocabulary order; anything else Decaid stored after. */
-function tasteOf(extras: Annotations["extras"]) {
-  if (!extras) return [];
-  const label = (key: string) => TASTE.find((g) => g.key === key)?.label ?? key;
-  const rank = (key: string) => {
-    const i = TASTE.findIndex((g) => g.key === key);
-    return i === -1 ? TASTE.length : i;
-  };
-  return Object.entries(extras)
-    .filter((entry): entry is [string, string | number] =>
-      !SYNC_EXTRA.has(entry[0]) &&
-      (typeof entry[1] === "string" ? entry[1].trim() !== "" : typeof entry[1] === "number"),
-    )
-    .sort(([a], [b]) => rank(a) - rank(b))
-    .map(([key, value]) => ({ key, label: label(key), value: String(value) }));
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
@@ -182,8 +172,9 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
   const coffeeName = liveBean?.name ?? ctx?.coffeeName;
   const coffeeRoaster = liveBean?.roaster ?? ctx?.coffeeRoaster;
   const trace = useMemo(() => toTrace(shot.measurements), [shot.measurements]);
-  const taste = tasteOf(shot.annotations?.extras);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(shot.annotations ?? {});
+  const otherExtras = otherTasteExtras(shot.annotations?.extras);
+  const tasteSelection = readTasteSelection(draft.extras);
+  const dirty = isAnnotationsDirty(draft, shot.annotations);
   const set = (patch: Annotations) => setDraft({ ...draft, ...patch });
   const num = (v?: number | null) => (v === undefined || v === null || Number.isNaN(v) ? "" : String(v));
   const stars = fromDecaidEnjoyment(draft.enjoyment);
@@ -229,11 +220,11 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
         </div>
       )}
 
-      {taste.length > 0 && (
+      {otherExtras.length > 0 && (
         <>
-          <div className="lbl detail__section">Taste</div>
+          <div className="lbl detail__section">Other</div>
           <div className="taste">
-            {taste.map((t) => (
+            {otherExtras.map((t) => (
               <span className="taste__i" key={t.key}>
                 <span className="lbl">{t.label}</span>
                 <span className="taste__v">{t.value}</span>
@@ -265,6 +256,30 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className="detail__taste">
+              {TASTE.map((group) => (
+                <div className="rate__row" key={group.key}>
+                  <span className="lbl rate__label" id={`${uid}-taste-${group.key}`}>{group.label}</span>
+                  <div className="chips" role="group" aria-labelledby={`${uid}-taste-${group.key}`}>
+                    {group.options.map((option) => {
+                      const on = tasteSelection[group.key] === option;
+                      return (
+                        <button
+                          type="button"
+                          key={option}
+                          className={`chip ${on ? "chip--on" : ""}`}
+                          aria-pressed={on}
+                          onClick={() => setDraft((prev) => toggleTaste(prev, shot.annotations, group.key, option))}
+                        >
+                          {option}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
 
             <div className="field field--stack">
@@ -310,7 +325,7 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
           <button
             type="button"
             className="btn"
-            onClick={() => annotate.mutate(draft)}
+            onClick={() => annotate.mutate(buildAnnotationsPayload(draft, shot.annotations))}
             disabled={annotate.isPending}
           >
             {annotate.isPending ? "Saving…" : "Save rating"}
