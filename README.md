@@ -37,3 +37,7 @@ Attach the ZIP to a new GitHub release, keeping `decent-skin.zip` as the asset n
 ## Bag photo lookup (optional)
 
 An optional companion Decaid plugin in [plugins/bag-lookup.reaplugin](plugins/bag-lookup.reaplugin/README.md) lets the phone QR flow scan coffee bag photos and enrich roaster/farm notes with Google Gemini. It stays out of `dist/` and `decent-skin.zip`, and Cubby works normally without it. See [docs/bag-photo.md](docs/bag-photo.md).
+
+## License
+
+Copyright (c) 2026 Andrei Stoica. Licensed under the [GNU General Public License v3.0](LICENSE).
