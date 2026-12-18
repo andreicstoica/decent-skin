@@ -67,6 +67,17 @@ describe("RateShotView bottom action", () => {
     expect(body).toEqual({ annotations: { enjoyment: 7, extras: { clarity: "Clear" } } });
   });
 
+  test("groups Flow looked under Extraction before Taste", () => {
+    renderRate();
+    const extraction = screen.getByRole("heading", { name: "Extraction" });
+    const taste = screen.getByRole("heading", { name: "Taste" });
+    const flow = screen.getByText("Flow looked");
+    const acidity = screen.getByText("Acidity");
+    expect(extraction.compareDocumentPosition(flow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(flow.compareDocumentPosition(taste) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(taste.compareDocumentPosition(acidity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   test("a failed save stays on Save so it can be tried again", async () => {
     const onDone = vi.fn();
     const gw = renderRate(onDone);

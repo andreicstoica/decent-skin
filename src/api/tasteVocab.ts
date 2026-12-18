@@ -3,19 +3,25 @@
  * reading, not for learning from. Values are stored verbatim in
  * annotations.extras so they stay comparable across shots forever.
  */
+export type TasteSection = "extraction" | "taste";
+
 export interface TasteGroup {
   key: string;
   label: string;
+  section: TasteSection;
   options: string[];
 }
 
 export const TASTE: TasteGroup[] = [
-  { key: "acidity", label: "Acidity", options: ["Low", "Right", "High"] },
-  { key: "bitterness", label: "Bitterness", options: ["Low", "Right", "High"] },
-  { key: "body", label: "Body", options: ["Thin", "Right", "Heavy"] },
-  { key: "clarity", label: "Clarity", options: ["Muddy", "Mixed", "Clear"] },
-  { key: "flowLooked", label: "Flow looked", options: ["Even", "Spritzy", "Gushed", "Choked"] },
+  { key: "flowLooked", label: "Flow looked", section: "extraction", options: ["Even", "Spritzy", "Gushed", "Choked"] },
+  { key: "acidity", label: "Acidity", section: "taste", options: ["Low", "Right", "High"] },
+  { key: "bitterness", label: "Bitterness", section: "taste", options: ["Low", "Right", "High"] },
+  { key: "body", label: "Body", section: "taste", options: ["Thin", "Right", "Heavy"] },
+  { key: "clarity", label: "Clarity", section: "taste", options: ["Muddy", "Mixed", "Clear"] },
 ];
+
+export const EXTRACTION_GROUPS = TASTE.filter((group) => group.section === "extraction");
+export const TASTE_GROUPS = TASTE.filter((group) => group.section === "taste");
 
 /**
  * Native 0–10 enjoyment scale, matching Decaid's canonical `annotations.enjoyment`.
