@@ -37,5 +37,16 @@
   border-radius: var(--radius-sm);
 }
 .fact__in:focus { outline: none; }
+.detail__heading {
+  margin: 0;
+  padding: 20px 0 8px;
+  font-weight: inherit;
+  border-top: var(--rule-w) solid hsl(var(--rule));
+}
+.detail__heading--sub { margin-top: 16px; }
+.detail__taste { padding: 0; }
+.detail__taste .rate__row { padding: 6px 0; }
+.detail__rating .field--stack { border-bottom: 0; padding: 14px 0 0; }
+.detail__measurements .field:last-child { border-bottom: 0; }
 .detail__grind-status { flex: 1 0 100%; margin: 0; color: hsl(var(--muted)); font-size: 12px; }
 .detail__grind-status.err { margin: 0; }

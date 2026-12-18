@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ENJOYMENT, TASTE, toDecaidEnjoyment } from "../api/tasteVocab";
+import { useId, useState } from "react";
+import { ENJOYMENT, EXTRACTION_GROUPS, TASTE_GROUPS, toDecaidEnjoyment, type TasteGroup } from "../api/tasteVocab";
 import { useAnnotate, useShot } from "../api/useShots";
 
 /**
@@ -11,6 +11,7 @@ export function RateShotView({ id, onDone }: { id: string; onDone: () => void })
   const annotate = useAnnotate(id);
   const [enjoyment, setEnjoyment] = useState<number | undefined>();
   const [taste, setTaste] = useState<Record<string, string>>({});
+  const uid = useId();
 
   const ctx = shot?.workflow?.context;
   const anything = enjoyment !== undefined || Object.keys(taste).length > 0;
@@ -24,6 +25,35 @@ export function RateShotView({ id, onDone }: { id: string; onDone: () => void })
       { onSuccess: onDone },
     );
 
+  const renderGroup = (group: TasteGroup) => (
+    <div className="rate__row" key={group.key}>
+      <span className="row__title rate__label" id={`${uid}-taste-${group.key}`}>{group.label}</span>
+      <div className="chips" role="group" aria-labelledby={`${uid}-taste-${group.key}`}>
+        {group.options.map((option) => {
+          const on = taste[group.key] === option;
+          return (
+            <button
+              type="button"
+              key={option}
+              className={`chip ${on ? "chip--on" : ""}`}
+              aria-pressed={on}
+              onClick={() =>
+                setTaste((prev) => {
+                  const next = { ...prev };
+                  if (on) delete next[group.key];
+                  else next[group.key] = option;
+                  return next;
+                })
+              }
+            >
+              {option}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <div className="panel">
       <div className="sheet rate">
@@ -36,43 +66,20 @@ export function RateShotView({ id, onDone }: { id: string; onDone: () => void })
           </span>
         </div>
 
-        {TASTE.map((group) => (
-          <div className="rate__row" key={group.key}>
-            <span className="lbl rate__label">{group.label}</span>
-            <div className="chips">
-              {group.options.map((option) => {
-                const on = taste[group.key] === option;
-                return (
-                  <button
-                    type="button"
-                    key={option}
-                    className={`chip ${on ? "chip--on" : ""}`}
-                    aria-pressed={on}
-                    onClick={() =>
-                      setTaste((prev) => {
-                        const next = { ...prev };
-                        if (on) delete next[group.key];
-                        else next[group.key] = option;
-                        return next;
-                      })
-                    }
-                  >
-                    {option}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+        <h3 className="lbl rate__section">Extraction</h3>
+        {EXTRACTION_GROUPS.map(renderGroup)}
+
+        <h3 className="lbl rate__section rate__section--sub">Taste</h3>
+        {TASTE_GROUPS.map(renderGroup)}
 
         <div className="rate__row">
-          <span className="lbl rate__label">Enjoyment</span>
-          <div className="chips">
+          <span className="row__title rate__label" id={`${uid}-enjoy`}>Enjoyment</span>
+          <div className="seg detail__scale" role="group" aria-labelledby={`${uid}-enjoy`}>
             {ENJOYMENT.map((n) => (
               <button
                 type="button"
                 key={n}
-                className={`chip num ${enjoyment === n ? "chip--on" : ""}`}
+                className={`seg__b num ${enjoyment === n ? "seg__b--on" : ""}`}
                 aria-pressed={enjoyment === n}
                 onClick={() => setEnjoyment(enjoyment === n ? undefined : n)}
               >
