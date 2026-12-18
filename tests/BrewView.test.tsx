@@ -12,13 +12,13 @@ const snapshot = (state: MachineState, substate: MachineSubstate = "idle"): Mach
   profileFrame: 0, steamTemperature: 140,
 });
 
-function renderBrew() {
+function renderBrew(scaleWeight: number | null = null) {
   const gw = fakeGateway();
   const ws = fakeSockets();
   const Wrapper = queryWrapper();
   const props = {
     workflow: { profile: { title: "Sey Turbo" }, context: { grinderSetting: "10.5" }, steamSettings: { duration: 30 }, rinseData: { duration: 5, targetTemperature: 90, flow: 6 } },
-    weight: null, weightFlow: null, scaleConnected: false, elapsed: 0, trace: [],
+    weight: scaleWeight, weightFlow: null, scaleConnected: scaleWeight !== null, elapsed: 0, trace: [],
     onPickProfiles: () => {}, onPickBeans: () => {},
   };
   const view = render(<BrewView snapshot={snapshot("idle")} {...props} />, { wrapper: Wrapper });
@@ -147,4 +147,27 @@ describe("Brew grind number pad", () => {
     expect(screen.getByRole("button", { name: "10.5" })).toBeTruthy();
     expect(gw.calls).not.toContain("PUT /workflow");
   });
+});
+
+test("idle shows scale setup and planned channels, then restores live shot readings", () => {
+  const { runs } = renderBrew();
+  expect(screen.getByRole("button", { name: "Connect scale" }).textContent).toContain("Connect scale");
+  expect(screen.getByText("Pressure bar")).toBeTruthy();
+  expect(screen.queryByText("Time s")).toBeNull();
+  expect(screen.queryByText("Weight flow g/s")).toBeNull();
+  runs("espresso", "pouring");
+  expect(screen.getByText("Weight flow g/s")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Ghost comparison" })).toBeTruthy();
+  runs("idle");
+  expect(screen.queryByText("Weight flow g/s")).toBeNull();
+});
+
+test("idle weight stays visible and tare is available only outside the shot", async () => {
+  const { gw, runs } = renderBrew(18.2);
+  gw.on("PUT /scale/tare", () => ({ status: 204 }));
+  expect(screen.getByText("18.2 g")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Tare" }));
+  await waitFor(() => expect(gw.calls).toContain("PUT /scale/tare"));
+  runs("espresso", "pouring");
+  expect(screen.queryByRole("button", { name: "Tare" })).toBeNull();
 });

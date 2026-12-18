@@ -1,46 +1,45 @@
-import { WORKING, type MachineSnapshot } from "../api/types";
+import { memo } from "react";
 
-const CELLS = 12;
+const COLS = 40;
+const ROWS = 5;
 
-/**
- * A gauge, not an ornament: while the machine warms the cells track mix
- * temperature against its target, so the fill means something. Only the leading
- * cell animates, and only while there is something to wait for.
- */
-export function StateDots({ snapshot }: { snapshot: MachineSnapshot }) {
-  const state = snapshot.state.state;
-  const asleep = state === "sleeping" || state === "schedIdle";
-  const warming = WORKING.has(state);
+// Rank once so a rising temperature adds cells without reshuffling the lit ones.
+const cells = Array.from({ length: COLS * ROWS }, (_, i) => {
+  const x = Math.floor(i / ROWS);
+  const y = i % ROWS;
+  const noise = ((i * 73 + x * x * 13) % 101) / 101;
+  return { x, y, noise, rank: x + (2 - y) * 0.6 + noise * 6 };
+}).sort((a, b) => a.rank - b.rank);
 
-  const target = snapshot.targetMixTemperature || 0;
-  const fraction = warming && target > 0 ? Math.min(1, snapshot.mixTemperature / target) : 1;
-  const lit = asleep ? 0 : Math.max(1, Math.round(fraction * CELLS));
-
-  return (
-    <span
-      className="dots"
-      role="img"
-      aria-label={
-        warming
-          ? `Heating, ${snapshot.mixTemperature.toFixed(0)} of ${target.toFixed(0)} degrees`
-          : asleep
-            ? "Asleep"
-            : "Up to temperature"
-      }
-    >
-      {Array.from({ length: CELLS }, (_, i) => (
-        <i
-          key={i}
-          className={[
-            "dots__c",
-            i < lit ? "dots__c--on" : "",
-            warming && i === lit - 1 ? "dots__c--edge" : "",
-            warming ? "dots__c--warm" : "",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-        />
-      ))}
-    </span>
-  );
+function thermalFill(current: number, target: number) {
+  // Temperature alone can't confirm readiness during the final soak.
+  if (!Number.isFinite(current) || !Number.isFinite(target) || target <= 22) return 0;
+  return Math.min(0.97, Math.max(0, (current - 22) / (target - 22)));
 }
+
+export const StateDots = memo(function StateDots({ temperature, target }: {
+  temperature: number | null;
+  target: number;
+}) {
+  const fraction = thermalFill(temperature ?? 0, target);
+  const count = Math.round(fraction * cells.length);
+  return (
+    <svg className="dots" viewBox="0 0 159 19" aria-hidden="true">
+      {cells.map(({ x, y, noise }, i) => {
+        const depth = count - i;
+        const edge = depth > 0 && depth <= 16;
+        const tone = depth <= 0 ? "rule"
+          : edge && fraction > 0.35 ? "heat"
+          : depth < 12 + 45 * fraction + noise * 12 && fraction > 0.65 ? "ember" : "accent-text";
+        return (
+          <rect key={i} x={x * 4} y={y * 4} width="3" height="3" rx=".45"
+            fill={`hsl(var(--${tone}))`}
+            opacity={depth <= 0 ? 1 : 0.42 + noise * 0.58}
+            className={edge ? "dots__edge" : undefined}
+            style={edge ? { animationDelay: `-${Math.round(1500 * noise + y * 110)}ms` } : undefined}
+          />
+        );
+      })}
+    </svg>
+  );
+});

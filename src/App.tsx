@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { StateDots } from "./components/StateDots";
 import { restUrl } from "./api/gateway";
 import { useHeartbeat } from "./api/usePresence";
 import { heatUpLabel } from "./api/useTimeToReady";
@@ -18,7 +19,7 @@ import { ProfilesView } from "./views/ProfilesView";
 import { RateShotView } from "./views/RateShotView";
 import { SleepScreen } from "./components/SleepScreen";
 import { MoonIcon } from "./components/icons";
-import { EXTRACTING, isBrewMode, stateLabel, WORKING, type MachineState } from "./api/types";
+import { EXTRACTING, isBrewMode, stateLabel, type MachineState } from "./api/types";
 
 const TABS = ["Brew", "Shots", "Beans", "Profiles", "Settings"] as const;
 type Tab = (typeof TABS)[number];
@@ -39,61 +40,44 @@ function readLaunch(): { tab: Tab; add: boolean } {
 interface MachineStatusSlice {
   state: MachineState | null;
   heating: string | null;
-  mixTemp: string | null;
-  targetMixTemp: string | null;
+  temperature: number | null;
+  target: number;
 }
 
-const sameMachineStatus = (a: MachineStatusSlice, b: MachineStatusSlice) =>
-  a.state === b.state &&
-  a.heating === b.heating &&
-  a.mixTemp === b.mixTemp &&
-  a.targetMixTemp === b.targetMixTemp;
-
 function MachineStatus() {
-  const status = useTelemetrySelector((s): MachineStatusSlice => {
-    const snapshot = s.snapshot;
-    if (!snapshot) return { state: null, heating: null, mixTemp: null, targetMixTemp: null };
-    const state = snapshot.state.state;
-    const heating = heatUpLabel(s.timeToReady, state);
-    const working = !heating && WORKING.has(state);
+  const { state, heating, temperature, target } = useTelemetrySelector((s): MachineStatusSlice => {
+    const m = s.snapshot;
+    if (!m) return { state: null, heating: null, temperature: null, target: 0 };
+    const state = m.state.state;
+    const heating = state === "idle" || state === "heating" || state === "preheating"
+      ? heatUpLabel(s.timeToReady, state) : null;
+    const group = (state !== "idle" || !!heating) && m.targetGroupTemperature > 25 && m.groupTemperature > 0;
+    const current = group ? m.groupTemperature : m.mixTemperature;
+    const show = state === "idle" || state === "heating" || state === "preheating";
     return {
-      state,
-      heating,
-      mixTemp: working ? snapshot.mixTemperature.toFixed(0) : null,
-      targetMixTemp: working ? snapshot.targetMixTemperature.toFixed(0) : null,
+      state, heating,
+      temperature: show && Number.isFinite(current) && current > 0 ? Math.round(current) : null,
+      target: show ? Math.round(group ? m.targetGroupTemperature : m.targetMixTemperature) : 0,
     };
-  }, sameMachineStatus);
+  }, (a, b) => a.state === b.state && a.heating === b.heating &&
+    a.temperature === b.temperature && a.target === b.target);
 
-  if (!status.state) {
+  if (!state) {
+    return <span className="status status--off"><span className="status__dot" aria-hidden />Offline</span>;
+  }
+  if (state === "idle" || state === "heating" || state === "preheating") {
+    const ready = !heating && state === "idle";
     return (
-      <span className="status status--off">
-        <span className="status__dot" aria-hidden />
-        Offline
+      <span className={ready ? "status status--ready" : "status status--matrix status--warm"}>
+        {ready ? <span className="status__dot" aria-hidden /> : (
+          <StateDots temperature={temperature} target={target} />
+        )}
+        <span className="num">{heating ?? stateLabel(state)}</span>
+        {temperature !== null && <span className="status__temp num">{temperature}°C</span>}
       </span>
     );
   }
-  const { state, heating, mixTemp, targetMixTemp } = status;
-  if (heating) {
-    return (
-      <span className="status status--warm" title={stateLabel(state)}>
-        <span className="status__dot" aria-hidden />
-        <span className="num">{heating}</span>
-      </span>
-    );
-  }
-  if (mixTemp !== null && targetMixTemp !== null) {
-    return (
-      <span className="status status--warm" title={stateLabel(state)}>
-        <span className="status__dot" aria-hidden />
-        <span className="num">
-          {mixTemp}° <span className="status__arrow">→</span>{" "}
-          {targetMixTemp}°
-        </span>
-        <span className="sr-only"> {stateLabel(state)}</span>
-      </span>
-    );
-  }
-  const tone = state === "idle" ? "ready" : RESTING.has(state) ? "off" : state === "error" ? "err" : "busy";
+  const tone = RESTING.has(state) ? "off" : state === "error" ? "err" : "busy";
   return (
     <span className={`status status--${tone}`}>
       <span className="status__dot" aria-hidden />

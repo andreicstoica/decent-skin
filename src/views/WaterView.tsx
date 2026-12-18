@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSetRefillLevel, type useWater } from "../api/useWater";
 import {
   useMachineCommand,
@@ -9,55 +9,12 @@ import {
 } from "../api/useMaintenance";
 import type { MachineState } from "../api/types";
 import { CleaningWizard } from "../components/CleaningWizard";
+import { NumberSlider } from "../components/NumberSlider";
 import { useCleaning, usePendingCleaningRestore } from "../api/useCleaning";
 import { isCleaningProfile } from "../api/cleaningPlan";
 import { useWorkflow } from "../api/useWorkflow";
 
 type Water = ReturnType<typeof useWater>;
-
-function Num({
-  id,
-  value,
-  step = 1,
-  min,
-  max,
-  onCommit,
-}: {
-  id: string;
-  value: number | undefined;
-  step?: number;
-  min?: number;
-  max?: number;
-  onCommit: (n: number) => void;
-}) {
-  return (
-    <input
-      id={id}
-      className="field__in num"
-      type="number"
-      inputMode="decimal"
-      enterKeyHint="done"
-      step={step}
-      min={min}
-      max={max}
-      defaultValue={value ?? ""}
-      key={value ?? "unset"}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-      }}
-      onBlur={(e) => {
-        const parsed = Number.parseFloat(e.target.value);
-        if (!Number.isFinite(parsed)) {
-          e.currentTarget.value = value === undefined ? "" : String(value);
-          return;
-        }
-        const n = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, parsed));
-        e.currentTarget.value = String(n);
-        if (n !== value) onCommit(n);
-      }}
-    />
-  );
-}
 
 function Meter({ fraction, marker, tone }: { fraction: number; marker?: number; tone?: "low" | "urgent" }) {
   return (
@@ -72,7 +29,7 @@ function Meter({ fraction, marker, tone }: { fraction: number; marker?: number; 
 
 export function Tank({ water, tankFullMm }: { water: Water; tankFullMm: number }) {
   const setRefill = useSetRefillLevel();
-  const refillId = useId();
+  const [previewRefill, setPreviewRefill] = useState<number | null>(null);
 
   if (!water) {
     return (
@@ -106,21 +63,19 @@ export function Tank({ water, tankFullMm }: { water: Water; tankFullMm: number }
             {water.currentLevel.toFixed(0)} / {tankFullMm} mm
           </span>
         </div>
-        <Meter fraction={water.fraction} marker={water.refillLevel / tankFullMm} tone={tone} />
+        <Meter fraction={water.fraction} marker={(previewRefill ?? water.refillLevel) / tankFullMm} tone={tone} />
       </div>
 
-      <div className="field">
-        <label className="row__title" htmlFor={refillId}>
-          Refill alert <span className="field__unit">mm</span>
-        </label>
-        <Num
-          id={refillId}
-          value={water.refillLevel}
-          min={0}
-          max={tankFullMm}
-          onCommit={(mm) => setRefill.mutate(mm)}
-        />
-      </div>
+      <NumberSlider
+        variant="field"
+        label="Refill alert"
+        unit="mm"
+        value={water.refillLevel}
+        range={{ min: 0, max: tankFullMm, step: 1, places: 0 }}
+        disabled={setRefill.isPending}
+        onPreview={setPreviewRefill}
+        onCommit={(mm, settled) => setRefill.mutate(mm, { onSettled: settled })}
+      />
       {setRefill.isError && <p className="err" role="alert">Could not save refill level.</p>}
     </section>
   );
@@ -131,7 +86,8 @@ export function Cleaning({ state, onCleaned }: { state: MachineState; onCleaned?
   const markCleaned = useMarkCleaned();
   const setCleanInterval = useSetCleanInterval();
   const command = useMachineCommand();
-  const intervalId = useId();
+  const [previewInterval, setPreviewInterval] = useState<number | null>(null);
+  const shownInterval = previewInterval ?? cleanIntervalShots;
   const [armed, setArmed] = useState<MachineCommand | null>(null);
   const [cleaningOpen, setCleaningOpen] = useState(false);
   const { data: pendingRestore } = usePendingCleaningRestore();
@@ -164,7 +120,7 @@ export function Cleaning({ state, onCleaned }: { state: MachineState; onCleaned?
         <div className="gauge__nums">
           <span className="gauge__v num">
             {isLoading || countUnavailable ? "—" : `${shotsSinceClean}${capped ? "+" : ""}`}
-            <small>/{cleanIntervalShots}</small>
+            <small>/{shownInterval}</small>
           </span>
           <span className="row__sub">
             {countUnavailable ? "Shot count unavailable" : last ? `Last ${last}` : "Shots since clean"}
@@ -180,24 +136,21 @@ export function Cleaning({ state, onCleaned }: { state: MachineState; onCleaned?
           </button>
         </div>
         <Meter
-          fraction={cleanIntervalShots > 0 ? shotsSinceClean / cleanIntervalShots : 0}
+          fraction={shownInterval > 0 ? shotsSinceClean / shownInterval : 0}
           tone={due ? "urgent" : undefined}
         />
       </div>
 
-      <div className="field">
-        <label className="row__title" htmlFor={intervalId}>
-          Clean interval <span className="field__unit">shots</span>
-        </label>
-        <Num
-          id={intervalId}
-          value={cleanIntervalShots}
-          step={5}
-          min={10}
-          max={500}
-          onCommit={(n) => setCleanInterval.mutate(n)}
-        />
-      </div>
+      <NumberSlider
+        variant="field"
+        label="Clean interval"
+        unit="shots"
+        value={cleanIntervalShots}
+        range={{ min: 10, max: 500, step: 5, places: 0 }}
+        disabled={setCleanInterval.isPending}
+        onPreview={setPreviewInterval}
+        onCommit={(n, settled) => setCleanInterval.mutate(n, { onSettled: settled })}
+      />
 
       <div className="cycles">
         <button

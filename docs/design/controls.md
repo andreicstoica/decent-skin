@@ -77,7 +77,7 @@ is the applied one. Disable all presets while the machine runs that mode.
 ## Stepper (`src/components/Stepper.tsx`)
 
 `Stepper` for display with − / value / +; `NumberStepper` when it commits a
-number. Tapping the value opens `NumberPadModal`. Steppers stay − value +
+number. Holding a button repeats after 400ms and every 60ms thereafter. Tapping the value opens `NumberPadModal`. Steppers stay − value +
 on one row on the tablet; the phone block stacks them.
 
 ## Tag (`.tag`)
@@ -118,7 +118,8 @@ Settings and forms. Label column: `.row__title` plus optional
 
 ## Slider (`src/components/NumberSlider.tsx`)
 
-Steam, hot water, and flush use native range inputs for bounded settings.
+Steam, hot water, flush, refill alerts, cleaning intervals, auto-sleep and
+short-shot filtering use native range inputs for bounded settings.
 Show the current value and both limits, with a 44px input hit area. Keep
 the existing range and step. Preview while dragging; commit on release,
 keyboard release, or blur, and disable while saving. Cancelled gestures
