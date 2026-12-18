@@ -445,6 +445,7 @@ button, input, textarea, select { touch-action: manipulation; }
 
 .deck__body { flex: 0 0 auto; display: flex; flex-direction: column; }
 .deck__espresso .favs {
+  justify-content: center;
   border-bottom: 0;
   border-right: var(--rule-w) solid hsl(var(--rule));
   padding: 10px var(--gutter) 12px;
@@ -639,8 +640,7 @@ button, input, textarea, select { touch-action: manipulation; }
 }
 .brew-plan {
   justify-content: space-between;
-  padding: 4px var(--gutter);
-  border-bottom: var(--rule-w) solid hsl(var(--rule));
+  padding: 12px var(--gutter) 0;
 }
 .scale-setup .num { font-size: 24px; font-weight: 600; }
 .scale-setup .tare { min-height: var(--hit); gap: 8px; }
