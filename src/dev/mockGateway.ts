@@ -15,6 +15,9 @@ const MILKY_PROFILE: Profile = { title: "Flow profile for milky drinks", beverag
 const profiles: { id: string; isDefault: boolean; visibility: string; profile: Profile }[] = [
   { id: "p-milky", isDefault: true, visibility: "visible", profile: MILKY_PROFILE },
   { id: "p-turbo", isDefault: false, visibility: "visible", profile: { title: "Sey Turbo", beverage_type: "espresso", target_weight: 40, steps: [{ name: "Pour", seconds: 18 }] } },
+  { id: "p-classic", isDefault: false, visibility: "visible", profile: { title: "Classic 9 bar", beverage_type: "espresso", target_weight: 36, steps: [{ name: "Preinfusion", seconds: 6 }, { name: "Pour", seconds: 24 }] } },
+  { id: "p-bloom", isDefault: false, visibility: "visible", profile: { title: "Blooming espresso", beverage_type: "espresso", target_weight: 45, steps: [{ name: "Fill", seconds: 5 }, { name: "Bloom", seconds: 20 }, { name: "Pour", seconds: 22 }] } },
+  { id: "p-lever", isDefault: false, visibility: "visible", profile: { title: "Lever", beverage_type: "espresso", target_weight: 38, steps: [{ name: "Fill", seconds: 7 }, { name: "Pour", seconds: 25 }] } },
   {
     id: "p-clean", isDefault: true, visibility: "hidden",
     profile: {
@@ -62,7 +65,7 @@ const initial = (): State => ({
   },
   store: {
     "/store/decent-skin": {
-      favorites: { favoriteIds: ["p-milky", "p-turbo"], oneOffReturnId: null },
+      favorites: { favoriteIds: ["p-milky", "p-turbo", "p-classic", "p-bloom", "p-lever"], oneOffReturnId: null },
     },
   },
   beans: initialBeans(),

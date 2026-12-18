@@ -714,6 +714,7 @@ button, input, textarea, select { touch-action: manipulation; }
 .fav > .truncate { min-width: 0; }
 .fav--on { background: hsl(var(--accent)); color: hsl(var(--accent-fg)); border-color: transparent; cursor: default; }
 .fav--loading { opacity: 0.6; }
+.fav--all:only-child { grid-column: 1 / -1; }
 .fav--all { justify-content: center; color: hsl(var(--muted)); background: transparent; border-style: dashed; white-space: nowrap; }
 .fav:active:not([disabled]):not(.fav--on) { transform: scale(0.97); }
 .fav[disabled]:not(.fav--on) { opacity: 0.45; cursor: default; }
@@ -2255,7 +2256,14 @@ button, input, textarea, select { touch-action: manipulation; }
   .modal--bag .modal__foot .btn--compact { flex: 1 1 0; }
   .modal--bag .modal__foot .btn[type="submit"] { flex: 1 1 100%; width: 100%; }
 
-  .deck__espresso .favs__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .deck__espresso .fav { padding: 0 8px; }
+  .deck__espresso .fav > .truncate {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .read { column-gap: 12px; }
   .read__v { font-size: 32px; }
   .read__target { font-size: 16px; }
