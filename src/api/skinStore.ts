@@ -19,6 +19,7 @@ interface StoreCache {
 
 let cache: StoreCache | null = null;
 let inflight: Promise<Record<string, unknown>> | null = null;
+let generation = 0;
 
 function keyUrl(key: string): string {
   return restUrl(`/store/${NAMESPACE}/${encodeURIComponent(key)}`);
@@ -30,17 +31,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 async function loadFullMap(): Promise<Record<string, unknown>> {
   if (inflight) return inflight;
+  const gen = generation;
+  const cachedAtStart = cache;
   const request = (async () => {
-    const headers = cache?.etag ? { "If-None-Match": cache.etag } : undefined;
+    const headers = cachedAtStart?.etag ? { "If-None-Match": cachedAtStart.etag } : undefined;
     const res = await fetch(FULL_URL, headers ? { headers } : undefined);
     if (res.status === 304) {
-      if (!cache) throw new Error(`Gateway returned ${res.status} with no cached store`);
-      return cache.map;
+      if (!cachedAtStart) throw new Error(`Gateway returned ${res.status} with no cached store`);
+      return cachedAtStart.map;
     }
     if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
     const body: unknown = await res.json();
     if (!isRecord(body)) throw new Error("Store namespace did not return a key map");
-    cache = { etag: res.headers.get("ETag"), map: body };
+    if (gen === generation) {
+      cache = { etag: res.headers.get("ETag"), map: body };
+    }
     return body;
   })().finally(() => {
     if (inflight === request) inflight = null;
@@ -75,6 +80,7 @@ export async function readSkinStoreKey(key: string): Promise<unknown | undefined
  * starts after a write cannot join a request that began before it.
  */
 export function invalidateSkinStore(): void {
+  generation += 1;
   cache = null;
   inflight = null;
 }

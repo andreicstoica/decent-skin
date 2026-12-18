@@ -86,4 +86,38 @@ describe("useShotFinished", () => {
     expect(result.current.blocked).toBe("Shot blocked: connect the scale");
     expect(result.current.finishedId).toBeNull();
   });
+
+  test("recovers fallback /shots/latest detection after shotState disconnects mid-pull", async () => {
+    const gw = fakeGateway();
+    let latestId = "shot-0";
+    gw.on("GET /shots/latest", () => ({ json: { id: latestId } }));
+    gw.on("GET /shots/shot-2", () => ({ json: { ...shotLasting(28), id: "shot-2" } }));
+    const sockets = fakeSockets();
+    const snap = (substate: "idle" | "pouring") => ({
+      timestamp: "2026-11-29T10:00:00.000Z",
+      state: { state: substate === "idle" ? "idle" as const : "espresso" as const, substate },
+      flow: 0, pressure: 0, targetFlow: 0, targetPressure: 0,
+      mixTemperature: 92, groupTemperature: 92, targetMixTemperature: 92, targetGroupTemperature: 92,
+      profileFrame: 0, steamTemperature: 140,
+    });
+
+    const { result, rerender } = renderHook(
+      ({ snapshot }) => useShotFinished(snapshot, 5),
+      { initialProps: { snapshot: snap("idle") }, wrapper: queryWrapper() },
+    );
+
+    // Sequencer reports pouring, then disconnects before sending finished.
+    await act(async () => {
+      await Promise.resolve();
+      sockets.push("/machine/shotState", { event: "state", state: "pouring", shotId: "shot-1", scaleConnected: true, scaleLost: false, machineHasAutonomousSAW: false, timestamp: "" });
+      sockets.disconnect("/machine/shotState");
+    });
+
+    // Next pull runs in fallback mode (snapshot transitions only).
+    rerender({ snapshot: snap("pouring") });
+    latestId = "shot-2";
+    rerender({ snapshot: snap("idle") });
+
+    await waitFor(() => expect(result.current.finishedId).toBe("shot-2"), { timeout: 2500 });
+  });
 });

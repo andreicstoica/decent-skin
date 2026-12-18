@@ -2,7 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "./gateway";
 import { EXTRACTING, type MachineSnapshot, type ShotStateEvent } from "./types";
-import { useJsonSocket } from "./useJsonSocket";
+import { useJsonChannel } from "./useJsonSocket";
 import { shouldDiscardShot, storedShotSeconds } from "./shotDiscard";
 import { abortMessage } from "./machineMessages";
 import type { ShotDetail } from "./useShots";
@@ -91,7 +91,7 @@ export function useShotFinished(snapshot: MachineSnapshot | null, minShotSeconds
   // waits does not cancel the lookup.
   const finishLatest = useEffectEvent(finish);
 
-  useJsonSocket<ShotStateEvent>("/machine/shotState", (ev) => {
+  useJsonChannel<ShotStateEvent>("/machine/shotState", (ev) => {
     const reason = ev.decision?.kind === "abort" ? abortMessage(ev.decision.reason) : null;
     if (reason) {
       setBlocked(reason);
@@ -100,6 +100,8 @@ export function useShotFinished(snapshot: MachineSnapshot | null, minShotSeconds
     }
     if (ev.state === "pouring" || ev.state === "stopping") {
       sawSequencerShot.current = true;
+    } else if (ev.state === "idle" || ev.decision?.kind === "abort") {
+      sawSequencerShot.current = false;
     }
     const done =
       ev.state === "finished" ||
@@ -110,6 +112,8 @@ export function useShotFinished(snapshot: MachineSnapshot | null, minShotSeconds
       startedAt.current = null;
       void finish(ev.shotId);
     }
+  }, (open) => {
+    if (!open) sawSequencerShot.current = false;
   });
 
   const extracting = !!snapshot && EXTRACTING.has(snapshot.state.substate);

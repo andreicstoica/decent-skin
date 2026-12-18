@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { saveShotGrind, shouldSaveGrind, withGrinderSetting } from "../src/api/shotGrind.ts";
-import { ratingEditorKey } from "../src/views/ShotDetailView.tsx";
+import { ratingEditorKey } from "../src/api/shotAnnotations.ts";
 
 const body = (init?: RequestInit) => JSON.parse(String(init?.body));
 const stored = {
