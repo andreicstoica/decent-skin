@@ -17,8 +17,13 @@ import {
   lookupBagOnline,
   readBagPhotos,
   useBagLookupStatus,
-  type BagCandidate,
 } from "../api/bagLookup";
+import {
+  INITIAL_BAG_SCAN_STATE,
+  isBagScanBusy,
+  reduceBagScan,
+  type BagSaveStage,
+} from "../api/bagScanMachine";
 import { prepareBagPhoto, type PreparedPhoto } from "../api/imagePrep";
 import {
   useAddBean,
@@ -33,7 +38,7 @@ import {
 } from "../api/useBeans";
 import { useUpdateWorkflow } from "../api/useWorkflow";
 import { BagContextSection } from "./BagContextSection";
-import { BagScanPanel, type ScanPhase } from "./BagScanPanel";
+import { BagScanPanel } from "./BagScanPanel";
 
 interface BagModalProps {
   /** Omit to create a new bag; pass to edit an existing bean & its active batch. */
@@ -99,18 +104,17 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
   useEffect(() => {
     photosRef.current = photos;
   });
-  const [prepProgress, setPrepProgress] = useState<{ done: number; total: number } | null>(null);
-  const [photoNotice, setPhotoNotice] = useState<string | null>(null);
-  const [scanPhase, setScanPhase] = useState<ScanPhase>("idle");
-  const [scanSummary, setScanSummary] = useState<string | null>(null);
-  const [scanError, setScanError] = useState<string | null>(null);
-  const [bagWarnings, setBagWarnings] = useState<string[]>([]);
-  const [lookupConflicts, setLookupConflicts] = useState<string[]>([]);
-  const [candidates, setCandidates] = useState<BagCandidate[]>([]);
+  const [scanState, dispatchScan] = useReducer(reduceBagScan, INITIAL_BAG_SCAN_STATE);
   const [contextOpen, setContextOpen] = useState(() => hasDossierContent(currentDossier));
   const [armedArchive, setArmedArchive] = useState(false);
-  const [savedBag, setSavedBag] = useState<{ bean: Bean; batch: BeanBatchRecord } | null>(null);
-  const savedBean = !isEdit ? addBean.data : undefined;
+  const [saveStage, setSaveStage] = useState<BagSaveStage>({ kind: "unsaved" });
+  const savedBag = saveStage.kind === "bag-saved" ? saveStage : null;
+  const savedBean =
+    !isEdit && saveStage.kind === "bean-saved"
+      ? saveStage.bean
+      : !isEdit && saveStage.kind === "bag-saved"
+        ? saveStage.bean
+        : undefined;
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -166,8 +170,7 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
     addBatch.isError ||
     updateWorkflow.isError ||
     archiveBean.isError;
-  const scanBusy =
-    scanPhase === "preparing" || scanPhase === "reading" || scanPhase === "searching";
+  const scanBusy = isBagScanBusy(scanState);
 
   const cancelInflightScan = () => {
     requestSeqRef.current += 1;
@@ -204,21 +207,18 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
 
     cancelInflightScan();
     const seq = requestSeqRef.current;
-    setScanPhase("preparing");
-    setPrepProgress({ done: 0, total: picked.length });
-    setPhotoNotice(overflowMsg);
-    setScanError(null);
-    setScanSummary(null);
-    setBagWarnings([]);
-    setLookupConflicts([]);
-    setCandidates([]);
+    dispatchScan({
+      type: "start-prepare",
+      progress: { done: 0, total: picked.length },
+      photoNotice: overflowMsg,
+    });
 
     let firstError: string | null = null;
-    for (let i = 0; i < picked.length; i++) {
+    for (const [i, file] of picked.entries()) {
       if (seq !== requestSeqRef.current) return;
-      setPrepProgress({ done: i, total: picked.length });
+      dispatchScan({ type: "prepare-progress", progress: { done: i, total: picked.length } });
       try {
-        const prepared = await prepareBagPhoto(picked[i]);
+        const prepared = await prepareBagPhoto(file);
         if (seq !== requestSeqRef.current) return;
         setPhotos((prev) => (prev.length < MAX_PHOTOS ? [...prev, prepared] : prev));
       } catch (error) {
@@ -230,32 +230,25 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
     }
 
     if (seq !== requestSeqRef.current) return;
-    setPrepProgress(null);
-    setScanPhase("idle");
-    if (firstError) setScanError(firstError);
+    dispatchScan({ type: "finish-prepare", error: firstError });
   };
 
   const handleReplacePhoto = async (index: number, file: File | undefined) => {
     if (!file || pending || savedBag || savedBean) return;
     cancelInflightScan();
     const seq = requestSeqRef.current;
-    setScanPhase("preparing");
-    setPrepProgress(null);
-    setPhotoNotice(null);
-    setScanError(null);
-    setScanSummary(null);
-    setBagWarnings([]);
-    setLookupConflicts([]);
-    setCandidates([]);
+    dispatchScan({ type: "start-prepare", progress: null, photoNotice: null });
     try {
       const prepared = await prepareBagPhoto(file);
       if (seq !== requestSeqRef.current) return;
       setPhotos((prev) => prev.map((p, i) => (i === index ? prepared : p)));
-      setScanPhase("idle");
+      dispatchScan({ type: "finish-prepare" });
     } catch (error) {
       if (seq !== requestSeqRef.current) return;
-      setScanPhase("idle");
-      setScanError(error instanceof Error ? error.message : "Could not prepare photo.");
+      dispatchScan({
+        type: "finish-prepare",
+        error: error instanceof Error ? error.message : "Could not prepare photo.",
+      });
     }
   };
 
@@ -263,11 +256,7 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
     if (pending || savedBag || savedBean) return;
     cancelInflightScan();
     setPhotos((prev) => prev.filter((_, i) => i !== index));
-    setPrepProgress(null);
-    setPhotoNotice(null);
-    setScanPhase("idle");
-    setScanError(null);
-    setScanSummary(null);
+    dispatchScan({ type: "remove-photo" });
   };
 
   const runWebLookup = async (
@@ -276,7 +265,7 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
     seed: BagFormValues,
     fromBagScan: boolean,
   ) => {
-    setScanPhase("searching");
+    dispatchScan({ type: "start-search", clearPrevious: !fromBagScan });
     try {
       const { model, lookup } = await lookupBagOnline(buildLookupQuery(seed), controller.signal);
       if (seq !== requestSeqRef.current || controller.signal.aborted) return;
@@ -295,29 +284,30 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
         setContextOpen(true);
       }
 
-      setLookupConflicts(lookup.conflicts ?? []);
-      setCandidates(lookup.match !== "exact" ? lookup.candidates : []);
-      setScanSummary(
-        lookup.match === "none"
-          ? fromBagScan
-            ? "No exact roaster page matched — kept details read from the bag."
-            : "No exact roaster page matched."
-          : lookup.match === "likely"
-            ? "Filled from a probable match — double-check the source links."
-            : fromBagScan
-              ? "Filled from bag & roaster page."
-              : "Filled from roaster page.",
-      );
-      setScanPhase("done");
+      dispatchScan({
+        type: "search-done",
+        conflicts: lookup.conflicts ?? [],
+        candidates: lookup.match !== "exact" ? lookup.candidates : [],
+        summary:
+          lookup.match === "none"
+            ? fromBagScan
+              ? "No exact roaster page matched — kept details read from the bag."
+              : "No exact roaster page matched."
+            : lookup.match === "likely"
+              ? "Filled from a probable match — double-check the source links."
+              : fromBagScan
+                ? "Filled from bag & roaster page."
+                : "Filled from roaster page.",
+      });
     } catch (error) {
       if (seq !== requestSeqRef.current || controller.signal.aborted) return;
-      setScanPhase("done");
       const message = error instanceof Error ? error.message : "Online lookup failed.";
-      setScanError(
-        fromBagScan
+      dispatchScan({
+        type: "search-failed",
+        error: fromBagScan
           ? `Online search failed (${message}). You can still review and save what was filled from the bag.`
           : message,
-      );
+      });
     }
   };
 
@@ -329,13 +319,7 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
     const controller = new AbortController();
     abortRef.current = controller;
 
-    setPhotoNotice(null);
-    setScanError(null);
-    setScanSummary(null);
-    setBagWarnings([]);
-    setLookupConflicts([]);
-    setCandidates([]);
-    setScanPhase("reading");
+    dispatchScan({ type: "start-read" });
 
     const currentSnapshot = formStateRef.current;
     const hintParts = [currentSnapshot.values.roaster.trim(), currentSnapshot.values.name.trim()].filter(Boolean);
@@ -354,18 +338,24 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
       dispatch({ type: "apply", source: "bag", incoming: read, model });
 
       if (read.bagNotes) setContextOpen(true);
-      setBagWarnings(mergeReadWarnings(read.warnings ?? [], Boolean(read.roastDate), latest.touched.has("roastDate")));
+      const warnings = mergeReadWarnings(read.warnings ?? [], Boolean(read.roastDate), latest.touched.has("roastDate"));
 
       if (merged.values.roaster.trim() || merged.values.name.trim()) {
+        dispatchScan({ type: "apply-read", warnings });
         await runWebLookup(seq, controller, merged.values, true);
       } else {
-        setScanSummary("Read label. Enter roaster or coffee name to search online.");
-        setScanPhase("done");
+        dispatchScan({
+          type: "apply-read",
+          warnings,
+          summary: "Read label. Enter roaster or coffee name to search online.",
+        });
       }
     } catch (error) {
       if (seq !== requestSeqRef.current || controller.signal.aborted) return;
-      setScanPhase("idle");
-      setScanError(error instanceof Error ? error.message : "Could not read bag photo.");
+      dispatchScan({
+        type: "read-failed",
+        error: error instanceof Error ? error.message : "Could not read bag photo.",
+      });
     }
   };
 
@@ -379,10 +369,6 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
     const controller = new AbortController();
     abortRef.current = controller;
 
-    setScanError(null);
-    setScanSummary(null);
-    setLookupConflicts([]);
-    setCandidates([]);
     await runWebLookup(seq, controller, latest, false);
   };
 
@@ -431,12 +417,13 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
             notes: values.notes.trim() || undefined,
             extras: mergeBagExtras(undefined, currentDossier) ?? undefined,
           }));
+        setSaveStage({ kind: "bean-saved", bean: createdBean });
         const createdBatch = await addBatch.mutateAsync({
           beanId: createdBean.id,
           batch: buildBatchInput(values, validWeight),
         });
         const saved = { bean: createdBean, batch: createdBatch };
-        setSavedBag(saved);
+        setSaveStage({ kind: "bag-saved", ...saved });
         await selectBean.mutateAsync(saved);
       } else if (bean) {
         const mergedExtras = mergeBagExtras(bean.extras, currentDossier);
@@ -494,7 +481,7 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
         batch: buildBatchInput(values, parseWeight()),
       });
       const saved = { bean: duplicateMatch.bean, batch: created };
-      setSavedBag(saved);
+      setSaveStage({ kind: "bag-saved", ...saved });
       await selectBean.mutateAsync(saved);
       finishSuccess();
     } catch {
@@ -511,7 +498,7 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
       });
       if (loaded) {
         const saved = { bean, batch: created };
-        setSavedBag(saved);
+        setSaveStage({ kind: "bag-saved", ...saved });
         await selectBean.mutateAsync(saved);
       }
       onClose();
@@ -568,14 +555,14 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
               status={lookupStatus.data}
               photos={photos}
               maxPhotos={MAX_PHOTOS}
-              prepProgress={prepProgress}
-              photoNotice={photoNotice}
-              phase={scanPhase}
-              summary={scanSummary}
-              error={scanError}
-              bagWarnings={bagWarnings}
-              lookupConflicts={lookupConflicts}
-              candidates={candidates}
+              prepProgress={scanState.scan.progress}
+              photoNotice={scanState.photoNotice}
+              phase={scanState.scan.phase}
+              summary={scanState.summary}
+              error={scanState.error}
+              bagWarnings={scanState.bagWarnings}
+              lookupConflicts={scanState.lookupConflicts}
+              candidates={scanState.candidates}
               hasIdentity={Boolean(values.roaster.trim() || values.name.trim())}
               busy={scanBusy}
               locked={scanLocked}

@@ -1,7 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef } from "react";
 import type { MachineState } from "../api/types";
 import { useMachineCommand, useMarkCleaned } from "../api/useMaintenance";
-import { cleaningSteps, type CleaningKind, type CleaningStepId } from "../api/cleaningPlan";
+import { cleaningSteps, type CleaningStepId } from "../api/cleaningPlan";
+import {
+  CYCLE_STEPS,
+  initialCleaningWizardState,
+  reduceCleaningWizard,
+} from "../api/cleaningMachine";
 import { useCleaning } from "../api/useCleaning";
 import "./CleaningWizard.css";
 
@@ -18,8 +23,6 @@ function stepTitle(step: CleaningStepId): string {
   }
 }
 
-const CYCLE_STEPS: ReadonlySet<CleaningStepId> = new Set(["cycle", "cycle1", "cycle2"]);
-
 type CycleStatus = "waiting" | "running" | "done";
 
 export function CleaningWizard({ state, onClose, onFinished }: {
@@ -32,42 +35,20 @@ export function CleaningWizard({ state, onClose, onFinished }: {
   const command = useMachineCommand();
   const markCleaned = useMarkCleaned();
 
-  const [kind, setKind] = useState<CleaningKind | null>(null);
-  const [stepIndex, setStepIndex] = useState(0);
-  const [confirming, setConfirming] = useState(false);
-  // Once Stop cleaning is tapped, machine transitions no longer advance the
-  // flow, so a stopped last cycle is not counted as a finished clean.
-  const [cancelling, setCancelling] = useState(false);
-  const [stopFailed, setStopFailed] = useState(false);
-  const [dumped, setDumped] = useState(false);
-  // Whether the machine ran the mode the current step waits for.
-  const [ran, setRan] = useState(false);
-  // A Stop tapped here ends the run early; that idle must not count as done.
-  const [stoppedEarly, setStoppedEarly] = useState(false);
-  const [prevState, setPrevState] = useState<MachineState>(state);
+  const [wizard, dispatch] = useReducer(reduceCleaningWizard, undefined, initialCleaningWizardState);
 
+  useEffect(() => {
+    dispatch({ type: "machine-state", machineState: state });
+  }, [state]);
+
+  const done = wizard.phase === "done";
+  const kind = wizard.phase === "choose" ? null : wizard.kind;
   const steps = kind ? cleaningSteps(kind) : [];
-  const current = kind && stepIndex < steps.length ? steps[stepIndex] : undefined;
-  const done = kind !== null && stepIndex >= steps.length;
-  const awaits = current === undefined ? null : CYCLE_STEPS.has(current) ? "espresso" : current === "flush" || current === "finalFlush" ? "flush" : null;
-
-  const advance = useCallback(() => {
-    setStepIndex((index) => index + 1);
-    setDumped(false);
-    setRan(false);
-    setStoppedEarly(false);
-  }, []);
-
-  if (state !== prevState) {
-    setPrevState(state);
-    if (state === awaits) setRan(true);
-    // A cycle or the first flush ends when the machine drops back to idle; the
-    // final flush waits for "Done flushing", since one flush may be too short.
-    if (state === "idle" && ran && stoppedEarly) {
-      setRan(false);
-      setStoppedEarly(false);
-    } else if (state === "idle" && ran && current !== "finalFlush" && !cancelling) advance();
-  }
+  const current = wizard.phase === "step" ? steps[wizard.stepIndex] : undefined;
+  const confirming = wizard.cancel.kind !== "none";
+  const stopFailed = wizard.cancel.kind === "stop-failed";
+  const ran = wizard.phase === "step" && wizard.stepState.kind === "run" && wizard.stepState.ran;
+  const dumped = wizard.phase === "step" && wizard.stepState.kind === "dump" && wizard.stepState.dumped;
 
   // Entering Done restores the espresso profile and (full only) marks cleaned.
   const doneFired = useRef(false);
@@ -90,24 +71,23 @@ export function CleaningWizard({ state, onClose, onFinished }: {
   // Escape opens the same confirmation as Cancel.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !loadingRef.current) setConfirming(true);
+      if (event.key === "Escape" && !loadingRef.current) dispatch({ type: "open-cancel" });
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
   const handleLoad = async () => {
-    if (await load()) advance();
+    if (await load()) dispatch({ type: "advance" });
   };
 
   const confirmCancel = async () => {
-    setCancelling(true);
-    setStopFailed(false);
+    dispatch({ type: "start-cancel-stop" });
     if (state === "espresso" || state === "flush") {
       try {
         await command.mutateAsync("idle");
       } catch {
-        setStopFailed(true);
+        dispatch({ type: "cancel-stop-failed" });
         return;
       }
     }
@@ -120,21 +100,22 @@ export function CleaningWizard({ state, onClose, onFinished }: {
   const stopping = command.isPending || restoring;
 
   const stopEarly = () => {
-    setStoppedEarly(true);
-    command.mutate("idle", { onError: () => setStoppedEarly(false) });
+    dispatch({ type: "stop-early" });
+    command.mutate("idle", { onError: () => dispatch({ type: "stop-early-failed" }) });
   };
 
-  const keepGoing = () => {
-    setConfirming(false);
-    setCancelling(false);
-    setStopFailed(false);
-  };
+  const keepGoing = () => dispatch({ type: "keep-going" });
 
   // Telemetry can miss a transition, so a step the machine is not running can
   // be skipped by hand.
   const canSkip = state !== "espresso" && state !== "flush";
 
-  const count = kind === null ? "Cleaning" : done ? "Done" : `Step ${stepIndex + 1} of ${steps.length}`;
+  const count =
+    wizard.phase === "choose"
+      ? "Cleaning"
+      : wizard.phase === "done"
+        ? "Done"
+        : `Step ${wizard.stepIndex + 1} of ${steps.length}`;
 
   const cycleStatus: CycleStatus =
     state === "espresso" ? "running" : ran && state === "idle" ? "done" : "waiting";
@@ -148,7 +129,7 @@ export function CleaningWizard({ state, onClose, onFinished }: {
             type="button"
             className="clean__cancel"
             disabled={loading || stopping}
-            onClick={() => (confirming ? keepGoing() : setConfirming(true))}
+            onClick={() => (confirming ? keepGoing() : dispatch({ type: "open-cancel" }))}
           >
             Cancel
           </button>
@@ -188,16 +169,16 @@ export function CleaningWizard({ state, onClose, onFinished }: {
               </>
             )}
           </div>
-        ) : kind === null ? (
+        ) : wizard.phase === "choose" ? (
           <div className="clean__body">
             <h2 className="clean__title">Clean the machine</h2>
             <p className="clean__sub">Choose how thorough you want to be.</p>
             <div className="clean__choices">
-              <button type="button" className="clean__choice" onClick={() => { setKind("full"); setStepIndex(0); }}>
+              <button type="button" className="clean__choice" onClick={() => dispatch({ type: "choose", kind: "full" })}>
                 <span className="clean__choice-title">Full clean</span>
                 <span className="clean__choice-sub">With Cafiza · two cycles</span>
               </button>
-              <button type="button" className="clean__choice" onClick={() => { setKind("light"); setStepIndex(0); }}>
+              <button type="button" className="clean__choice" onClick={() => dispatch({ type: "choose", kind: "light" })}>
                 <span className="clean__choice-title">Light clean</span>
                 <span className="clean__choice-sub">Water only · one cycle</span>
               </button>
@@ -274,7 +255,7 @@ export function CleaningWizard({ state, onClose, onFinished }: {
                 {command.isError && <p className="clean__err" role="alert">Could not stop the machine.</p>}
                 {canSkip && (
                   <div className="clean__actions">
-                    <button type="button" className="btn btn--quiet" onClick={advance}>
+                    <button type="button" className="btn btn--quiet" onClick={() => dispatch({ type: "advance" })}>
                       Skip
                     </button>
                   </div>
@@ -287,7 +268,7 @@ export function CleaningWizard({ state, onClose, onFinished }: {
                   <button
                     type="button"
                     className={`btn${dumped ? "" : " btn--quiet"}`}
-                    onClick={dumped ? advance : () => setDumped(true)}
+                    onClick={() => dispatch({ type: dumped ? "advance" : "confirm-dump" })}
                   >
                     {dumped ? "Next" : "I dumped and rinsed it"}
                   </button>
@@ -322,11 +303,11 @@ export function CleaningWizard({ state, onClose, onFinished }: {
                     </button>
                   )}
                   {current === "finalFlush" && ran && state === "idle" ? (
-                    <button type="button" className="btn btn--quiet" onClick={advance}>
+                    <button type="button" className="btn btn--quiet" onClick={() => dispatch({ type: "advance" })}>
                       Done flushing
                     </button>
                   ) : canSkip && (
-                    <button type="button" className="btn btn--quiet" onClick={advance}>
+                    <button type="button" className="btn btn--quiet" onClick={() => dispatch({ type: "advance" })}>
                       Skip
                     </button>
                   )}
@@ -336,7 +317,7 @@ export function CleaningWizard({ state, onClose, onFinished }: {
               <>
                 <p className="clean__sub">Put the blind basket back with clean water only, no Cafiza.</p>
                 <div className="clean__actions">
-                  <button type="button" className="btn" onClick={advance}>
+                  <button type="button" className="btn" onClick={() => dispatch({ type: "advance" })}>
                     Next
                   </button>
                 </div>

@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { memo, useId, useMemo, useState, type ReactNode } from "react";
 import type { Workflow } from "../api/useWorkflow";
 import type { TracePoint } from "../api/useShotTrace";
 import { ShotChart } from "./ShotChart";
@@ -8,7 +8,7 @@ import { useGhostShot } from "./useGhostShot";
 
 const EMPTY: TracePoint[] = [];
 
-export function BrewGraph({ workflow, trace, live, elapsed, timestamp, children }: {
+export const BrewGraph = memo(function BrewGraph({ workflow, trace, live, elapsed, timestamp, children }: {
   workflow: Workflow | null | undefined; trace: TracePoint[]; live: boolean; elapsed: number; timestamp: string;
   children?: (ghostToggle: ReactNode) => ReactNode;
 }) {
@@ -26,8 +26,8 @@ export function BrewGraph({ workflow, trace, live, elapsed, timestamp, children 
     setSession({ live, workflow, before: Number.isFinite(machineTime) ? machineTime : 0, horizon: historyHorizon });
   }
   const current = live ? session.workflow : workflow;
-  const profile = graphProfile(current?.profile);
-  const match = ghostMatch(current);
+  const profile = useMemo(() => graphProfile(current?.profile), [current?.profile]);
+  const match = useMemo(() => ghostMatch(current), [current]);
   const comparing = live && ghostOn;
   const ghost = useGhostShot(match, comparing, session.before);
   const previous = ghost.data?.shot;
@@ -70,4 +70,4 @@ export function BrewGraph({ workflow, trace, live, elapsed, timestamp, children 
       />
     </>
   );
-}
+});

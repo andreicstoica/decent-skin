@@ -5,6 +5,7 @@ import { shouldSaveGrind } from "../api/shotGrind";
 import { grindStatusText } from "../api/shotVisualizer";
 import { useBeans } from "../api/useBeans";
 import { ENJOYMENT, TASTE, fromDecaidEnjoyment, toDecaidEnjoyment } from "../api/tasteVocab";
+import { SYNC_EXTRA, ratingEditorKey } from "../api/shotAnnotations";
 import { BackButton } from "../components/BackButton";
 import { ShotChart } from "../components/ShotChart";
 import type { TracePoint } from "../api/useShotTrace";
@@ -31,27 +32,6 @@ function toTrace(measurements: Shot["measurements"]): TracePoint[] {
         profileFrame: machine.profileFrame,
       },
     ];
-  });
-}
-
-/** Bookkeeping the Visualizer plugin writes into extras. Not taste, and not
- * part of the rating draft, so a grind upload does not reset an unsaved rating. */
-const SYNC_EXTRA = new Set(["visualizerId", "uploaded_to_decent", "decent_upload_rejected"]);
-
-export function ratingEditorKey(id: string, annotations: Annotations | null | undefined) {
-  const saved = annotations ?? {};
-  const extras = Object.fromEntries(
-    Object.entries(saved.extras ?? {}).filter(([key]) => !SYNC_EXTRA.has(key)).sort(([a], [b]) => a.localeCompare(b)),
-  );
-  return JSON.stringify({
-    id,
-    enjoyment: saved.enjoyment ?? null,
-    espressoNotes: saved.espressoNotes ?? null,
-    actualDoseWeight: saved.actualDoseWeight ?? null,
-    actualYield: saved.actualYield ?? null,
-    drinkTds: saved.drinkTds ?? null,
-    drinkEy: saved.drinkEy ?? null,
-    extras,
   });
 }
 
@@ -406,7 +386,8 @@ function ShotBeanEditor({ shot, ratingActions }: { shot: Shot; ratingActions: Re
         <select id={`${uid}-bean`} className="field__in" value={beanId} disabled={save.isPending || isLoading || isError} onChange={e => {
           setBeanId(e.target.value);
           const next = beans?.find(({ bean }) => bean.id === e.target.value);
-          setBatchId(next?.batches.length === 1 ? next.batches[0].id : "");
+          const only = next?.batches.length === 1 ? next.batches[0] : undefined;
+          setBatchId(only?.id ?? "");
           save.reset();
         }}>
           <option value="">Choose a bean…</option>

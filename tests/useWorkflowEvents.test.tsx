@@ -27,20 +27,39 @@ test("shared stream applies snapshots and ordered updates, rejecting malformed o
 });
 
 test("closing the feed restores REST polling and reconnect accepts a fresh lower revision", async () => {
-  const gw = fakeGateway();
-  let title = "REST";
-  gw.on("GET /workflow", () => ({ json: { profile: { title } } }));
-  const ws = fakeSockets();
-  const { result } = renderHook(() => { useWorkflowEvents(); return useWorkflow(25); }, { wrapper: queryWrapper() });
-  await waitFor(() => expect(result.current.data?.profile?.title).toBe("REST"));
-  act(() => ws.push("/app/events", event(100, "Stream", "workflow.snapshot")));
-  await waitFor(() => expect(result.current.data?.profile?.title).toBe("Stream"));
-  title = "Fallback";
-  act(() => ws.disconnect("/app/events"));
-  await waitFor(() => expect(result.current.data?.profile?.title).toBe("Fallback"));
-  await act(async () => { await new Promise(resolve => setTimeout(resolve, 1100)); });
-  act(() => ws.push("/app/events", event(1, "Restarted", "workflow.snapshot")));
-  await waitFor(() => expect(result.current.data?.profile?.title).toBe("Restarted"));
+  vi.useFakeTimers();
+  try {
+    const gw = fakeGateway();
+    let title = "REST";
+    gw.on("GET /workflow", () => ({ json: { profile: { title } } }));
+    const ws = fakeSockets();
+    const { result } = renderHook(() => { useWorkflowEvents(); return useWorkflow(25); }, { wrapper: queryWrapper() });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(result.current.data?.profile?.title).toBe("REST");
+    await act(async () => {
+      ws.push("/app/events", event(100, "Stream", "workflow.snapshot"));
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(result.current.data?.profile?.title).toBe("Stream");
+    title = "Fallback";
+    await act(async () => {
+      ws.disconnect("/app/events");
+      await vi.advanceTimersByTimeAsync(50);
+    });
+    expect(result.current.data?.profile?.title).toBe("Fallback");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1100);
+    });
+    await act(async () => {
+      ws.push("/app/events", event(1, "Restarted", "workflow.snapshot"));
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(result.current.data?.profile?.title).toBe("Restarted");
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("an older or silent host continues polling", async () => {

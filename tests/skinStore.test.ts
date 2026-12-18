@@ -71,6 +71,43 @@ describe("skinStore", () => {
     expect(await late).toEqual({ v: 2 });
   });
 
+  test("an in-flight full read started before a write cannot poison cache or ETag", async () => {
+    let resolveEarly!: (response: Response) => void;
+    const calls: Array<{ url: string; ifNoneMatch: string | null }> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const headers = new Headers(init?.headers);
+      calls.push({ url, ifNoneMatch: headers.get("if-none-match") });
+      if ((init?.method ?? "GET").toUpperCase() === "POST") {
+        return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      if (calls.length === 1) {
+        return new Promise<Response>((resolve) => { resolveEarly = resolve; });
+      }
+      if (headers.get("if-none-match") === '"v1"') {
+        return new Response(null, { status: 304 });
+      }
+      return new Response(JSON.stringify({ settings: { v: 2 } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json", ETag: '"v2"' },
+      });
+    }) as typeof fetch;
+
+    const early = readSkinStoreKey("settings");
+    await writeSkinStoreKey("settings", { v: 2 });
+    resolveEarly(
+      new Response(JSON.stringify({ settings: { v: 1 } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json", ETag: '"v1"' },
+      }),
+    );
+    expect(await early).toEqual({ v: 1 });
+
+    const late = await readSkinStoreKey("settings");
+    expect(late).toEqual({ v: 2 });
+    expect(calls[calls.length - 1]?.ifNoneMatch).toBeNull();
+  });
+
   test("a key absent from the map reads as undefined", async () => {
     const gw = fakeGateway();
     gw.on(FULL, () => ({ json: { favorites: { favoriteIds: [] } } }));

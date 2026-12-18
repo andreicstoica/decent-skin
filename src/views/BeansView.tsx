@@ -130,7 +130,7 @@ export function BeansView({
   );
 
   const recent = useMemo(() => {
-    const rank = (item: BeanWithBatches) => [
+    const rank = (item: BeanWithBatches): [number, number, number] => [
       isLoaded(item, activeBatchId, activeName) ? 1 : 0,
       lastShot.get(item.bean.id) ?? 0,
       touched(item.bean),
@@ -138,8 +138,7 @@ export function BeansView({
     return [...shown].sort((a, b) => {
       const ra = rank(a);
       const rb = rank(b);
-      for (let i = 0; i < ra.length; i++) if (ra[i] !== rb[i]) return rb[i] - ra[i];
-      return 0;
+      return rb[0] - ra[0] || rb[1] - ra[1] || rb[2] - ra[2];
     });
   }, [shown, lastShot, activeBatchId, activeName]);
 

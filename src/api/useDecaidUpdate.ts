@@ -1,7 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { restUrl } from "./gateway";
 import { useJsonChannel } from "./useJsonSocket";
+import {
+  isUpdateBusyPhase,
+  parseUpdatePhase,
+  reduceUpdateCommand,
+  type DecaidUpdatePhase,
+  type UpdateCommandError,
+} from "./decaidUpdateMachine";
 
 /**
  * Decaid's app-update state. `GET /api/v1/update` carries `releaseNotes` and
@@ -10,7 +17,7 @@ import { useJsonChannel } from "./useJsonSocket";
  * `downloading`, `installing`, `error`.
  */
 export interface DecaidUpdateState {
-  phase?: string | null;
+  phase?: DecaidUpdatePhase | null;
   currentVersion?: string | null;
   latestVersion?: string | null;
   releaseNotes?: string | null;
@@ -32,53 +39,65 @@ export function updateNotice(state: DecaidUpdateState | null | undefined): Updat
   return { text: `Decaid ${state.latestVersion} is available`, url: state.releaseUrl ?? null };
 }
 
+function normalizeUpdateFrame(raw: Record<string, unknown>): DecaidUpdateState {
+  const phase = raw.phase === undefined ? undefined : parseUpdatePhase(raw.phase);
+  return { ...(raw as DecaidUpdateState), ...(phase !== undefined ? { phase } : {}) };
+}
+
 /** Command errors are requester-local; never mix them into shared update state. */
 export function useDecaidUpdateControls() {
   const { data: snapshot } = useQuery({
     queryKey: ["decaid-update"],
     queryFn: async (): Promise<DecaidUpdateState | null> => {
       const res = await fetch(restUrl("/update"));
-      return res.ok ? ((await res.json()) as DecaidUpdateState) : null;
+      return res.ok ? normalizeUpdateFrame((await res.json()) as Record<string, unknown>) : null;
     },
     staleTime: Infinity,
   });
   const [live, setLive] = useState<DecaidUpdateState | null>(null);
-  const [pending, setPending] = useState<"check" | "install" | null>(null);
-  const [commandError, setCommandError] = useState<DecaidUpdateState | null>(null);
+  const [cmd, dispatchCmd] = useReducer(reduceUpdateCommand, { kind: "idle" });
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const requested = useRef(false);
-  const finish = () => { clearTimeout(timer.current); requested.current = false; setPending(null); };
+  const finishTimer = () => { clearTimeout(timer.current); };
   useEffect(() => () => clearTimeout(timer.current), []);
-  const { state, send } = useJsonChannel<DecaidUpdateState>("/update", (frame) => {
-    if (!frame || typeof frame !== "object") return;
+
+  const { state, send } = useJsonChannel<Record<string, unknown>>("/update", (rawFrame) => {
+    if (!rawFrame || typeof rawFrame !== "object") return;
+    const frame = normalizeUpdateFrame(rawFrame);
     if (!frame.phase && frame.error) {
-      setCommandError(frame);
-      finish();
+      finishTimer();
+      dispatchCmd({ type: "frame-error", detail: frame });
       return;
     }
     if (!frame.phase) return;
     setLive((previous) => ({ ...previous, ...frame }));
-    if (requested.current) finish();
+    finishTimer();
+    dispatchCmd({ type: "frame-phase" });
   }, (open) => {
-    if (!open && requested.current) {
-      finish();
-      setCommandError({ error: "Connection lost. Check Decaid before trying again." });
+    if (!open) {
+      finishTimer();
+      dispatchCmd({ type: "disconnect" });
     }
   });
+
   const update = live ? { ...snapshot, ...live } : snapshot ?? null;
-  const busy = !!pending || ["checking", "downloading", "installing"].includes(update?.phase ?? "");
+  const pending = cmd.kind === "pending" ? cmd.action : null;
+  const commandError: UpdateCommandError | null = cmd.kind === "error" ? cmd.detail : null;
+  const busy = pending !== null || isUpdateBusyPhase(update?.phase);
+
   const command = (action: "check" | "install") => {
-    if (busy || requested.current || (action === "install" && (update?.phase !== "available" || !update.installable))) return;
-    setCommandError(null);
-    requested.current = true;
-    setPending(action);
+    if (
+      busy ||
+      (action === "install" && (update?.phase !== "available" || !update.installable))
+    ) {
+      return;
+    }
+    dispatchCmd({ type: "request", action });
     timer.current = setTimeout(() => {
-      finish();
-      setCommandError({ error: "Decaid did not reply. Check its updater before trying again." });
+      dispatchCmd({ type: "timeout" });
     }, 30_000);
     if (!send({ command: action })) {
-      finish();
-      setCommandError({ error: "Connect to Decaid to check for updates." });
+      finishTimer();
+      dispatchCmd({ type: "send-failed" });
     }
   };
   return { update, pending, busy, connected: state === "open", commandError, command };

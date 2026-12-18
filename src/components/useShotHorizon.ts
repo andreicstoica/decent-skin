@@ -1,10 +1,11 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { restUrl } from "../api/gateway";
 import type { ShotDetail, ShotSummary } from "../api/useShots";
 import { initialTimeSpan, profileIdentity, recentShotDurations } from "./shotGraph";
 
 export function useShotHorizon(profile: unknown, title: string | undefined, idle: boolean) {
-  const identity = profileIdentity(profile);
+  const identity = useMemo(() => profileIdentity(profile), [profile]);
   const { data } = useQuery({
     queryKey: ["shots", "horizon", identity],
     enabled: idle && !!identity && !!title,

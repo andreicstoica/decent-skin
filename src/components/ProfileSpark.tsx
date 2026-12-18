@@ -45,20 +45,23 @@ function Steps({
 }) {
   return (
     <>
-      {segments.map((s, i) => (
-        <g key={i}>
-          {i > 0 && (
+      {segments.map((s, i) => {
+        const prev = i > 0 ? segments[i - 1] : undefined;
+        return (
+          <g key={i}>
+            {prev && (
+              <line
+                x1={x(s.t0)} x2={x(s.t0)} y1={y(prev.value)} y2={y(s.value)}
+                stroke="hsl(var(--rule-strong))" strokeWidth={1}
+              />
+            )}
             <line
-              x1={x(s.t0)} x2={x(s.t0)} y1={y(segments[i - 1].value)} y2={y(s.value)}
-              stroke="hsl(var(--rule-strong))" strokeWidth={1}
+              x1={x(s.t0)} x2={x(s.t1)} y1={y(s.value)} y2={y(s.value)}
+              stroke={channel(s.pressure)} strokeWidth={width} strokeLinecap="square"
             />
-          )}
-          <line
-            x1={x(s.t0)} x2={x(s.t1)} y1={y(s.value)} y2={y(s.value)}
-            stroke={channel(s.pressure)} strokeWidth={width} strokeLinecap="square"
-          />
-        </g>
-      ))}
+          </g>
+        );
+      })}
     </>
   );
 }

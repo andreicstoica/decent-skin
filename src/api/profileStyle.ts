@@ -20,7 +20,8 @@ export function styleOf(record: ProfileRecord): string {
 
   const peak = Math.max(...pressures);
   const tail = pressures.slice(pressures.indexOf(peak));
-  const declining = tail.length >= 2 && tail[tail.length - 1] < peak - 1.5;
+  const last = tail.at(-1);
+  const declining = tail.length >= 2 && last !== undefined && last < peak - 1.5;
   if (declining && pressures.length >= flows.length) return "Espresso, lever emulation";
 
   const middle = steps.slice(1, -1);

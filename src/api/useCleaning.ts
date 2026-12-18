@@ -4,13 +4,12 @@ import { restUrl } from "./gateway";
 import { writeWorkflow } from "./useWorkflow";
 import { deleteSkinStoreKey, readSkinStoreKey, writeSkinStoreKey } from "./skinStore";
 import { isCleaningProfile, resolveCleaningProfile, type CleaningProfileRecord } from "./cleaningPlan";
+import { cleaningIoFlags, type CleaningIoState, type SavedProfile } from "./cleaningMachine";
 
 /**
  * Loads Decent's "Cleaning/Forward Flush x5" profile exactly as shipped,
  * and restores the espresso profile that was active before it.
  */
-
-type SavedProfile = { title?: string; beverage_type?: string };
 
 interface WorkflowSnapshot {
   profile?: SavedProfile | null;
@@ -73,19 +72,16 @@ export interface UseCleaning {
 
 export function useCleaning(): UseCleaning {
   const client = useQueryClient();
-  const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [restoring, setRestoring] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [restoreError, setRestoreError] = useState<string | null>(null);
-  const [noProfile, setNoProfile] = useState(false);
+  const [io, setIo] = useState<CleaningIoState>({ kind: "idle" });
+  const inFlight = useRef(false);
   // The espresso profile that was active before the cleaning profile loaded.
   const original = useRef<SavedProfile | null>(null);
 
   const load = useCallback(async (): Promise<boolean> => {
-    setLoading(true);
-    setLoadError(null);
-    setNoProfile(false);
+    if (inFlight.current) return false;
+    inFlight.current = true;
+    let sent = false;
+    setIo({ kind: "loading", restoreProfile: original.current, sent: false });
     try {
       const res = await fetch(restUrl("/profiles"));
       if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
@@ -94,7 +90,7 @@ export function useCleaning(): UseCleaning {
 
       const record = resolveCleaningProfile(records);
       if (!record) {
-        setNoProfile(true);
+        setIo({ kind: "missing-profile" });
         return false;
       }
 
@@ -113,37 +109,49 @@ export function useCleaning(): UseCleaning {
 
       // Loaded from the moment the write is sent: if its response is lost,
       // Cancel must still restore.
-      setLoaded(true);
+      sent = true;
+      setIo({ kind: "loading", restoreProfile: saved, sent: true });
       await loadOnMachine(record.profile);
+      setIo({ kind: "loaded", restoreProfile: saved });
       client.invalidateQueries({ queryKey: ["workflow"] });
       return true;
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : String(error));
+      setIo({
+        kind: "load-failed",
+        message: error instanceof Error ? error.message : String(error),
+        restoreProfile: original.current,
+        loaded: sent,
+      });
       return false;
     } finally {
-      setLoading(false);
+      inFlight.current = false;
     }
   }, [client]);
 
   const restore = useCallback(async (): Promise<boolean> => {
-    setRestoring(true);
-    setRestoreError(null);
+    if (inFlight.current) return false;
+    inFlight.current = true;
+    setIo({ kind: "restoring", restoreProfile: original.current });
     try {
       const profile = original.current ?? (await readPendingRestore());
       if (profile) await loadOnMachine(profile);
       await clearPendingRestore();
       original.current = null;
-      setLoaded(false);
+      setIo({ kind: "idle" });
       void client.invalidateQueries({ queryKey: ["workflow"] });
       void client.invalidateQueries({ queryKey: restoreKey });
       return true;
     } catch (error) {
-      setRestoreError(error instanceof Error ? error.message : String(error));
+      setIo({
+        kind: "restore-failed",
+        message: error instanceof Error ? error.message : String(error),
+        restoreProfile: original.current,
+      });
       return false;
     } finally {
-      setRestoring(false);
+      inFlight.current = false;
     }
   }, [client]);
 
-  return { load, restore, loading, restoring, loadError, restoreError, noProfile, loaded };
+  return { load, restore, ...cleaningIoFlags(io) };
 }

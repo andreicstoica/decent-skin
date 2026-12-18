@@ -14,10 +14,12 @@ export interface WaterPreset extends SteamPreset {
   volume: number;
 }
 
+export type NonEmptyPresets<P extends SteamPreset> = [P, ...P[]];
+
 export interface DrinkPresets {
-  steam: SteamPreset[];
+  steam: NonEmptyPresets<SteamPreset>;
   activeSteamId: string;
-  water: WaterPreset[];
+  water: NonEmptyPresets<WaterPreset>;
   activeWaterId: string;
 }
 
@@ -62,12 +64,16 @@ function mergeWater(fallback: WaterPreset, saved: Record<string, unknown>): Wate
 }
 
 function mergePresets<Preset extends SteamPreset>(
-  defaults: Preset[],
+  defaults: NonEmptyPresets<Preset>,
   saved: unknown,
   merge: (fallback: Preset, value: Record<string, unknown>) => Preset,
-): Preset[] {
+): NonEmptyPresets<Preset> {
   const entries = Array.isArray(saved) ? saved.map(asRecord) : [];
-  return defaults.map((preset) => merge(preset, entries.find(({ id }) => id === preset.id) ?? {}));
+  const [first, ...rest] = defaults;
+  return [
+    merge(first, entries.find(({ id }) => id === first.id) ?? {}),
+    ...rest.map((preset) => merge(preset, entries.find(({ id }) => id === preset.id) ?? {})),
+  ];
 }
 
 function activeId(presets: SteamPreset[], saved: unknown, fallback: string): string {
@@ -149,7 +155,7 @@ export function useUpdateSteamPreset() {
   }) => {
     const updated = mergeSteam(findPreset(current.steam, id), patch);
     return {
-      presets: { ...current, steam: current.steam.map((preset) => preset.id === id ? updated : preset) },
+      presets: { ...current, steam: current.steam.map((preset) => preset.id === id ? updated : preset) as NonEmptyPresets<SteamPreset> },
       workflow: id === current.activeSteamId ? steamWorkflowPatch(updated) : undefined,
     };
   });
@@ -169,7 +175,7 @@ export function useUpdateWaterPreset() {
   }) => {
     const updated = mergeWater(findPreset(current.water, id), patch);
     return {
-      presets: { ...current, water: current.water.map((preset) => preset.id === id ? updated : preset) },
+      presets: { ...current, water: current.water.map((preset) => preset.id === id ? updated : preset) as NonEmptyPresets<WaterPreset> },
       workflow: id === current.activeWaterId ? waterWorkflowPatch(updated) : undefined,
     };
   });

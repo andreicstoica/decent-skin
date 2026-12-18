@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { useBrewStop } from "../api/useBrewStop";
 import { useDeviceConnectionError } from "../api/useDevices";
 import { BrewGraph } from "../components/BrewGraph";
@@ -371,6 +371,113 @@ interface BrewViewProps {
   onPickBeans: () => void;
 }
 
+const BrewDeck = memo(function BrewDeck({
+  state,
+  workflow,
+  takeover,
+  flushing,
+  pane,
+  setPane,
+  stop,
+  stopping,
+  profileUploadFailed,
+  onPickProfiles,
+  onPickBeans,
+}: {
+  state: MachineSnapshot["state"]["state"];
+  workflow: Workflow | null | undefined;
+  takeover: boolean;
+  flushing: boolean;
+  pane: Mode;
+  setPane: (mode: Mode) => void;
+  stop: () => void;
+  stopping: boolean;
+  profileUploadFailed: boolean;
+  onPickProfiles: () => void;
+  onPickBeans: () => void;
+}) {
+  const ctx = workflow?.context;
+  const { data: batch } = useBeanBatch(ctx?.beanBatchId);
+  const roast = batch?.roastDate ? daysAgo(batch.roastDate) : null;
+  const beanMeta = [ctx?.coffeeRoaster, roast].filter(Boolean).join(" · ");
+
+  return (
+    <div className="deck" aria-hidden={takeover || undefined} inert={takeover}>
+      {!takeover && profileUploadFailed && (
+        <p className="err brew__profile-error" role="alert">
+          Decaid could not load the profile. Don’t start a shot until the upload succeeds.
+        </p>
+      )}
+      <div className="deck__top">
+        <button
+          type="button"
+          className="deck__bean"
+          onClick={onPickBeans}
+          title={[ctx?.coffeeName, beanMeta].filter(Boolean).join(" · ") || undefined}
+        >
+          <span className="deck__bean-text">
+            <span className={`deck__bean-name truncate ${ctx?.coffeeName ? "" : "beanbtn__name--empty"}`}>
+              {ctx?.coffeeName ?? "Select coffee"}
+            </span>
+            {beanMeta && <span className="deck__bean-meta truncate">{beanMeta}</span>}
+          </span>
+          <svg className="deck__bean-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+            <path d="M5 6.25L8 3.5l3 2.75M5 9.75L8 12.5l3-2.75" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+
+        <div className="modebar" role="group" aria-label="Mode">
+          {MODES.map((mode) => {
+            const running = state === mode.state;
+            const shown = pane === mode.state;
+            return (
+              <button
+                type="button"
+                key={mode.state}
+                className={`modebar__b ${running ? "modebar__b--run" : shown ? "modebar__b--on" : ""}`}
+                aria-pressed={shown}
+                aria-label={running ? `Stop ${mode.label.toLowerCase()}` : undefined}
+                disabled={running && stopping}
+                onClick={() => (running ? stop() : setPane(mode.state))}
+              >
+                {running ? (
+                  stopping ? "Stopping…" : "Stop"
+                ) : (
+                  mode.label
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="deck__body">
+        {pane === "espresso" ? (
+          <div className="deck__espresso">
+            <Favorites
+              workflow={workflow}
+              locked={state === "espresso"}
+              onPickProfiles={onPickProfiles}
+            />
+            <section className="deck__dials" aria-label="Recipe">
+              <div className="dials">
+                <DoseYield dose={ctx?.targetDoseWeight} yieldTarget={ctx?.targetYield} />
+                <Grind setting={ctx?.grinderSetting} grinderId={ctx?.grinderId} />
+              </div>
+            </section>
+          </div>
+        ) : pane === "steam" ? (
+          <SteamPanel />
+        ) : pane === "hotWater" ? (
+          <WaterPanel />
+        ) : (
+          <FlushPanel flushing={flushing} />
+        )}
+      </div>
+    </div>
+  );
+});
+
 /**
  * The group head buttons start every mode, so the mode bar only picks which
  * settings the deck shows. A running mode takes over the screen without
@@ -388,8 +495,6 @@ export function BrewView({
   onPickBeans,
 }: BrewViewProps) {
   const ctx = workflow?.context;
-  const { data: batch } = useBeanBatch(ctx?.beanBatchId);
-  const roast = batch?.roastDate ? daysAgo(batch.roastDate) : null;
   const { data: machine } = useMachineSettings();
   const { state, substate } = snapshot.state;
   const mode = state === "steamRinse" ? "steam" : isMode(state) ? state : null;
@@ -407,89 +512,28 @@ export function BrewView({
   const takeover = mode !== null;
   const runningUtility = mode === "espresso" ? null : mode;
   const idleUtility = !takeover && pane !== "espresso";
-  const beanMeta = [ctx?.coffeeRoaster, roast].filter(Boolean).join(" · ");
 
   return (
     <div className={`brew ${takeover ? "brew--pulling" : ""} ${runningUtility ? "brew--takeover" : ""} ${idleUtility ? "brew--utility" : ""}`}>
-      <div className="deck" aria-hidden={takeover || undefined} inert={takeover}>
-        {!takeover && profileUploadFailed && (
-          <p className="err brew__profile-error" role="alert">
-            Decaid could not load the profile. Don’t start a shot until the upload succeeds.
-          </p>
-        )}
-        <div className="deck__top">
-          <button
-            type="button"
-            className="deck__bean"
-            onClick={onPickBeans}
-            title={[ctx?.coffeeName, beanMeta].filter(Boolean).join(" · ") || undefined}
-          >
-            <span className="deck__bean-text">
-              <span className={`deck__bean-name truncate ${ctx?.coffeeName ? "" : "beanbtn__name--empty"}`}>
-                {ctx?.coffeeName ?? "Select coffee"}
-              </span>
-              {beanMeta && <span className="deck__bean-meta truncate">{beanMeta}</span>}
-            </span>
-            <svg className="deck__bean-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden>
-              <path d="M5 6.25L8 3.5l3 2.75M5 9.75L8 12.5l3-2.75" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-
-          <div className="modebar" role="group" aria-label="Mode">
-            {MODES.map((mode) => {
-              const running = state === mode.state;
-              const shown = pane === mode.state;
-              return (
-                <button
-                  type="button"
-                  key={mode.state}
-                  className={`modebar__b ${running ? "modebar__b--run" : shown ? "modebar__b--on" : ""}`}
-                  aria-pressed={shown}
-                  aria-label={running ? `Stop ${mode.label.toLowerCase()}` : undefined}
-                  disabled={running && stopping}
-                  onClick={() => (running ? void stop() : setPane(mode.state))}
-                >
-                  {running ? (
-                    stopping ? "Stopping…" : "Stop"
-                  ) : (
-                    mode.label
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="deck__body">
-          {pane === "espresso" ? (
-            <div className="deck__espresso">
-              <Favorites
-                workflow={workflow}
-                locked={state === "espresso"}
-                onPickProfiles={onPickProfiles}
-              />
-              <section className="deck__dials" aria-label="Recipe">
-                <div className="dials">
-                  <DoseYield dose={ctx?.targetDoseWeight} yieldTarget={ctx?.targetYield} />
-                  <Grind setting={ctx?.grinderSetting} grinderId={ctx?.grinderId} />
-                </div>
-              </section>
-            </div>
-          ) : pane === "steam" ? (
-            <SteamPanel />
-          ) : pane === "hotWater" ? (
-            <WaterPanel />
-          ) : (
-            <FlushPanel flushing={flushing} />
-          )}
-        </div>
-      </div>
+      <BrewDeck
+        state={state}
+        workflow={workflow}
+        takeover={takeover}
+        flushing={flushing}
+        pane={pane}
+        setPane={setPane}
+        stop={() => void stop()}
+        stopping={stopping}
+        profileUploadFailed={profileUploadFailed}
+        onPickProfiles={onPickProfiles}
+        onPickBeans={onPickBeans}
+      />
 
       {runningUtility ? <UtilityReadout key={runningUtility} mode={runningUtility}
         duration={runningUtility === "steam" ? workflow?.steamSettings?.duration : workflow?.hotWaterData?.duration}
         flushLeft={flushLeft} weight={scaleConnected ? weight : null} onStop={() => void stop()}
         stopping={stopping} purging={purging} stopError={stopError} /> : idleUtility ? null : <div className="live">
-        <BrewGraph workflow={workflow} trace={trace} live={pulling} elapsed={elapsed} timestamp={snapshot.timestamp}>
+        <BrewGraph workflow={workflow} trace={trace} live={pulling} elapsed={elapsed} timestamp={pulling ? snapshot.timestamp : ""}>
           {(ghost) => (
             <div className="read">
               <Read slot="time" label={<span className="lbl">{PHASE[snapshot.state.substate] ?? "Time"} s</span>} value={elapsed.toFixed(1)} />

@@ -8,13 +8,13 @@
     "dev": "vite",
     "dev:mock": "vite --mode mock --port 5193",
     "build": "tsc -b && vite build",
-    "lint": "oxlint",
+    "check:design": "node scripts/check-design.mjs",
+    "lint": "oxlint && node scripts/check-design.mjs",
     "test": "vitest run",
     "preview": "vite preview"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.102.8",
-    "@types/qrcode-generator": "^0.0.16",
     "qrcode-generator": "^2.0.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
@@ -23,6 +23,7 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^24.13.3",
+    "@types/qrcode-generator": "^0.0.16",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
