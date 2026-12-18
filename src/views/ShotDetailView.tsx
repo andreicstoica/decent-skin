@@ -386,7 +386,8 @@ function ShotBeanEditor({ shot, ratingActions }: { shot: Shot; ratingActions: Re
         <select id={`${uid}-bean`} className="field__in" value={beanId} disabled={save.isPending || isLoading || isError} onChange={e => {
           setBeanId(e.target.value);
           const next = beans?.find(({ bean }) => bean.id === e.target.value);
-          setBatchId(next?.batches.length === 1 ? next.batches[0].id : "");
+          const only = next?.batches.length === 1 ? next.batches[0] : undefined;
+          setBatchId(only?.id ?? "");
           save.reset();
         }}>
           <option value="">Choose a bean…</option>

@@ -19,6 +19,7 @@ function useElementSize<T extends HTMLElement>() {
     const el = ref.current;
     if (!el) return;
     const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
       const { width, height } = entry.contentRect;
       setSize({ width, height });
     });
@@ -81,8 +82,11 @@ export const ShotChart = memo(function ShotChart({ trace, label = "Live shot tra
     }
     return d;
   };
-  const steps = trace.filter((p, i) => i > 0 && finite(p.t) && p.profileFrame != null &&
-    trace[i - 1].profileFrame != null && p.profileFrame !== trace[i - 1].profileFrame);
+  const steps = trace.filter((p, i) => {
+    const prev = i > 0 ? trace[i - 1] : undefined;
+    return prev != null && finite(p.t) && p.profileFrame != null &&
+      prev.profileFrame != null && p.profileFrame !== prev.profileFrame;
+  });
 
   return (
     <div className="chartwrap">

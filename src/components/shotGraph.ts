@@ -81,11 +81,13 @@ export function ghostTrace(measurements?: Measurement[]): TracePoint[] {
   const points: TracePoint[] = [];
   for (const { machine, scale } of samples) {
     const t = (Date.parse(machine!.timestamp) - first) / 1000;
-    if (points.length && t <= points[points.length - 1].t) continue;
+    const prev = points.at(-1);
+    if (prev && t <= prev.t) continue;
     points.push({ t, pressure: machine!.pressure, flow: machine!.flow, weightFlow: scale?.weightFlow });
   }
   // Exclude empty/aborted recordings even when their terminal reason is clean.
-  return points.length > 1 && points[points.length - 1].t >= 5 &&
+  const end = points.at(-1);
+  return points.length > 1 && end !== undefined && end.t >= 5 &&
     points.some((p) => (finite(p.pressure) && p.pressure > 0) || (finite(p.flow) && p.flow > 0))
     ? points : [];
 }

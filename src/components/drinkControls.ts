@@ -33,7 +33,7 @@ export function presetSummary({ targetTemperature, duration, flow, volume }: Pic
   return `${targetTemperature}° · ${duration}s · ${amount}`;
 }
 
-function savedPreset<P extends SteamPreset>(presets: P[], savedId: string) {
+function savedPreset<P extends SteamPreset>(presets: [P, ...P[]], savedId: string): P {
   return presets.find((p) => p.id === savedId) ?? presets[0];
 }
 

@@ -9,8 +9,9 @@ type Json = Record<string, unknown>;
 type Profile = { title: string; beverage_type: string; steps: { name?: string; seconds?: number | string }[] } & Json;
 
 const KEY = "cubby-mock";
+const MILKY_PROFILE: Profile = { title: "Flow profile for milky drinks", beverage_type: "espresso", target_weight: 36, steps: [{ name: "Fill", seconds: 8 }, { name: "Pour", seconds: 22 }] };
 const profiles: { id: string; isDefault: boolean; visibility: string; profile: Profile }[] = [
-  { id: "p-milky", isDefault: true, visibility: "visible", profile: { title: "Flow profile for milky drinks", beverage_type: "espresso", target_weight: 36, steps: [{ name: "Fill", seconds: 8 }, { name: "Pour", seconds: 22 }] } },
+  { id: "p-milky", isDefault: true, visibility: "visible", profile: MILKY_PROFILE },
   { id: "p-turbo", isDefault: false, visibility: "visible", profile: { title: "Sey Turbo", beverage_type: "espresso", target_weight: 40, steps: [{ name: "Pour", seconds: 18 }] } },
   {
     id: "p-clean", isDefault: true, visibility: "hidden",
@@ -47,7 +48,7 @@ const initial = (): State => ({
   machine: "idle",
   substate: "idle",
   workflow: {
-    id: "wf", profile: profiles[0].profile,
+    id: "wf", profile: MILKY_PROFILE,
     context: {
       coffeeName: "Neon Sorbet", coffeeRoaster: "September", beanBatchId: "batch-neon",
       targetDoseWeight: 18, targetYield: 36, grinderSetting: "12",
@@ -270,6 +271,11 @@ function shotCurve(seconds: number) {
 }
 const nominalSeconds = () => (pull ? ((Date.now() - pull.startedAt) * state.speed) / 1000 : 0);
 
+let mixTemp = 92;
+let groupTemp = 92;
+let steamTemp = 140;
+let heatTick: number | undefined;
+
 setInterval(() => {
   const pouring = state.machine === "espresso";
   const curve = shotCurve(nominalSeconds());
@@ -277,8 +283,8 @@ setInterval(() => {
     timestamp: new Date().toISOString(),
     state: { state: state.machine, substate: state.substate },
     flow: pouring ? curve.flow : 0, pressure: pouring ? curve.pressure : 0, targetFlow: 0, targetPressure: 0,
-    mixTemperature: 92, groupTemperature: 92, targetMixTemperature: 92, targetGroupTemperature: 92,
-    profileFrame: 0, steamTemperature: 140,
+    mixTemperature: mixTemp, groupTemperature: groupTemp, targetMixTemperature: 92, targetGroupTemperature: 92,
+    profileFrame: 0, steamTemperature: steamTemp,
   });
 }, 200);
 
@@ -357,7 +363,7 @@ function merge(base: Json, patch: Json): Json {
 }
 
 function route(method: string, path: string, body: unknown): [number, unknown] {
-  const [pathname] = path.split("?");
+  const pathname = path.split("?")[0] ?? "";
   if (pathname.startsWith("/profiles")) return [200, profiles];
   if (pathname === "/workflow") {
     if (method === "PUT") {
@@ -408,8 +414,10 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
     const id = decodeURIComponent(pathname.slice("/shots/".length));
     const index = state.shots.findIndex((s) => s.id === id);
     if (index < 0) return [404, { error: "not found" }];
+    const existing = state.shots[index];
+    if (!existing) return [404, { error: "not found" }];
     if (method === "DELETE") state.shots.splice(index, 1);
-    if (method === "PUT") state.shots[index] = merge(state.shots[index], body as Json) as State["shots"][number];
+    if (method === "PUT") state.shots[index] = { ...merge(existing, body as Json), id: existing.id, timestamp: existing.timestamp };
     save();
     return [200, state.shots[index] ?? {}];
   }
@@ -586,8 +594,10 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
     const id = decodeURIComponent(pathname.slice("/beans/".length));
     const idx = state.beans.findIndex((b) => b.id === id);
     if (idx < 0) return [404, { error: "not found" }];
+    const existing = state.beans[idx];
+    if (!existing) return [404, { error: "not found" }];
     if (method === "PUT") {
-      state.beans[idx] = { ...state.beans[idx], ...(body as Json), updatedAt: new Date().toISOString() };
+      state.beans[idx] = { ...existing, ...(body as Json), id: existing.id, updatedAt: new Date().toISOString() };
       save();
     }
     return [200, state.beans[idx]];
@@ -597,8 +607,10 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
     const id = decodeURIComponent(pathname.slice("/bean-batches/".length));
     const idx = state.batches.findIndex((b) => b.id === id);
     if (idx < 0) return [404, { error: "not found" }];
+    const existing = state.batches[idx];
+    if (!existing) return [404, { error: "not found" }];
     if (method === "PUT") {
-      state.batches[idx] = { ...state.batches[idx], ...(body as Json) };
+      state.batches[idx] = { ...existing, ...(body as Json), id: existing.id, beanId: existing.beanId };
       save();
     }
     return [200, state.batches[idx]];
@@ -651,16 +663,28 @@ function render() {
   button(`Speed ×${state.speed}`, () => { state.speed = state.speed === 1 ? 5 : 1; save(); render(); });
   button("Heat-up", () => {
     // The time-to-ready plugin's sequence while a woken DE1 warms in plain idle.
+    window.clearInterval(heatTick);
     const totalMs = 90_000;
     const started = Date.now();
-    const tick = window.setInterval(() => {
-      const elapsed = ((Date.now() - started) * state.speed);
+    groupTemp = 26;
+    mixTemp = 30;
+    steamTemp = 35;
+    heatTick = window.setInterval(() => {
+      const elapsed = (Date.now() - started) * state.speed;
+      const p = Math.min(1, elapsed / totalMs);
       const left = totalMs - elapsed;
+      groupTemp = 26 + (92 - 26) * p;
+      mixTemp = 30 + (92 - 30) * p;
+      steamTemp = 35 + (140 - 35) * p;
       if (elapsed < 4_000) emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "insufficient_data", remainingTimeMs: null });
       else if (left > 0) emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "heating", remainingTimeMs: Math.ceil(left / 10_000) * 10_000 });
       else {
+        groupTemp = 92;
+        mixTemp = 92;
+        steamTemp = 140;
         emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "reached", remainingTimeMs: 0 });
-        window.clearInterval(tick);
+        window.clearInterval(heatTick);
+        heatTick = undefined;
       }
     }, 500);
   });
