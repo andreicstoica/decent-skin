@@ -248,7 +248,7 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
             <div className="detail__taste" aria-labelledby={`${uid}-extraction`}>
               {EXTRACTION_GROUPS.map((group: TasteGroup) => (
                 <div className="rate__row" key={group.key}>
-                  <span className="lbl rate__label" id={`${uid}-taste-${group.key}`}>{group.label}</span>
+                  <span className="row__title rate__label" id={`${uid}-taste-${group.key}`}>{group.label}</span>
                   <div className="chips" role="group" aria-labelledby={`${uid}-taste-${group.key}`}>
                     {group.options.map((option) => {
                       const on = tasteSelection[group.key] === option;
@@ -273,7 +273,7 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
             <div className="detail__taste" aria-labelledby={`${uid}-taste`}>
               {TASTE_GROUPS.map((group: TasteGroup) => (
                 <div className="rate__row" key={group.key}>
-                  <span className="lbl rate__label" id={`${uid}-taste-${group.key}`}>{group.label}</span>
+                  <span className="row__title rate__label" id={`${uid}-taste-${group.key}`}>{group.label}</span>
                   <div className="chips" role="group" aria-labelledby={`${uid}-taste-${group.key}`}>
                     {group.options.map((option) => {
                       const on = tasteSelection[group.key] === option;

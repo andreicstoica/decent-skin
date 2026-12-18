@@ -26,7 +26,7 @@ export function RateShotView({ id, onDone }: { id: string; onDone: () => void })
 
   const renderGroup = (group: TasteGroup) => (
     <div className="rate__row" key={group.key}>
-      <span className="lbl rate__label">{group.label}</span>
+      <span className="row__title rate__label">{group.label}</span>
       <div className="chips">
         {group.options.map((option) => {
           const on = taste[group.key] === option;
@@ -72,7 +72,7 @@ export function RateShotView({ id, onDone }: { id: string; onDone: () => void })
         {TASTE_GROUPS.map(renderGroup)}
 
         <div className="rate__row">
-          <span className="lbl rate__label">Enjoyment</span>
+          <span className="row__title rate__label">Enjoyment</span>
           <div className="chips">
             {ENJOYMENT.map((n) => (
               <button
