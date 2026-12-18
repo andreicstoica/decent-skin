@@ -53,11 +53,19 @@ describe("Shot detail rating actions", () => {
     const gw = renderDetail();
     await waitFor(() => expect(screen.getByRole("heading", { name: "Neon Sorbet" })).toBeTruthy());
 
-    for (const label of ["Acidity", "Bitterness", "Body", "Clarity", "Flow looked"]) {
+    expect(screen.getByRole("heading", { name: "Extraction" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Taste" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Measurements" })).toBeTruthy();
+
+    for (const label of ["Flow looked", "Acidity", "Bitterness", "Body", "Clarity"]) {
       expect(screen.getByRole("group", { name: label })).toBeTruthy();
     }
 
-    const acidity = within(screen.getByRole("group", { name: "Acidity" }));
+    const flowGroup = screen.getByRole("group", { name: "Flow looked" });
+    const acidityGroup = screen.getByRole("group", { name: "Acidity" });
+    expect(flowGroup.compareDocumentPosition(acidityGroup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const acidity = within(acidityGroup);
     fireEvent.click(acidity.getByRole("button", { name: "High" }));
     expect(screen.getByRole("button", { name: "Save rating" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Discard" })).toBeTruthy();

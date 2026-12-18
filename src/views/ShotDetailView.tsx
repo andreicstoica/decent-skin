@@ -4,7 +4,14 @@ import { stopLabel, useAnnotate, useSetShotGrind, useShot, useReassignShotBean, 
 import { shouldSaveGrind } from "../api/shotGrind";
 import { grindStatusText } from "../api/shotVisualizer";
 import { useBeans } from "../api/useBeans";
-import { ENJOYMENT, TASTE, fromDecaidEnjoyment, toDecaidEnjoyment } from "../api/tasteVocab";
+import {
+  ENJOYMENT,
+  EXTRACTION_GROUPS,
+  TASTE_GROUPS,
+  fromDecaidEnjoyment,
+  toDecaidEnjoyment,
+  type TasteGroup,
+} from "../api/tasteVocab";
 import {
   buildAnnotationsPayload,
   isAnnotationsDirty,
@@ -234,32 +241,37 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
         </>
       )}
 
-      <section className="detail__rating" aria-labelledby={`${uid}-rating`}>
-        <h3 className="lbl detail__section" id={`${uid}-rating`}>How was it?</h3>
-
+      <section className="detail__rating" aria-label="Shot review">
         <div className="detail__rating-grid">
           <div>
-            <div className="field field--stack">
-              <div className="field__label">
-                <span className="row__title" id={`${uid}-enjoy`}>Enjoyment</span>
-              </div>
-              <div className="seg detail__scale" role="group" aria-labelledby={`${uid}-enjoy`}>
-                {ENJOYMENT.map((n) => (
-                  <button
-                    type="button"
-                    key={n}
-                    className={`seg__b num ${stars === n ? "seg__b--on" : ""}`}
-                    aria-pressed={stars === n}
-                    onClick={() => set({ enjoyment: stars === n ? null : toDecaidEnjoyment(n) })}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
+            <h3 className="lbl detail__section" id={`${uid}-extraction`}>Extraction</h3>
+            <div className="detail__taste" aria-labelledby={`${uid}-extraction`}>
+              {EXTRACTION_GROUPS.map((group: TasteGroup) => (
+                <div className="rate__row" key={group.key}>
+                  <span className="lbl rate__label" id={`${uid}-taste-${group.key}`}>{group.label}</span>
+                  <div className="chips" role="group" aria-labelledby={`${uid}-taste-${group.key}`}>
+                    {group.options.map((option) => {
+                      const on = tasteSelection[group.key] === option;
+                      return (
+                        <button
+                          type="button"
+                          key={option}
+                          className={`chip ${on ? "chip--on" : ""}`}
+                          aria-pressed={on}
+                          onClick={() => setDraft((prev) => toggleTaste(prev, shot.annotations, group.key, option))}
+                        >
+                          {option}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
 
-            <div className="detail__taste">
-              {TASTE.map((group) => (
+            <h3 className="lbl detail__section" id={`${uid}-taste`}>Taste</h3>
+            <div className="detail__taste" aria-labelledby={`${uid}-taste`}>
+              {TASTE_GROUPS.map((group: TasteGroup) => (
                 <div className="rate__row" key={group.key}>
                   <span className="lbl rate__label" id={`${uid}-taste-${group.key}`}>{group.label}</span>
                   <div className="chips" role="group" aria-labelledby={`${uid}-taste-${group.key}`}>
@@ -284,6 +296,25 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
 
             <div className="field field--stack">
               <div className="field__label">
+                <span className="row__title" id={`${uid}-enjoy`}>Enjoyment</span>
+              </div>
+              <div className="seg detail__scale" role="group" aria-labelledby={`${uid}-enjoy`}>
+                {ENJOYMENT.map((n) => (
+                  <button
+                    type="button"
+                    key={n}
+                    className={`seg__b num ${stars === n ? "seg__b--on" : ""}`}
+                    aria-pressed={stars === n}
+                    onClick={() => set({ enjoyment: stars === n ? null : toDecaidEnjoyment(n) })}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="field field--stack">
+              <div className="field__label">
                 <label className="row__title" htmlFor={`${uid}-notes`}>Notes</label>
               </div>
               <textarea
@@ -297,6 +328,7 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
             </div>
           </div>
           <div className="detail__measurements">
+            <h3 className="lbl detail__section" id={`${uid}-measures`}>Measurements</h3>
             {MEASURES.map(([key, label, unit]) => (
               <div className="field" key={key}>
                 <div className="field__label">

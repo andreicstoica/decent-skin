@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ENJOYMENT, TASTE, toDecaidEnjoyment } from "../api/tasteVocab";
+import { ENJOYMENT, EXTRACTION_GROUPS, TASTE_GROUPS, toDecaidEnjoyment, type TasteGroup } from "../api/tasteVocab";
 import { useAnnotate, useShot } from "../api/useShots";
 
 /**
@@ -24,6 +24,35 @@ export function RateShotView({ id, onDone }: { id: string; onDone: () => void })
       { onSuccess: onDone },
     );
 
+  const renderGroup = (group: TasteGroup) => (
+    <div className="rate__row" key={group.key}>
+      <span className="lbl rate__label">{group.label}</span>
+      <div className="chips">
+        {group.options.map((option) => {
+          const on = taste[group.key] === option;
+          return (
+            <button
+              type="button"
+              key={option}
+              className={`chip ${on ? "chip--on" : ""}`}
+              aria-pressed={on}
+              onClick={() =>
+                setTaste((prev) => {
+                  const next = { ...prev };
+                  if (on) delete next[group.key];
+                  else next[group.key] = option;
+                  return next;
+                })
+              }
+            >
+              {option}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <div className="panel">
       <div className="sheet rate">
@@ -36,34 +65,11 @@ export function RateShotView({ id, onDone }: { id: string; onDone: () => void })
           </span>
         </div>
 
-        {TASTE.map((group) => (
-          <div className="rate__row" key={group.key}>
-            <span className="lbl rate__label">{group.label}</span>
-            <div className="chips">
-              {group.options.map((option) => {
-                const on = taste[group.key] === option;
-                return (
-                  <button
-                    type="button"
-                    key={option}
-                    className={`chip ${on ? "chip--on" : ""}`}
-                    aria-pressed={on}
-                    onClick={() =>
-                      setTaste((prev) => {
-                        const next = { ...prev };
-                        if (on) delete next[group.key];
-                        else next[group.key] = option;
-                        return next;
-                      })
-                    }
-                  >
-                    {option}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+        <h3 className="lbl rate__section">Extraction</h3>
+        {EXTRACTION_GROUPS.map(renderGroup)}
+
+        <h3 className="lbl rate__section">Taste</h3>
+        {TASTE_GROUPS.map(renderGroup)}
 
         <div className="rate__row">
           <span className="lbl rate__label">Enjoyment</span>

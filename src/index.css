@@ -2035,6 +2035,7 @@ button, input, textarea, select { touch-action: manipulation; }
 .shot__roaster { font-weight: 400; color: hsl(var(--muted)); }
 .rate__head { display: flex; flex-direction: column; gap: 4px; padding-bottom: 16px; }
 .rate__h { font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; margin: 0; }
+.rate__section { margin: 0; padding: 12px 0 6px; font-weight: inherit; border-bottom: var(--rule-w) solid hsl(var(--rule)); }
 .rate__row { display: flex; align-items: center; gap: 8px 20px; padding: 10px 0; }
 .rate__label { flex: none; width: 104px; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -2324,4 +2325,10 @@ button, input, textarea, select { touch-action: manipulation; }
   .rate__label { width: auto; }
 
   .detail__chart { height: 168px; }
+  .detail__scale {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: 100%;
+  }
+  .detail__scale .seg__b { min-width: 0; padding: 0; }
 }
