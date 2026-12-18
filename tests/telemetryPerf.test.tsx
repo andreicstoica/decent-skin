@@ -1,0 +1,140 @@
+import { Profiler } from "react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, test, vi } from "vitest";
+import * as shotGraph from "../src/components/shotGraph.ts";
+import App from "../src/App.tsx";
+import { fakeGateway, fakeSockets, queryWrapper } from "./support/gateway.ts";
+
+const makeSnapshot = (i: number) => ({
+  timestamp: new Date(Date.UTC(2026, 11, 18, 12, 0, i)).toISOString(),
+  state: { state: "idle" as const, substate: "idle" as const },
+  flow: (i % 10) * 0.1,
+  pressure: (i % 9) * 0.2,
+  targetFlow: 2,
+  targetPressure: 8,
+  mixTemperature: 92,
+  groupTemperature: 92,
+  targetMixTemperature: 92,
+  targetGroupTemperature: 92,
+  profileFrame: 0,
+  steamTemperature: 140,
+});
+
+const makeShots = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    id: `shot-${i}`,
+    timestamp: new Date(Date.UTC(2026, 11, 18, 10, 0, i)).toISOString(),
+    stopReason: "targetWeight",
+    workflow: {
+      profile: { title: "Sey Turbo" },
+      context: {
+        coffeeName: "Neon Sorbet",
+        coffeeRoaster: "September",
+        beanBatchId: "batch-1",
+        targetDoseWeight: 18,
+        targetYield: 36,
+        grinderSetting: "12",
+      },
+    },
+    annotations: { enjoyment: 8 },
+  }));
+
+const sampleProfile = {
+  title: "Sey Turbo",
+  beverage_type: "espresso",
+  target_weight: 36,
+  steps: [
+    { name: "Fill", pump: "flow", transition: "fast", seconds: 8, flow: 4 },
+    { name: "Pour", pump: "pressure", transition: "smooth", seconds: 20, pressure: 6 },
+  ],
+};
+
+function setupGateway() {
+  const gw = fakeGateway();
+  const ws = fakeSockets();
+  gw.on("GET /workflow", () => ({ json: { profile: sampleProfile, context: { coffeeName: "Neon Sorbet", coffeeRoaster: "September", beanBatchId: "batch-1" } } }));
+  gw.on("GET /shots?limit=100&offset=0", () => ({ json: { items: makeShots(100), total: 100 } }));
+  gw.on("GET /beans?includeArchived=false", () => ({ json: [] }));
+  gw.on("GET /bean-batches?includeArchived=false", () => ({ json: [] }));
+  gw.on("GET /profiles", () => ({ json: [] }));
+  gw.on("GET /store/decent-skin?full=1", () => ({ json: {} }));
+  gw.on("GET /settings", () => ({ json: { gatewayMode: "tracking", themeMode: "system" } }));
+  gw.on("POST /machine/heartbeat", () => ({ json: {} }));
+  return { gw, ws };
+}
+
+describe("telemetry render isolation benchmark", () => {
+  test("Shots tab: 100 machine + 100 scale steady-state frames", async () => {
+    const { ws } = setupGateway();
+    let appRenders = 0;
+    let dateCalls = 0;
+    const origDateToLocale = Date.prototype.toLocaleDateString;
+    const dateSpy = vi.spyOn(Date.prototype, "toLocaleDateString").mockImplementation(function (this: Date, ...args) {
+      dateCalls += 1;
+      return origDateToLocale.apply(this, args);
+    });
+
+    render(
+      <Profiler id="App" onRender={() => { appRenders += 1; }}>
+        <App />
+      </Profiler>,
+      { wrapper: queryWrapper() },
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      ws.push("/machine/snapshot", makeSnapshot(0));
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Shots" }));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /Neon Sorbet/ }).length).toBe(100));
+    await waitFor(() => expect(screen.queryByText("Gateway offline")).toBeNull());
+
+    const startAppRenders = appRenders;
+    const startDateCalls = dateCalls;
+
+    for (let i = 1; i <= 100; i++) {
+      await act(async () => {
+        ws.push("/machine/snapshot", makeSnapshot(i));
+      });
+      await act(async () => {
+        ws.push("/scale/snapshot", {
+          timestamp: new Date(Date.UTC(2026, 11, 18, 12, 0, i)).toISOString(),
+          weight: i * 0.1,
+          weightFlow: 0.5,
+          battery: 80,
+          timerValue: null,
+        });
+      });
+    }
+
+    dateSpy.mockRestore();
+    expect(appRenders - startAppRenders).toBe(0);
+    expect(dateCalls - startDateCalls).toBe(0);
+  });
+
+  test("Idle Brew tab: 100 machine frames", async () => {
+    const { ws } = setupGateway();
+    const identitySpy = vi.spyOn(shotGraph, "profileIdentity");
+
+    render(<App />, { wrapper: queryWrapper() });
+
+    await act(async () => {
+      await Promise.resolve();
+      ws.push("/machine/snapshot", makeSnapshot(0));
+    });
+    await waitFor(() => expect(screen.getByText("Pressure bar")).toBeTruthy());
+    await waitFor(() => expect(screen.queryByText("Gateway offline")).toBeNull());
+
+    const startIdentityCalls = identitySpy.mock.calls.length;
+
+    for (let i = 1; i <= 100; i++) {
+      await act(async () => {
+        ws.push("/machine/snapshot", makeSnapshot(i));
+      });
+    }
+
+    const identityDelta = identitySpy.mock.calls.length - startIdentityCalls;
+    identitySpy.mockRestore();
+    expect(identityDelta).toBe(0);
+  });
+});

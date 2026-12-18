@@ -52,7 +52,7 @@ async function readLatestId(): Promise<string | null | undefined> {
  * under `minShotSeconds` is deleted and never rated; 0 keeps every shot. When
  * the length cannot be read, the shot is kept and rated.
  */
-export function useShotFinished(snapshot: MachineSnapshot | null, minShotSeconds = 5) {
+export function useShotFinishedTracking(extracting: boolean, minShotSeconds = 5) {
   const [finishedId, setFinishedId] = useState<string | null>(null);
   const [blocked, setBlocked] = useState<string | null>(null);
   const blockedTimer = useRef<number | undefined>(undefined);
@@ -116,7 +116,6 @@ export function useShotFinished(snapshot: MachineSnapshot | null, minShotSeconds
     if (!open) sawSequencerShot.current = false;
   });
 
-  const extracting = !!snapshot && EXTRACTING.has(snapshot.state.substate);
   // The latest stored shot when this extraction began. Afterwards only a
   // different record can belong to it; a cleaning pull saves none, so the
   // latest id stays the same and nothing is rated. No clocks are compared.
@@ -156,4 +155,9 @@ export function useShotFinished(snapshot: MachineSnapshot | null, minShotSeconds
   }, [extracting]);
 
   return { finishedId, dismiss: () => setFinishedId(null), blocked };
+}
+
+export function useShotFinished(snapshot: MachineSnapshot | null, minShotSeconds = 5) {
+  const extracting = !!snapshot && EXTRACTING.has(snapshot.state.substate);
+  return useShotFinishedTracking(extracting, minShotSeconds);
 }

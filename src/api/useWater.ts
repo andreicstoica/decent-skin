@@ -3,12 +3,25 @@ import { useMutation } from "@tanstack/react-query";
 import { restUrl } from "./gateway";
 import { useJsonSocket } from "./useJsonSocket";
 
-interface WaterLevels {
+export interface WaterLevels {
   currentLevel: number;
   refillLevel: number;
 }
 
 export type WaterStatus = "ok" | "low" | "refill";
+
+export interface WaterInfo extends WaterLevels {
+  fraction: number;
+  status: WaterStatus;
+}
+
+export function waterInfo(levels: WaterLevels | null, tankFullMm: number): WaterInfo | null {
+  if (!levels) return null;
+  const fraction = Math.max(0, Math.min(1, levels.currentLevel / tankFullMm));
+  const status: WaterStatus =
+    levels.currentLevel <= levels.refillLevel ? "refill" : fraction < 0.2 ? "low" : "ok";
+  return { ...levels, fraction, status };
+}
 
 /**
  * The DE1 reports tank depth in mm (raw uint16 / 256), not volume or percent,
@@ -17,14 +30,7 @@ export type WaterStatus = "ok" | "low" | "refill";
 export function useWater(tankFullMm: number) {
   const [levels, setLevels] = useState<WaterLevels | null>(null);
   useJsonSocket<WaterLevels>("/machine/waterLevels", setLevels);
-
-  if (!levels) return null;
-
-  const fraction = Math.max(0, Math.min(1, levels.currentLevel / tankFullMm));
-  const status: WaterStatus =
-    levels.currentLevel <= levels.refillLevel ? "refill" : fraction < 0.2 ? "low" : "ok";
-
-  return { ...levels, fraction, status };
+  return waterInfo(levels, tankFullMm);
 }
 
 export function useSetRefillLevel() {

@@ -9,6 +9,7 @@ import {
   useSaveMachineSettings,
 } from "../api/useDecaidSettings";
 import type { MachineState } from "../api/types";
+import { useWaterFromStore } from "../api/telemetryStore";
 import type { useWater } from "../api/useWater";
 import { useWorkflow } from "../api/useWorkflow";
 import { useAddGrinder, useGrinders, useSelectGrinder, type GrinderRecord } from "../api/useGrinders";
@@ -504,11 +505,13 @@ export function SettingsView({
   onCleaned,
 }: {
   state?: MachineState;
-  water: ReturnType<typeof useWater>;
+  water?: ReturnType<typeof useWater>;
   tankFullMm: number;
   /** After a finished clean, so the user lands back on their recipe. */
   onCleaned?: () => void;
 }) {
+  const liveWater = useWaterFromStore(tankFullMm);
+  const effectiveWater = water === undefined ? liveWater : water;
   const skin = useSettings();
   const saveSkin = useSaveSettings();
   const { data: app } = useDecaidSettings();
@@ -521,7 +524,7 @@ export function SettingsView({
       <div className="settings">
         <div className="settings__col">
           <DeviceSettings />
-          <Tank water={water} tankFullMm={tankFullMm} />
+          <Tank water={effectiveWater} tankFullMm={tankFullMm} />
           {state && <Cleaning state={state} onCleaned={onCleaned} />}
           <GrinderSetup />
           <PluginSettings />

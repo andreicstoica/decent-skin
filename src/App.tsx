@@ -1,12 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { restUrl } from "./api/gateway";
 import { useHeartbeat } from "./api/usePresence";
-import { heatUpLabel, useTimeToReady, type TimeToReadyFrame } from "./api/useTimeToReady";
-import { useMachineSnapshot, useScale } from "./api/useTelemetry";
-import { useShotTimer } from "./api/useShotTimer";
-import { useShotTrace } from "./api/useShotTrace";
-import { useShotFinished } from "./api/useShotFinished";
-import { useWater } from "./api/useWater";
+import { heatUpLabel } from "./api/useTimeToReady";
+import { TelemetryBridge, useTelemetrySelector } from "./api/telemetryStore";
+import { useShotFinishedTracking } from "./api/useShotFinished";
+import { waterInfo } from "./api/useWater";
 import { useWorkflowEvents } from "./api/useWorkflowEvents";
 import { useWorkflow } from "./api/useWorkflow";
 import { useMinShotSeconds, useSettings } from "./api/useSettings";
@@ -20,7 +18,7 @@ import { ProfilesView } from "./views/ProfilesView";
 import { RateShotView } from "./views/RateShotView";
 import { SleepScreen } from "./components/SleepScreen";
 import { MoonIcon } from "./components/icons";
-import { isBrewMode, stateLabel, WORKING, type MachineSnapshot, type MachineState } from "./api/types";
+import { EXTRACTING, isBrewMode, stateLabel, WORKING, type MachineState } from "./api/types";
 
 const TABS = ["Brew", "Shots", "Beans", "Profiles", "Settings"] as const;
 type Tab = (typeof TABS)[number];
@@ -38,8 +36,35 @@ function readLaunch(): { tab: Tab; add: boolean } {
   return { tab, add: tab === "Beans" && params.get("add") === "1" };
 }
 
-function MachineStatus({ snapshot, heatUp }: { snapshot: MachineSnapshot | null; heatUp: TimeToReadyFrame | null }) {
-  if (!snapshot) {
+interface MachineStatusSlice {
+  state: MachineState | null;
+  heating: string | null;
+  mixTemp: string | null;
+  targetMixTemp: string | null;
+}
+
+const sameMachineStatus = (a: MachineStatusSlice, b: MachineStatusSlice) =>
+  a.state === b.state &&
+  a.heating === b.heating &&
+  a.mixTemp === b.mixTemp &&
+  a.targetMixTemp === b.targetMixTemp;
+
+function MachineStatus() {
+  const status = useTelemetrySelector((s): MachineStatusSlice => {
+    const snapshot = s.snapshot;
+    if (!snapshot) return { state: null, heating: null, mixTemp: null, targetMixTemp: null };
+    const state = snapshot.state.state;
+    const heating = heatUpLabel(s.timeToReady, state);
+    const working = !heating && WORKING.has(state);
+    return {
+      state,
+      heating,
+      mixTemp: working ? snapshot.mixTemperature.toFixed(0) : null,
+      targetMixTemp: working ? snapshot.targetMixTemperature.toFixed(0) : null,
+    };
+  }, sameMachineStatus);
+
+  if (!status.state) {
     return (
       <span className="status status--off">
         <span className="status__dot" aria-hidden />
@@ -47,8 +72,7 @@ function MachineStatus({ snapshot, heatUp }: { snapshot: MachineSnapshot | null;
       </span>
     );
   }
-  const state = snapshot.state.state;
-  const heating = heatUpLabel(heatUp, state);
+  const { state, heating, mixTemp, targetMixTemp } = status;
   if (heating) {
     return (
       <span className="status status--warm" title={stateLabel(state)}>
@@ -57,13 +81,13 @@ function MachineStatus({ snapshot, heatUp }: { snapshot: MachineSnapshot | null;
       </span>
     );
   }
-  if (WORKING.has(state)) {
+  if (mixTemp !== null && targetMixTemp !== null) {
     return (
       <span className="status status--warm" title={stateLabel(state)}>
         <span className="status__dot" aria-hidden />
         <span className="num">
-          {snapshot.mixTemperature.toFixed(0)}° <span className="status__arrow">→</span>{" "}
-          {snapshot.targetMixTemperature.toFixed(0)}°
+          {mixTemp}° <span className="status__arrow">→</span>{" "}
+          {targetMixTemp}°
         </span>
         <span className="sr-only"> {stateLabel(state)}</span>
       </span>
@@ -75,6 +99,37 @@ function MachineStatus({ snapshot, heatUp }: { snapshot: MachineSnapshot | null;
       <span className="status__dot" aria-hidden />
       {stateLabel(state)}
     </span>
+  );
+}
+
+function LiveBrewTab({
+  onPickProfiles,
+  onPickBeans,
+}: {
+  onPickProfiles: () => void;
+  onPickBeans: () => void;
+}) {
+  const { data: workflow } = useWorkflow();
+  const snapshot = useTelemetrySelector((s) => s.snapshot);
+  const weight = useTelemetrySelector((s) => s.scale.weight);
+  const weightFlow = useTelemetrySelector((s) => s.scale.weightFlow);
+  const scaleConnected = useTelemetrySelector((s) => s.scale.connected);
+  const elapsed = useTelemetrySelector((s) => s.elapsed);
+  const trace = useTelemetrySelector((s) => s.trace);
+
+  if (!snapshot) return null;
+  return (
+    <BrewView
+      snapshot={snapshot}
+      workflow={workflow}
+      weight={weight}
+      weightFlow={weightFlow}
+      scaleConnected={scaleConnected}
+      elapsed={elapsed}
+      trace={trace}
+      onPickProfiles={onPickProfiles}
+      onPickBeans={onPickBeans}
+    />
   );
 }
 
@@ -112,16 +167,21 @@ export default function App() {
     else root.setAttribute("data-theme", app.themeMode);
   }, [app]);
 
-  const { snapshot, socket } = useMachineSnapshot();
-  const scale = useScale();
-  const water = useWater(settings.tankFullMm);
-  const { data: workflow } = useWorkflow();
-  const { elapsed } = useShotTimer(snapshot);
-  const trace = useShotTrace(snapshot, scale.weightFlow);
-  const { finishedId, dismiss, blocked } = useShotFinished(snapshot, minShotSeconds);
+  const hasSnapshot = useTelemetrySelector((s) => s.snapshot !== null);
+  const state = useTelemetrySelector((s) => s.snapshot?.state.state);
+  const extracting = useTelemetrySelector(
+    (s) => !!s.snapshot && EXTRACTING.has(s.snapshot.state.substate),
+  );
+  const socketOpen = useTelemetrySelector((s) => s.machineSocket === "open");
+  const waterStatus = useTelemetrySelector(
+    (s) => waterInfo(s.waterLevels, settings.tankFullMm)?.status ?? null,
+  );
+  const scaleLowBattery = useTelemetrySelector((s) =>
+    s.scale.connected && s.scale.battery !== null && s.scale.battery < 25 ? s.scale.battery : null,
+  );
+  const { finishedId, dismiss, blocked } = useShotFinishedTracking(extracting, minShotSeconds);
   const maintenance = useMaintenance();
 
-  const state = snapshot?.state.state;
   const resting = !!state && RESTING.has(state);
   const changePower = async (next: "sleeping" | "idle") => {
     if (powerRequest) return;
@@ -147,13 +207,15 @@ export default function App() {
   const pulling = isBrewMode(state) && tab === "Brew" && !finishedId;
 
   useHeartbeat(resting);
-  const timeToReady = useTimeToReady();
+  const pickProfiles = useMemo(() => () => go("Profiles"), []);
+  const pickBeans = useMemo(() => () => go("Beans"), []);
 
   return (
     <div className={`app ${pulling ? "app--pulling" : ""}`}>
+      <TelemetryBridge />
       {!showClock && <header className="topbar" aria-hidden={pulling || undefined} inert={pulling}>
         <div className="topbar__id">
-          <MachineStatus snapshot={snapshot} heatUp={timeToReady} />
+          <MachineStatus />
         </div>
 
         <nav className="topbar__tabs" aria-label="Sections">
@@ -174,20 +236,20 @@ export default function App() {
           <div className="alerts">
             {blocked && <span className="alert alert--urgent" role="alert">{blocked}</span>}
             {powerError && !pulling && <span className="alert alert--urgent" role="alert">{powerError}</span>}
-            {socket !== "open" && <span className="alert alert--urgent">Gateway offline</span>}
-            {water?.status === "refill" && <span className="alert alert--urgent">Refill water</span>}
-            {water?.status === "low" && <span className="alert">Water low</span>}
+            {socketOpen ? null : <span className="alert alert--urgent">Gateway offline</span>}
+            {waterStatus === "refill" && <span className="alert alert--urgent">Refill water</span>}
+            {waterStatus === "low" && <span className="alert">Water low</span>}
             {maintenance.due && (
               <button type="button" className="alert alert--tap" onClick={() => go("Settings")}>
                 Clean due
               </button>
             )}
-            {scale.connected && scale.battery !== null && scale.battery < 25 && (
-              <span className="alert">Scale {scale.battery}%</span>
+            {scaleLowBattery !== null && (
+              <span className="alert">Scale {scaleLowBattery}%</span>
             )}
           </div>
           {/* Sleep stays reachable while heating: that is when you walk away. */}
-          {snapshot && !resting && (
+          {hasSnapshot && !resting && (
             <button type="button" className="util" onClick={() => void changePower("sleeping")} disabled={powerRequest !== null} title="Sleep" aria-label="Sleep">
               <MoonIcon />
             </button>
@@ -212,8 +274,8 @@ export default function App() {
       ) : tab === "Profiles" ? (
         <ProfilesView onOneOffLoaded={() => go("Brew")} />
       ) : tab === "Settings" ? (
-        <SettingsView state={snapshot?.state.state} water={water} tankFullMm={settings.tankFullMm} onCleaned={() => go("Brew")} />
-      ) : !snapshot ? (
+        <SettingsView state={state} tankFullMm={settings.tankFullMm} onCleaned={() => go("Brew")} />
+      ) : !hasSnapshot ? (
         <div className="panel">
           <div className="empty">
             <h2 className="empty__h">Waiting for the machine</h2>
@@ -224,16 +286,9 @@ export default function App() {
           </div>
         </div>
       ) : (
-        <BrewView
-          snapshot={snapshot}
-          workflow={workflow}
-          weight={scale.weight}
-          weightFlow={scale.weightFlow}
-          scaleConnected={scale.connected}
-          elapsed={elapsed}
-          trace={trace}
-          onPickProfiles={() => go("Profiles")}
-          onPickBeans={() => go("Beans")}
+        <LiveBrewTab
+          onPickProfiles={pickProfiles}
+          onPickBeans={pickBeans}
         />
       )}
     </div>
