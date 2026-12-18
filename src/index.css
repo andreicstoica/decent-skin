@@ -1955,6 +1955,7 @@ button, input, textarea, select { touch-action: manipulation; }
 }
 .detail__rating .detail__section { margin: 0; font-weight: inherit; }
 .detail__scale { align-self: flex-start; flex-wrap: wrap; }
+.rate__row .detail__scale { flex: 0 1 auto; min-width: 0; }
 
 .taste { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 0; }
 .taste__i {
