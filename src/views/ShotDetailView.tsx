@@ -244,7 +244,7 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
       <section className="detail__rating" aria-label="Shot review">
         <div className="detail__rating-grid">
           <div>
-            <h3 className="lbl detail__section" id={`${uid}-extraction`}>Extraction</h3>
+            <h3 className="lbl detail__heading" id={`${uid}-extraction`}>Extraction</h3>
             <div className="detail__taste" aria-labelledby={`${uid}-extraction`}>
               {EXTRACTION_GROUPS.map((group: TasteGroup) => (
                 <div className="rate__row" key={group.key}>
@@ -269,7 +269,7 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
               ))}
             </div>
 
-            <h3 className="lbl detail__section" id={`${uid}-taste`}>Taste</h3>
+            <h3 className="lbl detail__heading detail__heading--sub" id={`${uid}-taste`}>Taste</h3>
             <div className="detail__taste" aria-labelledby={`${uid}-taste`}>
               {TASTE_GROUPS.map((group: TasteGroup) => (
                 <div className="rate__row" key={group.key}>
@@ -328,7 +328,7 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
             </div>
           </div>
           <div className="detail__measurements">
-            <h3 className="lbl detail__section" id={`${uid}-measures`}>Measurements</h3>
+            <h3 className="lbl detail__heading" id={`${uid}-measures`}>Measurements</h3>
             {MEASURES.map(([key, label, unit]) => (
               <div className="field" key={key}>
                 <div className="field__label">

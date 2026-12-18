@@ -68,7 +68,7 @@ export function RateShotView({ id, onDone }: { id: string; onDone: () => void })
         <h3 className="lbl rate__section">Extraction</h3>
         {EXTRACTION_GROUPS.map(renderGroup)}
 
-        <h3 className="lbl rate__section">Taste</h3>
+        <h3 className="lbl rate__section rate__section--sub">Taste</h3>
         {TASTE_GROUPS.map(renderGroup)}
 
         <div className="rate__row">
