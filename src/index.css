@@ -2125,7 +2125,7 @@ button, input, textarea, select { touch-action: manipulation; }
 
 @media (max-width: 1080px) {
   .topbar { gap: 8px; }
-  .status__temp { display: none; }
+  .status--matrix .status__temp { display: none; }
   .topbar__tabs { gap: 5px; }
   .beanbtn { max-width: 200px; }
   .tab { padding: 0 11px; }

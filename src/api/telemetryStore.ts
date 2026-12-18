@@ -22,7 +22,6 @@ export interface TelemetryState {
   waterLevels: WaterLevels | null;
   timeToReady: TimeToReadyFrame | null;
   trace: TracePoint[];
-  lastShotEnd: number | null;
   elapsed: number;
 }
 
@@ -42,7 +41,6 @@ function initialState(): TelemetryState {
     waterLevels: null,
     timeToReady: null,
     trace: EMPTY_TRACE,
-    lastShotEnd: null,
     elapsed: 0,
   };
 }
@@ -131,13 +129,7 @@ export function pushMachineSnapshot(next: MachineSnapshot) {
     }
   }
 
-  let lastShotEnd = state.lastShotEnd;
-  if (next.state.state === "sleeping" || next.state.state === "schedIdle" || espressoExtracting) {
-    lastShotEnd = null;
-  } else if (prevExtracting && state.snapshot?.state.state === "espresso" && !nextExtracting) {
-    lastShotEnd = Date.now();
-  }
-  state = { ...state, snapshot: next, elapsed, trace, lastShotEnd };
+  state = { ...state, snapshot: next, elapsed, trace };
   emit();
 }
 

@@ -157,17 +157,19 @@ test("idle warm-up preserves the shot graph and waits for readiness even at targ
   act(() => ws.push(plugin, { status: "reached", remainingTimeMs: 0 }));
   expect(screen.getByText("Ready")).toBeTruthy();
   expect(container.querySelector(".dots__edge")).toBeNull();
-  expect(pixels().every((cell) => cell.getAttribute("fill")?.includes("--ok"))).toBe(true);
+  expect(pixels()).toHaveLength(0);
 });
 
-test("the elapsed clock follows espresso and yields to a recovery estimate", async () => {
+test("ready shows only mix temperature after espresso until recovery starts", async () => {
   const { ws } = setupGateway();
   render(<App />, { wrapper: queryWrapper() });
   await act(async () => {
     ws.push("/machine/snapshot", { ...makeSnapshot(0), state: { state: "espresso", substate: "pouring" } });
   });
-  act(() => ws.push("/machine/snapshot", makeSnapshot(1)));
-  expect(screen.getByTitle("Since last shot").textContent).toBe("+0:00");
+  act(() => ws.push("/machine/snapshot", { ...makeSnapshot(1), mixTemperature: 91, groupTemperature: 89 }));
+  const status = screen.getByText("Ready").closest(".status");
+  expect(status?.textContent).toBe("Ready91°C");
+  expect(status?.querySelector("svg")).toBeNull();
   act(() => ws.push("/plugins/time-to-ready.reaplugin/timeToReady", { status: "heating", remainingTimeMs: 8000 }));
   expect(screen.getByText("Ready in 0:08")).toBeTruthy();
   expect(screen.queryByTitle("Since last shot")).toBeNull();

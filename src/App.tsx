@@ -44,25 +44,14 @@ interface MachineStatusSlice {
   target: number;
 }
 
-function SinceShot({ ended }: { ended: number }) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-  const seconds = Math.max(0, Math.floor((now - ended) / 1000));
-  return <span className="num" title="Since last shot">+{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>;
-}
-
 function MachineStatus() {
-  const ended = useTelemetrySelector((s) => s.lastShotEnd);
   const { state, heating, temperature, target } = useTelemetrySelector((s): MachineStatusSlice => {
     const m = s.snapshot;
     if (!m) return { state: null, heating: null, temperature: null, target: 0 };
     const state = m.state.state;
     const heating = state === "idle" || state === "heating" || state === "preheating"
       ? heatUpLabel(s.timeToReady, state) : null;
-    const group = m.targetGroupTemperature > 25 && m.groupTemperature > 0;
+    const group = (state !== "idle" || !!heating) && m.targetGroupTemperature > 25 && m.groupTemperature > 0;
     const current = group ? m.groupTemperature : m.mixTemperature;
     const show = state === "idle" || state === "heating" || state === "preheating";
     return {
@@ -79,10 +68,11 @@ function MachineStatus() {
   if (state === "idle" || state === "heating" || state === "preheating") {
     const ready = !heating && state === "idle";
     return (
-      <span className={`status status--matrix status--${ready ? "ready" : "warm"}`}>
-        <StateDots ready={ready} temperature={temperature} target={target} />
+      <span className={ready ? "status status--ready" : "status status--matrix status--warm"}>
+        {ready ? <span className="status__dot" aria-hidden /> : (
+          <StateDots temperature={temperature} target={target} />
+        )}
         <span className="num">{heating ?? stateLabel(state)}</span>
-        {ready && ended !== null && <SinceShot ended={ended} />}
         {temperature !== null && <span className="status__temp num">{temperature}°C</span>}
       </span>
     );
