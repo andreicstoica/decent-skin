@@ -597,7 +597,6 @@ button, input, textarea, select { touch-action: manipulation; }
 .read__v--pressure { color: hsl(var(--ch-pressure)); }
 .read__v--flow { color: hsl(var(--ch-flow)); }
 .read__v--weight { color: hsl(var(--ch-weight)); }
-.read__l--cup { position: relative; }
 .read__cup-row {
   grid-row: 2;
   grid-column: 2;
@@ -632,15 +631,27 @@ button, input, textarea, select { touch-action: manipulation; }
 .read__ghost[aria-pressed="true"] .chart__ghost-icon { color: hsl(var(--accent-text)); border-color: hsl(var(--accent-text)); }
 .read__ghost:disabled { opacity: 0.5; cursor: default; }
 .read__ghost:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
-.lbl--note {
-  position: absolute;
-  left: 0;
-  top: 0;
-  background: hsl(var(--bg));
-  padding-right: 8px;
-  color: hsl(var(--danger));
-  white-space: nowrap;
+.brew-plan, .scale-setup, .brew-plan__key {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
 }
+.brew-plan {
+  justify-content: space-between;
+  padding: 4px var(--gutter);
+  border-bottom: var(--rule-w) solid hsl(var(--rule));
+}
+.scale-setup .num { font-size: 24px; font-weight: 600; }
+.scale-setup .tare { min-height: var(--hit); gap: 8px; }
+.scale-setup .lbl { color: hsl(var(--danger)); }
+.brew-plan__key .lbl { display: inline-flex; gap: 6px; align-items: center; }
+.brew-plan__key .lbl::before {
+  content: "";
+  width: 12px;
+  border-top: 2px dashed hsl(var(--ch-pressure));
+}
+.brew-plan__key .lbl:last-child::before { border-color: hsl(var(--ch-flow)); }
 
 /* Comfortable touch button beside the cup weight; never resizes the readout columns. */
 .tare {
@@ -664,7 +675,6 @@ button, input, textarea, select { touch-action: manipulation; }
     transform 80ms var(--ease-out);
 }
 .tare:active:not([disabled]) { transform: scale(0.97); background: var(--veil-strong); }
-.tare--icon { min-width: var(--hit); min-height: var(--hit); padding: 0; }
 .tare[disabled] { color: hsl(var(--muted)); opacity: 0.6; cursor: default; }
 .tare:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
 

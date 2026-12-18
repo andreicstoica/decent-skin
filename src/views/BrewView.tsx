@@ -243,39 +243,35 @@ function InCup({
     });
   const onConnect = () => connect.mutate(undefined, { onError: () => setNote("Scan failed") });
 
-  const needsScale = !connected && !pulling;
+  if (!pulling) {
+    return (
+      <div className="scale-setup">
+        {connected ? (
+          <>
+            <span className="num">{weight === null ? "—" : weight.toFixed(1)} g</span>
+            <button type="button" className="tare" onClick={onTare} disabled={tare.isPending}>Tare</button>
+          </>
+        ) : (
+          <button type="button" className="tare" onClick={onConnect} disabled={connect.isPending}>
+            <ConnectScaleIcon />
+            {connect.isPending ? "Connecting scale" : "Connect scale"}
+          </button>
+        )}
+        {note && <span className="lbl" role="status">{note}</span>}
+      </div>
+    );
+  }
+  const hasTarget = target != null && target > 0;
   return (
     <div className="read__cell read__cell--cup">
-      <div className="read__l read__l--cup">
-        <span className="lbl">{needsScale ? "Connect scale" : "In cup g"}</span>
-        {note && (
-          <span className="lbl lbl--note" role="status" aria-live="polite">
-            {note}
-          </span>
-        )}
-      </div>
+      <div className="read__l"><span className="lbl">In cup g</span></div>
       <div className="read__cup-row">
-        {needsScale ? (
-          <button type="button" className="tare tare--icon" onClick={onConnect}
-            disabled={connect.isPending} aria-label={connect.isPending ? "Connecting scale" : "Connect scale"}
-            title={connect.isPending ? "Connecting scale" : "Connect scale"}>
-            <ConnectScaleIcon />
-          </button>
-        ) : (
-          <>
-            <span className="read__v num read__v--weight" aria-label={
-              pulling && target != null && target > 0
-                ? `${weight === null ? "no weight" : `${weight.toFixed(1)} grams`}, target ${target} grams`
-                : undefined
-            }>
-              {weight === null ? "—" : pulling && target != null && target > 0 ? `${weight.toFixed(1)}g` : weight.toFixed(1)}
-              {pulling && target != null && target > 0 && (
-                <span className="read__target"> / {target}g</span>
-              )}
-            </span>
-            {!pulling && <button type="button" className="tare" onClick={onTare} disabled={tare.isPending}>Tare</button>}
-          </>
-        )}
+        <span className="read__v num read__v--weight" aria-label={hasTarget
+          ? `${weight === null ? "no weight" : `${weight.toFixed(1)} grams`}, target ${target} grams`
+          : undefined}>
+          {weight === null ? "—" : hasTarget ? `${weight.toFixed(1)}g` : weight.toFixed(1)}
+          {hasTarget && <span className="read__target"> / {target}g</span>}
+        </span>
       </div>
     </div>
   );
@@ -534,7 +530,15 @@ export function BrewView({
         flushLeft={flushLeft} weight={scaleConnected ? weight : null} onStop={() => void stop()}
         stopping={stopping} purging={purging} stopError={stopError} /> : idleUtility ? null : <div className="live">
         <BrewGraph workflow={workflow} trace={trace} live={pulling} elapsed={elapsed} timestamp={pulling ? snapshot.timestamp : ""}>
-          {(ghost) => (
+          {(ghost) => !pulling ? (
+            <div className="brew-plan">
+              <InCup weight={weight} connected={scaleConnected} pulling={false} />
+              <div className="brew-plan__key">
+                <span className="lbl">Pressure bar</span>
+                <span className="lbl">Flow mL/s</span>
+              </div>
+            </div>
+          ) : (
             <div className="read">
               <Read slot="time" label={<span className="lbl">{PHASE[snapshot.state.substate] ?? "Time"} s</span>} value={elapsed.toFixed(1)} />
               <InCup weight={weight} connected={scaleConnected} pulling={pulling} target={ctx?.targetYield} />
