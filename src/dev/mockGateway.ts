@@ -5,6 +5,8 @@
  * because the real skin cannot start espresso. Never imported by a build.
  */
 
+import { deepMerge as merge } from "./simDecaid";
+
 type Json = Record<string, unknown>;
 type Profile = { title: string; beverage_type: string; steps: { name?: string; seconds?: number | string }[] } & Json;
 
@@ -352,15 +354,6 @@ function requestState(next: string) {
 }
 
 // ---- REST ----
-
-function merge(base: Json, patch: Json): Json {
-  const out: Json = { ...base };
-  for (const [k, v] of Object.entries(patch)) {
-    const b = out[k];
-    out[k] = b && v && typeof b === "object" && typeof v === "object" && !Array.isArray(b) && !Array.isArray(v) ? merge(b as Json, v as Json) : v;
-  }
-  return out;
-}
 
 function route(method: string, path: string, body: unknown): [number, unknown] {
   const pathname = path.split("?")[0] ?? "";
