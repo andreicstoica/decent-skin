@@ -2065,17 +2065,17 @@ button, input, textarea, select { touch-action: manipulation; }
 
 /* ---- machine state gauge ---- */
 
-.dots { display: inline-flex; gap: 3px; align-items: center; flex: none; }
-.dots__c {
-  width: 5px;
-  height: 12px;
-  border-radius: 2px;
-  display: block;
-  background: hsl(var(--rule));
+.status--matrix {
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+  --heat: 28 94% 54%;
+  --ember: 14 87% 56%;
 }
-.dots__c--on { background: hsl(var(--fg)); }
-.dots__c--warm.dots__c--on { background: hsl(var(--accent)); }
-.dots__c--edge { animation: dotPulse 900ms ease-in-out infinite; }
+.dots { width: 159px; min-width: 0; flex: 0 1 auto; }
+.status__temp { color: hsl(var(--muted)); border-left: var(--rule-w) solid hsl(var(--rule)); padding-left: 12px; }
+.dots__edge { animation: heatDrift 1500ms var(--ease-in-out) infinite alternate; }
+@keyframes heatDrift { from { opacity: .16; } to { opacity: 1; } }
 
 @keyframes dotPulse {
   0%, 100% { opacity: 1; }
@@ -2116,7 +2116,7 @@ button, input, textarea, select { touch-action: manipulation; }
   .mode:active, .modebar__b:active, .step:active, .btn:active, .chip:active, .fav:active, .preset:active, .pin:active, .bagscan__picker:active { transform: none; }
   .status--warm .status__dot { animation: none; }
   .scrim, .modal { animation: none; }
-  .dots__c--edge { animation: none; }
+  .dots__edge { animation: none; }
   .chart__ghost-icon { transition: none; }
   .read__ghost:active .chart__ghost-icon { transform: none; }
 }
@@ -2125,6 +2125,7 @@ button, input, textarea, select { touch-action: manipulation; }
 
 @media (max-width: 1080px) {
   .topbar { gap: 8px; }
+  .status__temp { display: none; }
   .topbar__tabs { gap: 5px; }
   .beanbtn { max-width: 200px; }
   .tab { padding: 0 11px; }

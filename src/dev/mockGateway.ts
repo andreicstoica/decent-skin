@@ -670,7 +670,7 @@ function render() {
       mixTemp = 30 + (92 - 30) * p;
       steamTemp = 35 + (140 - 35) * p;
       if (elapsed < 4_000) emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "insufficient_data", remainingTimeMs: null });
-      else if (left > 0) emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "heating", remainingTimeMs: Math.ceil(left / 10_000) * 10_000 });
+      else if (left > 0) emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "heating", remainingTimeMs: Math.ceil(left / 1000) * 1000 });
       else {
         groupTemp = 92;
         mixTemp = 92;

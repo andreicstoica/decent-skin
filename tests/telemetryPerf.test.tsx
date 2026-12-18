@@ -138,3 +138,37 @@ describe("telemetry render isolation benchmark", () => {
     expect(identityDelta).toBe(0);
   });
 });
+
+test("idle warm-up preserves the shot graph and waits for readiness even at target", async () => {
+  const { ws } = setupGateway();
+  const { container } = render(<App />, { wrapper: queryWrapper() });
+  const plugin = "/plugins/time-to-ready.reaplugin/timeToReady";
+  await act(async () => {
+    ws.push("/machine/snapshot", { ...makeSnapshot(0), groupTemperature: 57 });
+    ws.push(plugin, { status: "heating", remainingTimeMs: 18000 });
+  });
+  expect(screen.getByText("Ready in 0:18")).toBeTruthy();
+  expect(screen.getByText("Pressure bar")).toBeTruthy();
+  const pixels = () => [...container.querySelectorAll(".dots rect")];
+  expect(pixels()).toHaveLength(200);
+  expect(pixels().filter((cell) => cell.getAttribute("fill")?.includes("--rule"))).toHaveLength(100);
+  act(() => ws.push("/machine/snapshot", makeSnapshot(1)));
+  expect(container.querySelector(".dots__edge")).toBeTruthy();
+  act(() => ws.push(plugin, { status: "reached", remainingTimeMs: 0 }));
+  expect(screen.getByText("Ready")).toBeTruthy();
+  expect(container.querySelector(".dots__edge")).toBeNull();
+  expect(pixels().every((cell) => cell.getAttribute("fill")?.includes("--ok"))).toBe(true);
+});
+
+test("the elapsed clock follows espresso and yields to a recovery estimate", async () => {
+  const { ws } = setupGateway();
+  render(<App />, { wrapper: queryWrapper() });
+  await act(async () => {
+    ws.push("/machine/snapshot", { ...makeSnapshot(0), state: { state: "espresso", substate: "pouring" } });
+  });
+  act(() => ws.push("/machine/snapshot", makeSnapshot(1)));
+  expect(screen.getByTitle("Since last shot").textContent).toBe("+0:00");
+  act(() => ws.push("/plugins/time-to-ready.reaplugin/timeToReady", { status: "heating", remainingTimeMs: 8000 }));
+  expect(screen.getByText("Ready in 0:08")).toBeTruthy();
+  expect(screen.queryByTitle("Since last shot")).toBeNull();
+});
