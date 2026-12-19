@@ -75,58 +75,10 @@ function Row({
   );
 }
 
-function Num({
-  id,
-  value,
-  step = 1,
-  onCommit,
-}: {
-  id: string;
-  value: number;
-  step?: number;
-  onCommit: (n: number) => void;
-}) {
+function Toggle({ id, on, onChange, disabled }: { id: string; on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <input
-      id={id}
-      className="field__in num"
-      type="number"
-      inputMode="decimal"
-      enterKeyHint="done"
-      step={step}
-      defaultValue={value}
-      key={value}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-      }}
-      onBlur={(e) => {
-        const n = Number.parseFloat(e.target.value);
-        if (!Number.isFinite(n)) {
-          e.target.value = String(value);
-          return;
-        }
-        if (n !== value) onCommit(n);
-      }}
-    />
-  );
-}
-
-function Toggle({ labelId, on, onChange, disabled }: { labelId: string; on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
-  return (
-    <div className="seg" role="group" aria-labelledby={labelId}>
-      {([false, true] as const).map((v) => (
-        <button
-          type="button"
-          key={String(v)}
-          className={`seg__b ${on === v ? "seg__b--on" : ""}`}
-          aria-pressed={on === v}
-          disabled={disabled}
-          onClick={() => on !== v && onChange(v)}
-        >
-          {v ? "On" : "Off"}
-        </button>
-      ))}
-    </div>
+    <input type="checkbox" role="switch" id={id} className="setting-switch"
+      checked={on} disabled={disabled} onChange={(event) => onChange(event.currentTarget.checked)} />
   );
 }
 
@@ -211,8 +163,8 @@ export function CubbyUpdates() {
       {typeof app?.automaticUpdateCheck === "boolean" && (
         <Row
           label="Automatic updates"
-          control={({ labelId }) => (
-            <Toggle labelId={labelId} on={app.automaticUpdateCheck} disabled={save.isPending}
+          control={({ id }) => (
+            <Toggle id={id} on={app.automaticUpdateCheck} disabled={save.isPending}
               onChange={(automaticUpdateCheck) => save.mutate({ automaticUpdateCheck })} />
           )}
         />
@@ -251,8 +203,8 @@ function PresenceSettings() {
         label="Auto-sleep after"
         unit="min"
         value={data.sleepTimeoutMinutes}
-        range={{ min: 0, max: 240, step: 1, places: 0 }}
-        formatValue={(v) => (v === 0 ? "Off" : String(v))}
+        range={{ min: 0, max: 240, step: 5, places: 0 }}
+        zeroLabel="Off"
         disabled={save.isPending}
         onCommit={(sleepTimeoutMinutes, settled) =>
           save.mutate(
@@ -263,16 +215,16 @@ function PresenceSettings() {
       />
       <Row
         label="Detect presence"
-        control={({ labelId }) => (
+        control={({ id }) => (
           <Toggle
-            labelId={labelId}
+            id={id}
             on={data.userPresenceEnabled}
             disabled={save.isPending}
             onChange={(userPresenceEnabled) => save.mutate({ userPresenceEnabled })}
           />
         )}
       />
-      <p className="row__sub">0 disables the idle sleep timer.</p>
+      <p className="row__sub">Choose Off to keep the machine awake.</p>
       {save.isError && <p className="err" role="alert">Could not save presence settings.</p>}
     </Group>
   );
@@ -529,12 +481,34 @@ export function SettingsView({
           <Tank water={effectiveWater} tankFullMm={tankFullMm} />
           {state && <Cleaning state={state} onCleaned={onCleaned} />}
           <GrinderSetup />
+          {machine && (
+            <Group title="Machine">
+              <NumberSlider
+                variant="field"
+                label="Fan threshold"
+                unit="°C"
+                value={machine.fan}
+                range={{ min: Math.min(30, Math.floor(machine.fan)), max: Math.max(65, Math.ceil(machine.fan)), step: 1, places: 0 }}
+                disabled={saveMachine.isPending}
+                onCommit={(fan, settled) => saveMachine.mutate({ fan }, { onSettled: settled })}
+              />
+              <NumberSlider
+                variant="field"
+                label="Full tank depth"
+                unit="mm"
+                value={skin.tankFullMm}
+                range={{ min: Math.min(30, Math.floor(skin.tankFullMm)), max: Math.max(120, Math.ceil(skin.tankFullMm)), step: 1, places: 0 }}
+                disabled={saveSkin.isPending}
+                onCommit={(tankFullMm, settled) => saveSkin.mutate({ tankFullMm }, { onSettled: settled })}
+              />
+            </Group>
+          )}
           <PluginSettings />
         </div>
 
         <div className="settings__col">
           {app && (
-            <Group title="Decaid">
+            <Group title="Decaid preferences">
               <Row
                 label="Theme"
                 control={({ labelId }) => (
@@ -567,8 +541,8 @@ export function SettingsView({
               />
               <Row
                 label="Keep screen awake"
-                control={({ labelId }) => (
-                  <Toggle labelId={labelId} on={app.keepAwake} onChange={(keepAwake) => saveApp.mutate({ keepAwake })} />
+                control={({ id }) => (
+                  <Toggle id={id} on={app.keepAwake} onChange={(keepAwake) => saveApp.mutate({ keepAwake })} />
                 )}
               />
               {app.scalePowerMode && (
@@ -590,9 +564,9 @@ export function SettingsView({
               )}
               <Row
                 label="Require scale to brew"
-                control={({ labelId }) => (
+                control={({ id }) => (
                   <Toggle
-                    labelId={labelId}
+                    id={id}
                     on={app.blockOnNoScale}
                     onChange={(blockOnNoScale) => saveApp.mutate({ blockOnNoScale })}
                   />
@@ -601,9 +575,9 @@ export function SettingsView({
               {app.blockTareDuringShot !== undefined && (
                 <Row
                   label="Block tare during shot"
-                  control={({ labelId }) => (
+                  control={({ id }) => (
                     <Toggle
-                      labelId={labelId}
+                      id={id}
                       on={Boolean(app.blockTareDuringShot)}
                       onChange={(blockTareDuringShot) => saveApp.mutate({ blockTareDuringShot })}
                     />
@@ -612,32 +586,15 @@ export function SettingsView({
               )}
               <Row
                 label="Stop hot water at weight"
-                control={({ labelId }) => (
+                control={({ id }) => (
                   <Toggle
-                    labelId={labelId}
+                    id={id}
                     on={app.stopHotWaterAtWeight}
                     onChange={(stopHotWaterAtWeight) => saveApp.mutate({ stopHotWaterAtWeight })}
                   />
                 )}
               />
               {saveApp.isError && <p className="err" role="alert">Could not save Decaid settings.</p>}
-            </Group>
-          )}
-
-          {machine && (
-            <Group title="Machine">
-              <Row
-                label="Fan threshold"
-                unit="°C"
-                control={({ id }) => <Num id={id} value={machine.fan} onCommit={(fan) => saveMachine.mutate({ fan })} />}
-              />
-              <Row
-                label="Full tank depth"
-                unit="mm"
-                control={({ id }) => (
-                  <Num id={id} value={skin.tankFullMm} onCommit={(tankFullMm) => saveSkin.mutate({ tankFullMm })} />
-                )}
-              />
             </Group>
           )}
 
@@ -648,7 +605,7 @@ export function SettingsView({
               unit="s"
               value={skin.minShotSeconds}
               range={{ min: 0, max: 60, step: 1, places: 0 }}
-              formatValue={(v) => (v === 0 ? "Off" : String(v))}
+              zeroLabel="Off"
               disabled={saveSkin.isPending}
               onCommit={(minShotSeconds, settled) =>
                 saveSkin.mutate(
@@ -657,7 +614,7 @@ export function SettingsView({
                 )
               }
             />
-            <p className="row__sub">Shorter shots are deleted and not rated. 0 keeps every shot.</p>
+            <p className="row__sub">Shorter shots are deleted without a rating. Choose Off to keep every shot.</p>
           </Group>
 
           <WakeSchedules />

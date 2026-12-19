@@ -13,11 +13,14 @@ Is it text?
  ├── A link or the selected state of an outline control → --accent-text
  └── An error message → --danger
 Is it a fill?
- ├── Page or card ground → --bg
+ ├── Page ground → --bg
+ ├── Tablet deck and top bar → --panel (falls back to --bg)
+ ├── Tablet controls → --control (falls back to --surface)
+ ├── Neutral selected tabs → --selected with --edge
  ├── Sunken input, segmented track, disabled button → --surface
  ├── Quiet tag ground → --faint
  ├── The selected choice in a set, or a running machine control → --accent (text on it: --accent-fg)
- ├── In use (loaded on the machine) → an --accent-text pill (`InUseBadge`), never the fill
+ ├── In use (loaded on the machine) → --accent-text (`InUseBadge`), never the fill
  ├── Destructive or stop action, urgent alert → --danger (text: --accent-fg)
  └── Press or hover wash → var(--veil) / var(--veil-strong) (already rgba)
 Is it a line?
@@ -55,12 +58,13 @@ cards and dialogs. Nothing else.
 
 ## Type
 
-- Families: `--font-sans` (Geist) for everything; `--font-mono` (Geist Mono)
-  only through `.lbl` and `.tag`.
-- Body is 14px. Secondary lines (`.row__sub`, `.err`, `.field__unit`) are
-  12px. Labels (`.lbl`) are 11px mono. Never go below 11px.
-- Live readouts: 44px primary (`.read__v`), 22px secondary. Utility timers
-  use `clamp(48px, 7vw, 84px)`.
+- Geist (`--font-sans`) sets controls, labels and measurements. Apply
+  `.num` to readings for tabular digits. Keep units beside their values.
+- Allo (`--font-title`) sets coffee, profile and grinder names, section
+  headings and dialog titles. Keep actions such as View all in Geist.
+- Body is 14px. Labels are 13px on tablets and 11px on compact screens.
+- Live readouts are 44px primary and 28px secondary on tablets.
+  Utility timers use `clamp(48px, 7vw, 84px)`.
 - Inputs are 16px (`.field__in`) so iOS does not zoom on focus.
 
 ## Layers

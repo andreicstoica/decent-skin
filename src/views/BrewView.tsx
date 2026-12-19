@@ -248,6 +248,7 @@ function InCup({
       <div className="scale-setup">
         {connected ? (
           <>
+            <span className="lbl">Scale</span>
             <span className="num">{weight === null ? "—" : weight.toFixed(1)} g</span>
             <button type="button" className="tare" onClick={onTare} disabled={tare.isPending}>Tare</button>
           </>
@@ -264,7 +265,7 @@ function InCup({
   const hasTarget = target != null && target > 0;
   return (
     <div className="read__cell read__cell--cup">
-      <div className="read__l"><span className="lbl">In cup g</span></div>
+      <div className="read__l"><span className="lbl">{hasTarget ? "In cup" : "In cup g"}</span></div>
       <div className="read__cup-row">
         <span className="read__v num read__v--weight" aria-label={hasTarget
           ? `${weight === null ? "no weight" : `${weight.toFixed(1)} grams`}, target ${target} grams`
@@ -532,11 +533,11 @@ export function BrewView({
         <BrewGraph workflow={workflow} trace={trace} live={pulling} elapsed={elapsed} timestamp={pulling ? snapshot.timestamp : ""}>
           {(ghost) => !pulling ? (
             <div className="brew-plan">
-              <InCup weight={weight} connected={scaleConnected} pulling={false} />
               <div className="brew-plan__key">
                 <span className="lbl">Pressure bar</span>
                 <span className="lbl">Flow mL/s</span>
               </div>
+              <InCup weight={weight} connected={scaleConnected} pulling={false} />
             </div>
           ) : (
             <div className="read">

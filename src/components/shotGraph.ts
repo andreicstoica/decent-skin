@@ -223,3 +223,23 @@ export function yDomain(traces: TracePoint[][], goals: number[] = []) {
   // and grow in single units (with headroom) once a channel reaches 9.
   return { min: 0, max: high < 9 ? 10 : Math.max(11, Math.ceil(high + 1)) };
 }
+
+// Only label sustained setpoints. A ramp can pass through many temporary values.
+export function targetBars(points: TracePoint[]) {
+  return (["targetPressure", "targetFlow"] as const).flatMap((key) => {
+    const bars: { key: typeof key; value: number; start: number; end: number }[] = [];
+    let active: (typeof bars)[number] | undefined;
+    for (const point of points) {
+      const value = point[key];
+      if (!finite(value) || !finite(point.t) || point.t < 0) {
+        active = undefined;
+      } else if (active && active.value === value && point.t > active.end) {
+        active.end = point.t;
+      } else {
+        active = { key, value, start: point.t, end: point.t };
+        bars.push(active);
+      }
+    }
+    return bars.filter(({ start, end }) => end > start);
+  });
+}

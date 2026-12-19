@@ -25,8 +25,10 @@ Read the topic file for the task you are doing. Each one traces to code.
    button class drifts within one release.
 3. **Touch targets are at least 44px** (`--hit`). The tablet is used with wet
    hands, mid-shot. Small text is fine; small targets are not.
-4. **Numbers use `.num`** (tabular figures). Live values change every 100ms;
-   proportional digits make them jitter sideways.
+4. **Geist for UI, Allo for names and headings.** Use `.num` for tabular
+   Geist digits and `.lbl` for secondary labels. Keep units with their
+   values. Allo belongs to the shared title selectors in `src/index.css`.
+   Live readings change every 100ms and need stable digit widths.
 5. **Browser floor is Chrome 90 and Safari 14.** No `oklch`, `color-mix`,
    `:has()`, CSS nesting, `text-wrap`, container queries, or
    `@starting-style`. The header of `src/index.css` lists what is allowed.
@@ -38,6 +40,22 @@ Read the topic file for the task you are doing. Each one traces to code.
    wraps or truncates the unit away from its number.
 8. **Phone rules live only in the `max-width: 760px` and `640px` blocks** at
    the end of `src/index.css`. Do not change tablet layout to fix the phone.
+
+## Tablet hierarchy
+
+- Align the coffee name and muted roaster on one left edge. Put All Shots
+  and the timestamp above the shot summary. Lead with actual dose, yield,
+  time and ratio. Keep targets in the secondary row.
+- Keep controls on `--control`, the deck on `--panel` and neutral selections
+  on `--selected` with the shared `--edge`. System and manual dark mode
+  share the same token values. See [tokens](docs/design/tokens.md) for light fallbacks.
+- Use `ShotChart` for live pulls and saved shots. Label sustained pump
+  targets in bar or mL/s when space permits. Leave measured lines solid
+  and the ghost faint. A scale reading of zero requires a connected scale.
+
+Run `npm run check:design` for the typography and theme checks in
+`scripts/check-design.mjs`. Both lint and the test suite run this check.
+Add a regression case in `tests/checkDesign.test.ts` for each new constraint.
 
 ## Before you ship UI
 

@@ -5,6 +5,8 @@ import App from "./App";
 import "./index.css";
 
 const queryClient = new QueryClient();
+// Unsaved annotations should survive navigation for the whole tablet session.
+queryClient.setQueryDefaults(["shot-draft"], { gcTime: Infinity });
 
 function render() {
   createRoot(document.getElementById("root")!).render(

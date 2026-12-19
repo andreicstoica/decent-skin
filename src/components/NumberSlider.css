@@ -113,3 +113,13 @@
     transform: translate(-50%, -50%);
   }
 }
+
+.slider__unit { font: 500 14px var(--font-sans); color: hsl(var(--muted)); letter-spacing: 0; }
+
+@media (min-width: 960px) {
+  .settings .field--slider { flex-wrap: nowrap; align-items: stretch; gap: 0; }
+  .settings .slider__control, .settings .slider__bounds { max-width: none; }
+  .slider__heading { align-items: baseline; justify-content: flex-start; gap: 12px; }
+  .slider__heading .lbl { font-size: 15px; }
+  .slider__heading .dial__v { font-size: 20px; line-height: 1.2; }
+}

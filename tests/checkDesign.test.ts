@@ -38,3 +38,23 @@ describe("check-design", () => {
     expect(issues.some((msg) => msg.includes("raw color"))).toBe(true);
   });
 });
+
+describe("tablet design rules", () => {
+  const css = (source: string) => checkCssSource(source, "src/views/Test.css");
+
+  test("reserves Allo for names and headings and keeps digits tabular", () => {
+    expect(css(".num { font-family: var(--font-title); }")).not.toEqual([]);
+    expect(css(".lbl { font: 500 14px Allo; }")).not.toEqual([]);
+    expect(css(".value { font-variant-numeric: proportional-nums; }")).not.toEqual([]);
+    expect(css(".btn { font-family: var(--font-mono); }")).not.toEqual([]);
+    expect(css(".dial { font: 500 18px var(--font-sans); }")).toEqual([]);
+    expect(checkTsSource('const style = { fontFamily: "Allo" };', "src/views/Test.tsx")).not.toEqual([]);
+  });
+
+  test("rejects local palette overrides and raw HSL even without a trailing semicolon", () => {
+    expect(css(".panel { --control: 0 0% 10% }")).not.toEqual([]);
+    expect(css(".panel { background: hsl(225 8% 14%) }")).not.toEqual([]);
+    expect(css(".panel { background: hsl(var(--control, var(--surface))) }")).toEqual([]);
+    expect(css('@media (prefers-color-scheme: dark) { .card { color: hsl(var(--fg)) } }')).not.toEqual([]);
+  });
+});

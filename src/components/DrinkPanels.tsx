@@ -67,7 +67,7 @@ export function SteamPanel() {
       </div>
       <div className="dials drink__dials" key={active.id}>
         <NumberSlider
-          label="Flow mL/s"
+          label="Flow" unit="mL/s"
           value={applied?.flow ?? active.flow}
           range={STEAM_RANGE.flow}
           disabled={!heaterOn || select.isPending || update.isPending}
@@ -75,7 +75,7 @@ export function SteamPanel() {
         />
         <NumberSlider
           ruled
-          label="Temp °C"
+          label="Temp" unit="°C"
           value={heaterOn ? applied?.targetTemperature : active.targetTemperature}
           range={STEAM_RANGE.temp}
           disabled={!heaterOn || select.isPending || update.isPending}
@@ -83,7 +83,7 @@ export function SteamPanel() {
         />
         <NumberSlider
           ruled
-          label="Duration s"
+          label="Duration" unit="s"
           value={applied?.duration ?? active.duration}
           range={STEAM_RANGE.duration}
           disabled={!heaterOn || select.isPending || update.isPending}
@@ -145,7 +145,7 @@ export function WaterPanel() {
       <div className="dials drink__dials" key={custom ? "custom" : active.id}>
         <NumberSlider
           disabled={busy}
-          label="Volume mL"
+          label="Volume" unit="mL"
           value={volume}
           range={WATER_RANGE.volume}
           onCommit={(v, settled) => save({ volume: v }, settled)}
@@ -153,7 +153,7 @@ export function WaterPanel() {
         <NumberSlider
           disabled={busy}
           ruled
-          label="Temp °C"
+          label="Temp" unit="°C"
           value={temp}
           range={WATER_RANGE.temp}
           onCommit={(targetTemperature, settled) => save({ targetTemperature }, settled)}
@@ -161,7 +161,7 @@ export function WaterPanel() {
         <NumberSlider
           disabled={busy}
           ruled
-          label="Flow mL/s"
+          label="Flow" unit="mL/s"
           value={flow}
           range={WATER_RANGE.flow}
           onCommit={(f, settled) => save({ flow: f }, settled)}
@@ -169,7 +169,7 @@ export function WaterPanel() {
         <NumberSlider
           disabled={busy}
           ruled
-          label="Duration s"
+          label="Duration" unit="s"
           value={duration}
           range={WATER_RANGE.duration}
           onCommit={(d, settled) => save({ duration: d }, settled)}
@@ -184,9 +184,9 @@ export function FlushPanel({ flushing }: { flushing: boolean }) {
   const { presets, applied, activeId, mutation, failed } = useFlushPresets();
   const busy = mutation.isPending || !presets;
   const fields = [
-    { field: "targetTemperature", label: "Temp °C", range: FLUSH_RANGE.temp },
-    { field: "duration", label: "Duration s", range: FLUSH_RANGE.duration },
-    { field: "flow", label: "Flow mL/s", range: FLUSH_RANGE.flow },
+    { field: "targetTemperature", label: "Temp", unit: "°C", range: FLUSH_RANGE.temp },
+    { field: "duration", label: "Duration", unit: "s", range: FLUSH_RANGE.duration },
+    { field: "flow", label: "Flow", unit: "mL/s", range: FLUSH_RANGE.flow },
   ] as const;
 
   return (
@@ -204,12 +204,12 @@ export function FlushPanel({ flushing }: { flushing: boolean }) {
         ))}
       </div>
       <div className="dials drink__dials flush__dials" aria-busy={busy}>
-        {fields.map(({ field, label, range }) => {
+        {fields.map(({ field, label, unit, range }) => {
           const value = applied?.[field];
           // Commit on release; the countdown continues to use applied workflow values.
           const editable = !busy && value !== undefined && !(flushing && field === "duration");
           return (
-            <NumberSlider key={field} label={label} value={value} range={range}
+            <NumberSlider key={field} label={label} unit={unit} value={value} range={range}
               disabled={!editable}
               onCommit={(next, settled) => mutation.mutate({ id: activeId, patch: { [field]: next } }, { onSettled: settled })}
             />

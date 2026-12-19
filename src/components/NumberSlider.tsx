@@ -21,7 +21,7 @@ export function NumberSlider({
   ruled,
   variant = "dial",
   unit,
-  formatValue,
+  zeroLabel,
   onPreview,
   onCommit,
 }: {
@@ -32,7 +32,7 @@ export function NumberSlider({
   ruled?: boolean;
   variant?: "dial" | "field";
   unit?: string;
-  formatValue?: (value: number) => string;
+  zeroLabel?: string;
   onPreview?: (draft: number | null) => void;
   onCommit: (value: number, settled: () => void) => void;
 }) {
@@ -51,8 +51,8 @@ export function NumberSlider({
   const shown = draft ?? (available ? value : undefined);
   const span = range.max - range.min;
   const fraction = shown === undefined || span <= 0 ? 0 : clamp((shown - range.min) / span, 0, 1);
-  const display =
-    shown === undefined ? "—" : formatValue ? formatValue(shown) : shown.toFixed(range.places);
+  const showLabel = shown === 0 && zeroLabel !== undefined;
+  const display = showLabel ? zeroLabel : shown?.toFixed(range.places) ?? "—";
 
   const clearStretchStyles = () => {
     const el = visualRef.current;
@@ -159,10 +159,10 @@ export function NumberSlider({
       <div className="slider__heading">
         <label className={isField ? "row__title" : "lbl"} htmlFor={id}>
           {label}
-          {isField && unit && <span className="field__unit">{" "}{unit}</span>}
         </label>
         <output className="dial__v num" htmlFor={id}>
           {display}
+          {unit && shown !== undefined && !showLabel && <span className="slider__unit"> {unit}</span>}
         </output>
       </div>
       <div
@@ -172,7 +172,9 @@ export function NumberSlider({
         <input
           id={id}
           className="slider__input"
+          aria-valuetext={showLabel ? zeroLabel : undefined}
           type="range"
+          aria-label={unit ? `${label} ${unit}` : undefined}
           min={range.min}
           max={range.max}
           step={range.step}
@@ -227,7 +229,7 @@ export function NumberSlider({
         </div>
       </div>
       <div className="slider__bounds num" aria-hidden="true">
-        <span>{range.min.toFixed(range.places)}</span>
+        <span>{range.min === 0 && zeroLabel ? zeroLabel : range.min.toFixed(range.places)}</span>
         <span>{range.max.toFixed(range.places)}</span>
       </div>
     </div>

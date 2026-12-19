@@ -2,6 +2,10 @@
 
 A custom skin for the Decent Espresso machine, built on [Decaid](https://github.com/decentespresso/decaid). It includes live shot traces, shot history and ratings, a bean library, and profile favorites.
 
+[![Cubby on a Decent Espresso tablet. Watch the warm-up, a live shot with a ghost trace, and the recipe library.](docs/community/teaser.webp)](docs/community/cubby.mp4?raw=true)
+
+[Watch with sound (24 seconds, 1080p MP4)](docs/community/cubby.mp4?raw=true) · [Cubby on Decent Commons](https://decentespresso.com/commons/skins/cubby-skin)
+
 ## Install on your tablet
 
 1. Open **Decaid → Launcher → Skins → ⚙ → Install skin → GitHub Release**.

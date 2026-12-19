@@ -6,18 +6,16 @@
  */
 
 import { deepMerge as merge } from "./simDecaid";
+import { extraProfiles, extraction, measurements, milky, mockHistory, turbo } from "./mockShots";
 
 type Json = Record<string, unknown>;
 type Profile = { title: string; beverage_type: string; steps: { name?: string; seconds?: number | string }[] } & Json;
 
 const KEY = "cubby-mock";
-const MILKY_PROFILE: Profile = { title: "Flow profile for milky drinks", beverage_type: "espresso", target_weight: 36, steps: [{ name: "Fill", seconds: 8 }, { name: "Pour", seconds: 22 }] };
 const profiles: { id: string; isDefault: boolean; visibility: string; profile: Profile }[] = [
-  { id: "p-milky", isDefault: true, visibility: "visible", profile: MILKY_PROFILE },
-  { id: "p-turbo", isDefault: false, visibility: "visible", profile: { title: "Sey Turbo", beverage_type: "espresso", target_weight: 40, steps: [{ name: "Pour", seconds: 18 }] } },
-  { id: "p-classic", isDefault: false, visibility: "visible", profile: { title: "Classic 9 bar", beverage_type: "espresso", target_weight: 36, steps: [{ name: "Preinfusion", seconds: 6 }, { name: "Pour", seconds: 24 }] } },
-  { id: "p-bloom", isDefault: false, visibility: "visible", profile: { title: "Blooming espresso", beverage_type: "espresso", target_weight: 45, steps: [{ name: "Fill", seconds: 5 }, { name: "Bloom", seconds: 20 }, { name: "Pour", seconds: 22 }] } },
-  { id: "p-lever", isDefault: false, visibility: "visible", profile: { title: "Lever", beverage_type: "espresso", target_weight: 38, steps: [{ name: "Fill", seconds: 7 }, { name: "Pour", seconds: 25 }] } },
+  { id: "p-milky", isDefault: true, visibility: "visible", profile: milky },
+  { id: "p-turbo", isDefault: false, visibility: "visible", profile: turbo },
+  ...extraProfiles.map(item => ({ ...item, isDefault: false, visibility: "visible" })),
   {
     id: "p-clean", isDefault: true, visibility: "hidden",
     profile: {
@@ -28,6 +26,7 @@ const profiles: { id: string; isDefault: boolean; visibility: string; profile: P
 ];
 
 interface State {
+  historySeeded?: boolean;
   machine: string;
   substate: string;
   workflow: Json & { profile: Profile; rinseData: { duration: number; targetTemperature: number; flow: number } };
@@ -39,21 +38,11 @@ interface State {
   presence: { userPresenceEnabled: boolean; sleepTimeoutMinutes: number };
 }
 
-const initialBeans = (): (Json & { id: string })[] => [
-  { id: "bean-neon", roaster: "September", name: "Neon Sorbet", country: "Ethiopia", processing: "Natural" },
-  { id: "bean-sey", roaster: "Sey", name: "Worka", country: "Ethiopia", processing: "Washed" },
-];
-
-const initialBatches = (): (Json & { id: string; beanId: string })[] => [
-  { id: "batch-neon", beanId: "bean-neon", roastDate: "2026-11-01T00:00:00.000Z", weightRemaining: 180 },
-  { id: "batch-sey", beanId: "bean-sey", roastDate: "2026-10-20T00:00:00.000Z", weightRemaining: 250, frozen: true },
-];
-
 const initial = (): State => ({
   machine: "idle",
   substate: "idle",
   workflow: {
-    id: "wf", profile: MILKY_PROFILE,
+    id: "wf", profile: milky,
     context: {
       coffeeName: "Neon Sorbet", coffeeRoaster: "September", beanBatchId: "batch-neon",
       targetDoseWeight: 18, targetYield: 36, grinderSetting: "12",
@@ -65,20 +54,45 @@ const initial = (): State => ({
   },
   store: {
     "/store/decent-skin": {
-      favorites: { favoriteIds: ["p-milky", "p-turbo", "p-classic", "p-bloom", "p-lever"], oneOffReturnId: null },
+      favorites: { favoriteIds: ["p-milky", "p-turbo", ...extraProfiles.map(item => item.id)], oneOffReturnId: null },
     },
   },
-  beans: initialBeans(),
-  batches: initialBatches(),
-  shots: [sampleShot()],
-  speed: 5,
+  historySeeded: true,
+  ...mockHistory(),
+  speed: 1,
   presence: { userPresenceEnabled: true, sleepTimeoutMinutes: 30 },
 });
 
 let state: State = (() => {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as State | null;
-    return saved ? { ...initial(), ...saved, machine: "idle", substate: "idle" } : initial();
+    if (!saved) return initial();
+    if (!saved.historySeeded) {
+      const history = mockHistory();
+      function appendMissing<T extends { id: string }>(items: T[], seed: T[]) {
+        const ids = new Set(items.map((item) => item.id));
+        items.push(...seed.filter((item) => !ids.has(item.id)));
+      }
+      appendMissing(saved.beans, history.beans);
+      appendMissing(saved.batches, history.batches);
+      appendMissing(saved.shots, history.shots);
+      saved.shots.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+      // Upgrade only the two original placeholders, preserving custom steps.
+      const { profile } = saved.workflow;
+      const oldSteps = profile.title === milky.title ? [{ name: "Fill", seconds: 8 }, { name: "Pour", seconds: 22 }]
+        : profile.title === turbo.title ? [{ name: "Pour", seconds: 18 }] : null;
+      if (oldSteps && JSON.stringify(profile.steps) === JSON.stringify(oldSteps)) {
+        profile.steps = profile.title === milky.title ? milky.steps : turbo.steps;
+      }
+      saved.historySeeded = true;
+    }
+    // Match only the original mock steps, leaving user-edited workflows intact.
+    const active = saved.workflow.profile;
+    const seed = [milky, turbo].find((item) => item.title === active.title);
+    if (seed && JSON.stringify(active.steps) === JSON.stringify(seed.steps.map(({ transition: _transition, ...step }) => step))) {
+      active.steps = seed.steps;
+    }
+    return { ...saved, machine: "idle", substate: "idle" };
   } catch {
     return initial();
   }
@@ -89,7 +103,7 @@ const grinders = [
 ];
 const devices = [
   { id: "de1", name: "DE1", type: "machine", state: "connected", available: true },
-  { id: "scale", name: "Half Decent Scale", type: "scale", state: "disconnected", available: true },
+  { id: "scale", name: "Half Decent Scale", type: "scale", state: "connected", available: true },
 ];
 const mockPlugins: {
   id: string;
@@ -182,37 +196,6 @@ function redactedPluginSettings(pluginId: string): Json {
   return out;
 }
 
-function sampleShot() {
-  const start = Date.parse("2026-11-28T15:04:00.000Z");
-  const at = (s: number, substate: string) => ({
-    machine: {
-      timestamp: new Date(start + s * 1000).toISOString(),
-      state: { substate },
-      pressure: Math.min(9, s * 0.6),
-      flow: s < 6 ? 3.2 : 1.8,
-      targetPressure: 8,
-      targetFlow: 2,
-    },
-    scale: { weight: Math.max(0, s - 6) * 1.6, weightFlow: s < 6 ? 0 : 1.6 },
-  });
-  const frames = Array.from({ length: 28 }, (_, i) => at(i, i < 8 ? "preinfusion" : "pouring"));
-  return {
-    id: "shot-demo",
-    timestamp: new Date(start).toISOString(),
-    stopReason: "targetWeight",
-    workflow: {
-      profile: { title: "Sey Turbo" },
-      context: {
-        coffeeName: "Neon Sorbet", coffeeRoaster: "September", beanBatchId: "batch-neon",
-        grinderSetting: "12", grinderModel: "Niche Zero", grinderId: "grinder-niche",
-        targetDoseWeight: 18, targetYield: 36,
-      },
-    },
-    measurements: [...frames, at(28, "pouringDone")],
-    annotations: { enjoyment: 8, espressoNotes: "Sweet, then cocoa." },
-  };
-}
-
 const save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode */ }
 };
@@ -223,6 +206,12 @@ type Listener = { path: string; deliver: (frame: unknown) => void };
 const listeners = new Set<Listener>();
 const emit = (path: string, frame: unknown) => listeners.forEach((l) => l.path.endsWith(path) && l.deliver(frame));
 
+const water = { currentLevel: 48, refillLevel: 12 };
+const settings = {
+  gatewayMode: "tracking", themeMode: "system", preferredMachineId: "de1",
+  keepAwake: true, blockOnNoScale: true, stopHotWaterAtWeight: false, automaticUpdateCheck: true,
+};
+const machineSettings = { fan: 50, usb: false, flushTemp: 90, flushTimeout: 5, flushFlow: 6, hotWaterFlow: 8, steamFlow: 1.5, tankTemp: 0 };
 let workflowRevision = 0;
 const mockUpdate = { phase: "available", currentVersion: "0.9.3", latestVersion: "0.9.4", releaseUrl: "https://github.com/decentespresso/decaid/releases/tag/v0.9.4", installable: true };
 const workflowEvent = (event: string) => ({ version: 1, id: crypto.randomUUID(), timestamp: new Date().toISOString(), event, data: { revision: workflowRevision, workflow: state.workflow } });
@@ -248,8 +237,9 @@ class MockSocket extends EventTarget {
       this.readyState = 1;
       this.onopen?.(new Event("open"));
       if (url.endsWith("/app/events")) this.listener.deliver(workflowEvent("workflow.snapshot"));
+      if (url.endsWith("/machine/waterLevels")) this.listener.deliver(water);
       if (url.endsWith("/update")) this.listener.deliver(mockUpdate);
-      if (url.includes("/scale/snapshot")) this.listener.deliver({ status: "disconnected" });
+      if (url.includes("/scale/snapshot")) this.listener.deliver({ status: scaleConnected ? "connected" : "disconnected" });
     }, 30);
   }
   send(raw: string) {
@@ -267,12 +257,14 @@ class MockSocket extends EventTarget {
   }
 }
 
-/** A plausible shot shape so the live line and the ghost have something to draw. Each pull varies a little. */
-let pullVariation = 1;
-function shotCurve(seconds: number) {
-  const pressure = Math.min(9, seconds * 1.4) * pullVariation;
-  const flow = seconds < 6 ? 4 - seconds * 0.4 : 1.6 + 0.4 * Math.sin(seconds / 4);
-  return { pressure, flow, weightFlow: seconds < 7 ? 0 : flow * 0.9 };
+let scaleConnected = true;
+let scaleWeight = 0;
+function connectScale(connected: boolean) {
+  scaleConnected = connected;
+  const status = connected ? "connected" : "disconnected";
+  devices.find((device) => device.id === "scale")!.state = status;
+  emit("/scale/snapshot", { status });
+  render();
 }
 const nominalSeconds = () => (pull ? ((Date.now() - pull.startedAt) * state.speed) / 1000 : 0);
 
@@ -282,21 +274,25 @@ let steamTemp = 140;
 let heatTick: number | undefined;
 
 setInterval(() => {
-  const pouring = state.machine === "espresso";
-  const curve = shotCurve(nominalSeconds());
+  const t = nominalSeconds();
+  const curve = pull?.sample(t);
+  const timestamp = new Date().toISOString();
+  if (curve) scaleWeight = curve.weight;
+  if (scaleConnected) emit("/scale/snapshot", { timestamp, weight: scaleWeight, weightFlow: curve?.weightFlow ?? 0, battery: 86, timerValue: t });
   emit("/machine/snapshot", {
-    timestamp: new Date().toISOString(),
-    state: { state: state.machine, substate: state.substate },
-    flow: pouring ? curve.flow : 0, pressure: pouring ? curve.pressure : 0, targetFlow: 0, targetPressure: 0,
+    timestamp,
+    state: { state: state.machine, substate: curve?.substate ?? state.substate },
+    flow: curve?.flow ?? 0, pressure: curve?.pressure ?? 0,
+    targetFlow: curve?.targetFlow ?? 0, targetPressure: curve?.targetPressure ?? 0,
     mixTemperature: mixTemp, groupTemperature: groupTemp, targetMixTemperature: 92, targetGroupTemperature: 92,
-    profileFrame: 0, steamTemperature: steamTemp,
+    profileFrame: curve?.profileFrame ?? 0, steamTemperature: steamTemp,
   });
 }, 200);
 
 // ---- machine ----
 
 let timer: number | undefined;
-let pull: { id: string; startedAt: number; seconds: number } | null = null;
+let pull: { id: string; startedAt: number; seconds: number; sample: ReturnType<typeof extraction> } | null = null;
 
 function setMachine(machine: string, substate = machine === "espresso" ? "pouring" : "idle") {
   state.machine = machine;
@@ -312,34 +308,33 @@ function runFor(seconds: number, then: () => void) {
 function finishPull() {
   if (!pull) return;
   const nominal = Math.min(pull.seconds, ((Date.now() - pull.startedAt) * state.speed) / 1000);
-  const id = pull.id;
+  const { id, sample } = pull;
   const start = Date.now() - nominal * 1000;
+  scaleWeight = sample(nominal).weight;
   pull = null;
   if (state.workflow.profile.beverage_type !== "cleaning") {
-    const at = (s: number, substate: string) => {
-      const c = shotCurve(s);
-      return { machine: { timestamp: new Date(start + s * 1000).toISOString(), state: { substate }, pressure: c.pressure, flow: c.flow }, scale: { weightFlow: c.weightFlow } };
-    };
-    const frames = Array.from({ length: Math.max(2, Math.floor(nominal * 2)) }, (_, i) => at(i / 2, i / 2 < 6 ? "preinfusion" : "pouring"));
     state.shots.unshift({
       id, timestamp: new Date(start).toISOString(), stopReason: "machineEnded",
       workflow: { profile: state.workflow.profile, context: state.workflow.context },
-      measurements: [...frames, at(nominal + 1, "pouringDone")], annotations: {},
+      measurements: measurements(start, nominal, sample, scaleConnected),
+      annotations: scaleConnected ? { actualYield: scaleWeight } : {},
     });
   }
   setMachine("idle");
   save();
-  emit("/machine/shotState", { event: "state", state: "finished", shotId: id, timestamp: new Date().toISOString(), scaleConnected: false, scaleLost: false, machineHasAutonomousSAW: false });
+  emit("/machine/shotState", { event: "state", state: "finished", shotId: id, timestamp: new Date().toISOString(), scaleConnected, scaleLost: false, machineHasAutonomousSAW: false });
 }
 
 function pressGroupHead(seconds?: number) {
   if (state.machine !== "idle") return;
-  const total = seconds ?? state.workflow.profile.steps.reduce((sum, step) => sum + Number(step.seconds ?? 0), 0);
-  pull = { id: `shot-${Date.now()}`, startedAt: Date.now(), seconds: total };
-  pullVariation = 0.85 + Math.random() * 0.25;
+  const { profile, context } = state.workflow;
+  const duration = profile.steps.reduce((sum, step) => sum + Number(step.seconds ?? 0), 0);
+  const total = seconds ?? duration;
+  const target = Number((context as Json)?.targetYield ?? profile.target_weight ?? 36);
+  const sample = extraction(profile.title, duration || 30, target, Math.random() - 0.8);
+  pull = { id: `shot-${Date.now()}`, startedAt: Date.now(), seconds: total, sample };
   setMachine("espresso", "preinfusion");
-  emit("/machine/shotState", { event: "state", state: "pouring", shotId: pull.id, timestamp: new Date().toISOString(), scaleConnected: false, scaleLost: false, machineHasAutonomousSAW: false });
-  window.setTimeout(() => state.machine === "espresso" && setMachine("espresso", "pouring"), 400);
+  emit("/machine/shotState", { event: "state", state: "pouring", shotId: pull.id, timestamp: new Date().toISOString(), scaleConnected, scaleLost: false, machineHasAutonomousSAW: false });
   runFor(total, finishPull);
 }
 
@@ -352,7 +347,7 @@ function requestState(next: string) {
     return;
   }
   setMachine(next);
-  const seconds = next === "flush" ? state.workflow.rinseData.duration : next === "steam" || next === "hotWater" ? 30 : 0;
+  const seconds = next === "flush" ? state.workflow.rinseData.duration : next === "steam" ? Number((state.workflow.steamSettings as Json).duration) : next === "hotWater" ? 30 : 0;
   if (seconds > 0) runFor(seconds, () => setMachine("idle"));
 }
 
@@ -404,7 +399,13 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
     save();
     return [200, {}];
   }
-  if (pathname === "/shots") return [200, { items: state.shots, total: state.shots.length }];
+  if (pathname === "/shots") {
+    const query = new URLSearchParams(path.split("?")[1]);
+    const offset = Number(query.get("offset") ?? 0);
+    const limit = Number(query.get("limit") ?? state.shots.length);
+    const items = state.shots.slice(offset, offset + limit).map(({ measurements: _frames, ...summary }) => summary);
+    return [200, { items, total: state.shots.length }];
+  }
   if (pathname === "/shots/latest") return state.shots[0] ? [200, state.shots[0]] : [404, { error: "none" }];
   if (pathname.startsWith("/shots/")) {
     const id = decodeURIComponent(pathname.slice("/shots/".length));
@@ -550,7 +551,18 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
       },
     }];
   }
-  if (pathname === "/settings") return [200, { gatewayMode: "tracking", themeMode: "system", preferredMachineId: "de1" }];
+  if (pathname === "/settings" || pathname === "/machine/settings") {
+    const current = pathname === "/settings" ? settings : machineSettings;
+    if (method === "POST") Object.assign(current, body);
+    return [200, current];
+  }
+  if (pathname === "/machine/waterLevels") {
+    if (method === "POST") {
+      Object.assign(water, body);
+      emit(pathname, water);
+    }
+    return [200, water];
+  }
   if (pathname === "/beans") {
     if (method === "POST") {
       const input = (body ?? {}) as Json;
@@ -612,8 +624,17 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
     return [200, state.batches[idx]];
   }
   if (pathname === "/grinders") return [200, grinders];
+  if (pathname === "/scale/tare" && method === "PUT") {
+    if (!scaleConnected) return [404, null];
+    if (pull) return [400, { type: "block_tare_during_shot" }];
+    scaleWeight = 0;
+    return [200, null];
+  }
+  if (pathname === "/devices/scan") {
+    connectScale(true);
+    return [200, devices];
+  }
   if (pathname === "/devices") return [200, devices];
-  if (pathname === "/machine/settings") return [200, { fan: 50, usb: false, flushTemp: 90, flushTimeout: 5, flushFlow: 6, hotWaterFlow: 8, steamFlow: 1.5, tankTemp: 0 }];
   if (/^\/(grinders|devices|presence\/schedules|webui\/skins)$/.test(pathname)) return [200, []];
   return [404, { error: "mock: no route" }];
 }
@@ -655,6 +676,8 @@ function render() {
     panel.append(b);
   };
   button("Group head", () => (state.machine === "espresso" ? requestState("idle") : pressGroupHead()));
+  button(scaleConnected ? "Scale on" : "Scale off", () => connectScale(!scaleConnected));
+  button("Start steam", () => { if (state.machine === "idle") requestState("steam"); });
   button("3s shot", () => pressGroupHead(3));
   button(`Speed ×${state.speed}`, () => { state.speed = state.speed === 1 ? 5 : 1; save(); render(); });
   button("Heat-up", () => {
@@ -673,7 +696,7 @@ function render() {
       mixTemp = 30 + (92 - 30) * p;
       steamTemp = 35 + (140 - 35) * p;
       if (elapsed < 4_000) emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "insufficient_data", remainingTimeMs: null });
-      else if (left > 0) emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "heating", remainingTimeMs: Math.ceil(left / 1000) * 1000 });
+      else if (left > 0) emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "heating", remainingTimeMs: Math.ceil(left / 10_000) * 10_000 });
       else {
         groupTemp = 92;
         mixTemp = 92;

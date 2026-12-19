@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { findGhostShot, ghostMatch, ghostTrace, initialTimeSpan, matchesGhost, profileIdentity, profilePlan, recentShotDurations, targetTrace, timeSpan, yDomain } from "../src/components/shotGraph.ts";
+import { findGhostShot, ghostMatch, ghostTrace, initialTimeSpan, matchesGhost, profileIdentity, profilePlan, recentShotDurations, targetBars, targetTrace, timeSpan, yDomain } from "../src/components/shotGraph.ts";
 
 // Decaid profile/shot wire shape; deliberately different controlled channels.
 const profile = {
@@ -159,4 +159,13 @@ test("a just-finished current shot cannot become its own ghost during a slow rea
   const result = await findGhostShot(match, Date.parse("2026-11-22T12:00:30Z"),
     async () => ({ items: [shot("current", 0)], total: 1 }), async () => shot("current", 0));
   assert.equal(result.shot, null);
+});
+
+test("only labels sustained targets, separating gaps and ignoring inactive channels", () => {
+  const points = [6, 6, 5, 4, undefined, 4, 4, 0, 0].map((targetFlow, t) => ({ t, targetFlow, targetPressure: 0 }));
+  assert.deepEqual(targetBars(targetTrace(points)), [
+    { key: "targetFlow", value: 6, start: 0, end: 1 },
+    { key: "targetFlow", value: 4, start: 5, end: 6 },
+    { key: "targetFlow", value: 0, start: 7, end: 8 },
+  ]);
 });

@@ -9,7 +9,8 @@ unlisted variant is a bug, not an option.
 Does it stop or change the machine right now (Stop, start a cycle)?
  ├── Yes → .mode (cycle grid) or the panel's stop button; see "Machine actions"
  └── No
-      ├── Pick one of 2 to 4 short options (On/Off, theme) → .seg
+      ├── Enable a Settings preference → Toggle (native checkbox with role="switch")
+      ├── Pick one of 2 to 4 short options (heater, theme) → .seg
       ├── Pick one of 2 to 4 saved recipes with a summary line → PresetCard (.preset)
       ├── Load a favorite profile → .fav
       ├── Adjust a utility setting with fixed limits → NumberSlider
@@ -25,7 +26,7 @@ One look per meaning. A button that is on uses the cobalt fill. A list row that 
 
 | State | Meaning | Look |
 | --- | --- | --- |
-| In use | Loaded on the machine, when it is not a button (profile, bean, grinder, connected device, profile dialog) | `InUseBadge`: accent-tinted pill, 11px mono, 6px radius. No fill. |
+| In use | Loaded on the machine, when it is not a button (profile, bean, grinder, profile dialog) | `InUseBadge`: accent text on tablets, outlined on compact screens. |
 | Selected | The option you are browsing, or the favorite or preset that is applied | Accent fill, accent-fg text: `.seg__b--on`, `.chip--on`, `.pill--on`, `.fav--on`, `.preset--on`. |
 | Current | The page or mode pane you are looking at | Quiet: foreground text on the page background, hairline ring (`.tab--on`, `.modebar__b--on`). |
 | Running | The machine is doing this now | Accent fill. `.mode--on` also gets `--shadow-btn`. `.modebar__b--run` is the fill without a shadow. |
@@ -77,7 +78,7 @@ is the applied one. Disable all presets while the machine runs that mode.
 ## Stepper (`src/components/Stepper.tsx`)
 
 `Stepper` for display with − / value / +; `NumberStepper` when it commits a
-number. Holding a button repeats after 400ms and every 60ms thereafter. Tapping the value opens `NumberPadModal`. Steppers stay − value +
+number. A hold repeats after 400ms and every 60ms thereafter. Tapping the value opens `NumberPadModal`. Steppers stay − value +
 on one row on the tablet; the phone block stacks them.
 
 ## Tag (`.tag`)
@@ -87,8 +88,8 @@ refill), `.tag--on`. A clickable alert in the top bar is `.alert--tap`.
 
 ## In use (`InUseBadge`)
 
-The loaded profile, bean, grinder, and connected device, and the profile
-dialog. Accent-text pill, 18px tall, 11px mono, `--radius-sm`. A favorite
+Use for the loaded profile, bean, grinder and profile dialog. Device rows
+already show connection status. Keep the 18px label unboxed on tablets. A favorite
 or a steam, water, or flush preset is a button: the applied one is
 `.fav--on` or `.preset--on` (cobalt fill), not this badge.
 Do not restyle one call site.
@@ -118,8 +119,10 @@ Settings and forms. Label column: `.row__title` plus optional
 
 ## Slider (`src/components/NumberSlider.tsx`)
 
-Steam, hot water, flush, refill alerts, cleaning intervals, auto-sleep and
-short-shot filtering use native range inputs for bounded settings.
+Steam, hot water, flush and bounded Settings values use native range inputs.
+Keep the label and current value on one baseline with the unit beside the
+number. Supply `unit` separately so the range has an accessible unit. Use
+`zeroLabel="Off"` only when zero disables the feature.
 Show the current value and both limits, with a 44px input hit area. Keep
 the existing range and step. Preview while dragging; commit on release,
 keyboard release, or blur, and disable while saving. Cancelled gestures
