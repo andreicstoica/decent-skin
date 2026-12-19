@@ -1,25 +1,13 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import "./ShotDetailView.css";
+import { useQueryClient } from "@tanstack/react-query";
+import { graphProfile } from "../components/shotGraph";
 import { stopLabel, useAnnotate, useSetShotGrind, useShot, useReassignShotBean, type Annotations } from "../api/useShots";
 import { shouldSaveGrind } from "../api/shotGrind";
 import { grindStatusText } from "../api/shotVisualizer";
 import { useBeans } from "../api/useBeans";
-import {
-  ENJOYMENT,
-  EXTRACTION_GROUPS,
-  TASTE_GROUPS,
-  fromDecaidEnjoyment,
-  toDecaidEnjoyment,
-  type TasteGroup,
-} from "../api/tasteVocab";
-import {
-  buildAnnotationsPayload,
-  isAnnotationsDirty,
-  otherTasteExtras,
-  ratingEditorKey,
-  readTasteSelection,
-  toggleTaste,
-} from "../api/shotAnnotations";
+import { ENJOYMENT, TASTE, fromDecaidEnjoyment, toDecaidEnjoyment } from "../api/tasteVocab";
+import { buildAnnotationsPayload, isAnnotationsDirty, otherTasteExtras, readTasteSelection, ratingEditorKey, toggleTaste } from "../api/shotAnnotations";
 import { BackButton } from "../components/BackButton";
 import { ShotChart } from "../components/ShotChart";
 import type { TracePoint } from "../api/useShotTrace";
@@ -58,7 +46,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
-function GrindFact({ setting, save }: { setting?: string; save: ReturnType<typeof useSetShotGrind> }) {
+function GrindFact({ model, setting, save }: { model?: string; setting?: string; save: ReturnType<typeof useSetShotGrind> }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(setting ?? "");
   const input = useRef<HTMLInputElement>(null);
@@ -89,7 +77,7 @@ function GrindFact({ setting, save }: { setting?: string; save: ReturnType<typeo
   };
   return editing ? (
         <div className="fact">
-          <label className="lbl" htmlFor={fieldId}>Grind</label>
+          <label className="lbl" htmlFor={fieldId}>{model || "Grind"}</label>
           <input
             ref={input}
             id={fieldId}
@@ -123,7 +111,7 @@ function GrindFact({ setting, save }: { setting?: string; save: ReturnType<typeo
           disabled={save.isPending}
           aria-label={current ? `Edit grind, currently ${current}` : "Edit grind"}
         >
-          <span className="lbl">Grind</span>
+          <span className="lbl">{model || "Grind"}</span>
           <span className="fact__v num">{current || "—"}</span>
         </button>
       );
@@ -167,7 +155,14 @@ function AllShotsButton({ onBack }: { onBack: () => void }) {
 function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; grind: ReturnType<typeof useSetShotGrind> }) {
   const annotate = useAnnotate(shot.id);
   const { data: beans } = useBeans();
-  const [draft, setDraft] = useState<Annotations>(shot.annotations ?? {});
+  const client = useQueryClient();
+  const draftKey = ["shot-draft", ratingEditorKey(shot.id, shot.annotations)];
+  const [draft, setDraft] = useState<Annotations>(() => client.getQueryData<Annotations>(draftKey) ?? shot.annotations ?? {});
+  const [ratingOpen, setRatingOpen] = useState(false);
+  const ratingButton = useRef<HTMLButtonElement>(null);
+  const [editing, setEditing] = useState<(typeof MEASURES)[number][0]>();
+  const originalValue = useRef<number | null | undefined>(undefined);
+  const clearDraft = () => client.removeQueries({ queryKey: draftKey, exact: true });
   const uid = useId();
 
   const ctx = shot.workflow?.context;
@@ -179,10 +174,23 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
   const coffeeName = liveBean?.name ?? ctx?.coffeeName;
   const coffeeRoaster = liveBean?.roaster ?? ctx?.coffeeRoaster;
   const trace = useMemo(() => toTrace(shot.measurements), [shot.measurements]);
-  const otherExtras = otherTasteExtras(shot.annotations?.extras);
-  const tasteSelection = readTasteSelection(draft.extras);
+  const [tasteOpen, setTasteOpen] = useState(false);
+  const selected = readTasteSelection(draft.extras);
+  const taste = [
+    ...TASTE.filter(({ key }) => selected[key]).map(({ key, label }) => ({ key, label, value: selected[key] })),
+    ...otherTasteExtras(shot.annotations?.extras),
+  ];
   const dirty = isAnnotationsDirty(draft, shot.annotations);
-  const set = (patch: Annotations) => setDraft({ ...draft, ...patch });
+  const set = (patch: Annotations) => {
+    const next = { ...draft, ...patch };
+    setDraft(next);
+    // Back and tab switches unmount the editor. Keep the draft separate from saved shots.
+    if (!isAnnotationsDirty(next, shot.annotations)) clearDraft();
+    else client.setQueryData(draftKey, next);
+  };
+  const dose = draft.actualDoseWeight;
+  const out = draft.actualYield;
+  const elapsed = trace.at(-1)?.t;
   const num = (v?: number | null) => (v === undefined || v === null || Number.isNaN(v) ? "" : String(v));
   const stars = fromDecaidEnjoyment(draft.enjoyment);
 
@@ -190,7 +198,6 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
     <div className="sheet detail">
       <header className="detail__head">
         <AllShotsButton onBack={onBack} />
-        <h2 className="detail__h">{coffeeName ?? "Unlabelled shot"}</h2>
         <time className="row__sub num" dateTime={shot.timestamp}>
           {new Date(shot.timestamp).toLocaleString(undefined, {
             dateStyle: "medium",
@@ -198,11 +205,19 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
           })}
         </time>
       </header>
+      <div className="detail__result">
+        <div className="detail__coffee">
+          <h2 className="detail__h">{coffeeName ?? "Unlabelled shot"}</h2>
+          {coffeeRoaster && <span className="lbl">{coffeeRoaster}</span>}
+        </div>
+        <Fact label="Dose in" value={dose != null ? `${dose.toFixed(1)} g` : "—"} />
+        <Fact label="Yield out" value={out != null ? `${out.toFixed(1)} g` : "—"} />
+        <Fact label="Time" value={elapsed && elapsed > 0 ? `${elapsed.toFixed(1)} s` : "—"} />
+        <Fact label="Ratio" value={dose && dose > 0 && out != null ? `1:${(out / dose).toFixed(2)}` : "—"} />
+      </div>
       <div className="facts">
-        <Fact label="Roaster" value={coffeeRoaster ?? "—"} />
         <Fact label="Profile" value={shot.workflow?.profile?.title ?? "—"} />
-        <GrindFact setting={ctx?.grinderSetting} save={grind} />
-        <Fact label="Grinder" value={ctx?.grinderModel ?? "—"} />
+        <GrindFact model={ctx?.grinderModel} setting={ctx?.grinderSetting} save={grind} />
         <Fact
           label="Target"
           value={
@@ -222,97 +237,75 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
       {grind.isError && <p className="err detail__grind-status" role="alert">{grind.error.message}</p>}
 
       {trace.length > 1 && (
-        <div className="detail__chart">
-          <ShotChart trace={trace} label="Shot trace" />
-        </div>
-      )}
-
-      {otherExtras.length > 0 && (
         <>
-          <div className="lbl detail__section">Other</div>
-          <div className="taste">
-            {otherExtras.map((t) => (
-              <span className="taste__i" key={t.key}>
-                <span className="lbl">{t.label}</span>
-                <span className="taste__v">{t.value}</span>
-              </span>
-            ))}
+          <div className="detail__channels lbl">
+            <span className="key"><i className="key__sw key__sw--pressure" />Pressure bar</span>
+            <span className="key"><i className="key__sw key__sw--flow" />Flow mL/s</span>
+            {trace.some((p) => p.weightFlow != null) && <span className="key"><i className="key__sw key__sw--weight" />Weight flow g/s</span>}
+          </div>
+          <div className="detail__chart">
+            <ShotChart trace={trace} profile={graphProfile(shot.workflow?.profile)} label="Shot trace" showLegend />
           </div>
         </>
       )}
 
-      <section className="detail__rating" aria-label="Shot review">
+      <div className="detail__rating">
         <div className="detail__rating-grid">
-          <div>
-            <h3 className="lbl detail__heading" id={`${uid}-extraction`}>Extraction</h3>
-            <div className="detail__taste" aria-labelledby={`${uid}-extraction`}>
-              {EXTRACTION_GROUPS.map((group: TasteGroup) => (
-                <div className="rate__row" key={group.key}>
-                  <span className="row__title rate__label" id={`${uid}-taste-${group.key}`}>{group.label}</span>
-                  <div className="chips" role="group" aria-labelledby={`${uid}-taste-${group.key}`}>
-                    {group.options.map((option) => {
-                      const on = tasteSelection[group.key] === option;
-                      return (
-                        <button
-                          type="button"
-                          key={option}
-                          className={`chip ${on ? "chip--on" : ""}`}
-                          aria-pressed={on}
-                          onClick={() => setDraft((prev) => toggleTaste(prev, shot.annotations, group.key, option))}
-                        >
-                          {option}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <h3 className="lbl detail__heading detail__heading--sub" id={`${uid}-taste`}>Taste</h3>
-            <div className="detail__taste" aria-labelledby={`${uid}-taste`}>
-              {TASTE_GROUPS.map((group: TasteGroup) => (
-                <div className="rate__row" key={group.key}>
-                  <span className="row__title rate__label" id={`${uid}-taste-${group.key}`}>{group.label}</span>
-                  <div className="chips" role="group" aria-labelledby={`${uid}-taste-${group.key}`}>
-                    {group.options.map((option) => {
-                      const on = tasteSelection[group.key] === option;
-                      return (
-                        <button
-                          type="button"
-                          key={option}
-                          className={`chip ${on ? "chip--on" : ""}`}
-                          aria-pressed={on}
-                          onClick={() => setDraft((prev) => toggleTaste(prev, shot.annotations, group.key, option))}
-                        >
-                          {option}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="field field--stack">
-              <div className="field__label">
-                <span className="row__title" id={`${uid}-enjoy`}>Enjoyment</span>
-              </div>
-              <div className="seg detail__scale" role="group" aria-labelledby={`${uid}-enjoy`}>
+          <section aria-labelledby={`${uid}-rating`}>
+            <button type="button" className="btn btn--quiet detail__taste-toggle" aria-expanded={tasteOpen}
+              onClick={() => setTasteOpen(!tasteOpen)}>{tasteOpen ? "Close taste editor" : "Edit taste"}</button>
+            <h3 className="detail__section" id={`${uid}-rating`}>
+              Rating <button type="button" ref={ratingButton} className="detail__score num" aria-expanded={ratingOpen}
+                onClick={() => setRatingOpen(!ratingOpen)}>{stars == null ? "Rate shot" : `${stars} / 10`}</button>
+            </h3>
+            {ratingOpen && <div className="field field--stack">
+              <div className="seg detail__scale" role="group" aria-label="Enjoyment">
                 {ENJOYMENT.map((n) => (
                   <button
                     type="button"
                     key={n}
                     className={`seg__b num ${stars === n ? "seg__b--on" : ""}`}
                     aria-pressed={stars === n}
-                    onClick={() => set({ enjoyment: stars === n ? null : toDecaidEnjoyment(n) })}
+                    onClick={() => {
+                      set({ enjoyment: stars === n ? null : toDecaidEnjoyment(n) });
+                      setRatingOpen(false);
+                      ratingButton.current?.focus();
+                    }}
                   >
                     {n}
                   </button>
                 ))}
               </div>
-            </div>
+            </div>}
 
+            {tasteOpen ? (["extraction", "taste"] as const).map((section) => (
+              <div key={section} className="detail__taste">
+                <h3 className="lbl detail__heading">{section === "extraction" ? "Extraction" : "Taste"}</h3>
+                {TASTE.filter((group) => group.section === section).map(({ key, label, options }) => (
+                  <div className="rate__row" key={key}>
+                    <span className="row__title rate__label">{label}</span>
+                    <div className="chips" role="group" aria-label={label}>
+                      {options.map((option) => (
+                        <button key={option} type="button" aria-pressed={selected[key] === option}
+                          className={`chip ${selected[key] === option ? "chip--on" : ""}`}
+                          onClick={() => set({ extras: toggleTaste(draft, shot.annotations, key, option).extras })}>
+                          {option}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )) : taste.length > 0 && (
+              <dl className="taste" aria-label="Taste">
+                {taste.map((t) => (
+                  <div className="taste__i" key={t.key}>
+                    <dt className="lbl">{t.label}</dt>
+                    <dd>{t.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
             <div className="field field--stack">
               <div className="field__label">
                 <label className="row__title" htmlFor={`${uid}-notes`}>Notes</label>
@@ -326,51 +319,60 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
                 onChange={(e) => set({ espressoNotes: e.target.value || null })}
               />
             </div>
-          </div>
-          <div className="detail__measurements">
-            <h3 className="lbl detail__heading" id={`${uid}-measures`}>Measurements</h3>
-            {MEASURES.map(([key, label, unit]) => (
-              <div className="field" key={key}>
-                <div className="field__label">
-                  <label className="row__title" htmlFor={`${uid}-${key}`}>
-                    {label}
-                    <span className="field__unit">{unit}</span>
-                  </label>
+          </section>
+          <section aria-labelledby={`${uid}-measurements`}>
+            <h3 className="detail__section" id={`${uid}-measurements`}>Measurements</h3>
+            <div className="detail__measurements">
+              {MEASURES.map(([key, label, unit]) => (
+                <div className="measure" key={key}>
+                  <span className="lbl">{label}</span>
+                  {editing === key ? (
+                    <input
+                      autoFocus
+                      className="fact__in num"
+                      aria-label={`${label} ${unit}`}
+                      type="number"
+                      inputMode="decimal"
+                      step="any"
+                      value={num(draft[key])}
+                      onFocus={(e) => e.currentTarget.select()}
+                      onChange={(e) => set({ [key]: e.currentTarget.value === "" ? null : e.currentTarget.valueAsNumber })}
+                      onBlur={() => setEditing(undefined)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") set({ [key]: originalValue.current });
+                        if (e.key === "Escape" || e.key === "Enter") e.currentTarget.blur();
+                      }}
+                    />
+                  ) : (
+                    <button type="button" className="measure__value num" aria-label={`Edit ${label} ${unit}, ${num(draft[key]) || "unset"}`}
+                      onClick={() => { originalValue.current = draft[key]; setEditing(key); }}>
+                      {num(draft[key]) || "—"} <span className="measure__unit">{unit}</span>
+                    </button>
+                  )}
                 </div>
-                <input
-                  id={`${uid}-${key}`}
-                  className="field__in num"
-                  type="number"
-                  inputMode="decimal"
-                  step="0.1"
-                  value={num(draft[key])}
-                  onChange={(e) =>
-                    set({ [key]: e.target.value === "" ? null : Number.parseFloat(e.target.value) })
-                  }
-                />
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </section>
         </div>
 
         <ShotBeanEditor shot={shot} ratingActions={dirty && <>
           <button
             type="button"
             className="btn"
-            onClick={() => annotate.mutate(buildAnnotationsPayload(draft, shot.annotations))}
+            onClick={() => annotate.mutate(buildAnnotationsPayload(draft, shot.annotations), { onSuccess: clearDraft })}
             disabled={annotate.isPending}
           >
             {annotate.isPending ? "Saving…" : "Save rating"}
           </button>
           {/* Discard undoes the draft. It is not the idle state of Save, so it stays its own button. */}
-          <button type="button" className="btn btn--quiet" onClick={() => setDraft(shot.annotations ?? {})}>
+          <button type="button" className="btn btn--quiet" onClick={() => { clearDraft(); setDraft(shot.annotations ?? {}); }}>
             Discard
           </button>
         </>} />
         {annotate.isError && (
           <p className="err" role="alert">Could not save. Check that Decaid is reachable.</p>
         )}
-      </section>
+      </div>
     </div>
   );
 }

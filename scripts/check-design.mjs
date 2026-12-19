@@ -1,3 +1,4 @@
+import postcss from "postcss";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +14,14 @@ const BANNED_CSS_PATTERNS = [
   { name: "light-dark()", regex: /\blight-dark\s*\(/i },
 ];
 
-const RAW_COLOR_REGEX = /#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(/;
+const TITLE_SELECTORS = new Set([
+  ".deck__bean-name:not(.beanbtn__name--empty)", ".deck__title", ".fav > .truncate",
+  ".bag__name", ".shot__main .row__title", ".pick__hit .row__title", ".grinder__model",
+  ".detail__h", ".modal__h", ".rate__h", ".empty__h", ".clean__title", ".utility-readout__mode",
+  ".settings .group__h h2", ".detail .detail__section",
+]);
+
+const RAW_COLOR_REGEX = /#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(|\bhsla?\s*\(\s*[-+.\d]/i;
 const DEAD_CLASS_REGEX = /\bbtn--stop\b/;
 
 export function stripCssComments(source) {
@@ -58,54 +66,58 @@ export function checkCssSource(source, relPath) {
     }
   }
 
-  // Track selector blocks for CSS nesting (&) and allowed raw-color blocks.
-  const stack = [];
-  let header = "";
-  let lineNo = 1;
-  for (let i = 0; i < cleaned.length; i++) {
-    const ch = cleaned[i];
-    if (ch === "\n") {
-      lineNo += 1;
-      header += ch;
-      continue;
+  const root = postcss.parse(cleaned, { from: relPath });
+  const shared = relPath === "src/index.css";
+  const issue = (node, message) => issues.push(`${relPath}:${node.source.start.line}: ${message}`);
+  const darkThemes = [];
+  root.walkAtRules("media", (node) => {
+    if (!shared && node.params.includes("prefers-color-scheme")) issue(node, "use shared theme tokens");
+  });
+  root.walkRules((rule) => {
+    if (rule.parent.type === "rule" || rule.selector.includes("&")) issue(rule, "banned CSS nesting");
+    const theme = shared && [":root", ':root:not([data-theme="light"])', ':root[data-theme="dark"]'].includes(rule.selector);
+    if (!theme && rule.selector.includes("data-theme")) issue(rule, "use shared theme tokens");
+    if (theme && rule.selector !== ":root") {
+      const tokens = new Map();
+      rule.walkDecls(/^--/, (decl) => tokens.set(decl.prop, decl.value));
+      darkThemes.push(tokens);
     }
-    if (ch === "{") {
-      const selector = header.trim().replace(/\s+/g, " ");
-      const isAtRule = selector.startsWith("@");
-      const inStyleRule = stack.some((entry) => !entry.isAtRule);
-      if (inStyleRule && !isAtRule) {
-        issues.push(`${relPath}:${lineNo}: banned CSS nesting ("${selector}")`);
+    for (const decl of rule.nodes) {
+      if (decl.type !== "decl") continue;
+      const { prop, value } = decl;
+      if (!isAllowedColorSelector(rule.selector, relPath) && RAW_COLOR_REGEX.test(value)) {
+        issue(decl, `raw color outside token/allowed block ("${rule.selector}")`);
       }
-      const allowedColor =
-        (isAtRule && stack.some((entry) => entry.allowedColor)) ||
-        isAllowedColorSelector(selector, relPath);
-      stack.push({ selector, isAtRule, allowedColor });
-      header = "";
-      continue;
+      if (!theme && /^--(?:font-.*|bg|fg|muted|surface|panel|control|selected|selected-text|edge|rule|rule-strong|ch-.*|accent|accent-text|accent-fg)$/.test(prop)) {
+        issue(decl, `define ${prop} in the shared theme`);
+      }
+      if (prop === "font-variant-numeric" && value !== "tabular-nums") issue(decl, "readouts use tabular-nums");
+      if (prop !== "font" && prop !== "font-family") continue;
+      if (value === "inherit" || value.endsWith("var(--font-sans)")) continue;
+      if (shared && rule.selector === ".qr__url" && value === "var(--font-mono)") continue;
+      if (shared && value.endsWith("var(--font-title)") && rule.selectors.every((s) => TITLE_SELECTORS.has(s))) continue;
+      issue(decl, "use --font-sans for UI and numbers, reserve --font-title for shared names and headings");
     }
-    if (ch === "}") {
-      const content = header;
-      const top = stack.pop();
-      if (top && !top.isAtRule && !top.allowedColor && RAW_COLOR_REGEX.test(content)) {
-        issues.push(`${relPath}:${lineNo}: raw color outside token/allowed block ("${top.selector}")`);
-      }
-      header = "";
-      continue;
+  });
+  if (shared) {
+    const [system, explicit] = darkThemes;
+    if (darkThemes.length !== 2 || system.size !== explicit.size ||
+        ["--bg", "--panel", "--control", "--selected", "--edge", "--surface"].some((token) => !system.has(token)) ||
+        [...system].some(([key, value]) => explicit.get(key) !== value)) {
+      issues.push(`${relPath}: system and explicit dark tokens must match`);
     }
-    if (ch === ";") {
-      const top = stack[stack.length - 1];
-      if (top && !top.isAtRule && !top.allowedColor && RAW_COLOR_REGEX.test(header)) {
-        issues.push(`${relPath}:${lineNo}: raw color outside token/allowed block ("${top.selector}")`);
-      }
-      if (top && !top.isAtRule && /(^|\s)&(\s|:|\.|\[|#|>|\+|~)/.test(header)) {
-        issues.push(`${relPath}:${lineNo}: banned CSS "&" nesting`);
-      }
-      header = "";
-      continue;
+    for (const [selector, prop, value] of [
+      [":root", "--font-sans", '"Geist",'],
+      [":root", "--font-title", "Allo, var(--font-sans)"],
+      [".num", "font-family", "var(--font-sans)"],
+      [".num", "font-variant-numeric", "tabular-nums"],
+      [".lbl", "font-family", "var(--font-sans)"],
+    ]) {
+      const found = root.nodes.some((rule) => rule.type === "rule" && rule.selector === selector &&
+        rule.nodes.some((d) => d.prop === prop && d.value.startsWith(value)));
+      if (!found) issues.push(`${relPath}: ${selector} requires ${prop}: ${value}`);
     }
-    header += ch;
   }
-
   return issues;
 }
 
@@ -119,6 +131,7 @@ export function checkTsSource(source, relPath) {
   const lines = cleaned.split("\n");
   for (let i = 0; i < lines.length; i++) {
     const line = (lines[i] ?? "").replace(/data:image\/[^"'`\s)]+/g, "");
+    if (/\bfontFamily\s*[:=]/.test(line)) issues.push(`${relPath}:${i + 1}: use shared type classes`);
     if (DEAD_CLASS_REGEX.test(line)) {
       issues.push(`${relPath}:${i + 1}: dead class btn--stop`);
     }

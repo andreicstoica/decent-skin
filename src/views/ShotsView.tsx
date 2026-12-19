@@ -97,6 +97,7 @@ export function ShotsView() {
       {byRoaster.size > 0 && (
         <div className="shots__filters">
           <div className="shots__filter" role="group" aria-label="Filter by roaster">
+            <span className="lbl shots__filter-label">Roaster</span>
             {Array.from(byRoaster, ([name, coffees]) => (
               <button
                 type="button"
@@ -120,6 +121,7 @@ export function ShotsView() {
           >
             <div className="shots__subfilter-clip">
               <div className="shots__filter shots__beans" key={filter.roaster} role="group" aria-label="Filter by bean">
+                <span className="lbl shots__filter-label">Coffee</span>
                 {[...(names ?? [])].map((coffee) => (
                   <button
                     type="button"
@@ -141,9 +143,9 @@ export function ShotsView() {
       <div className="rows">
         <div className="shot shot--head">
           <span className="lbl shot__when">When</span>
-          <span className="lbl shot__main">Coffee · Recipe</span>
-          <span className="lbl shot__n shot__n--dose">Dose</span>
-          <span className="lbl shot__n">Yield</span>
+          <span className="lbl shot__main"><span>Coffee</span><span className="shot__recipe-heading">Profile</span></span>
+          <span className="lbl shot__n shot__n--dose">Dose (g)</span>
+          <span className="lbl shot__n">Yield (g)</span>
           <span className="lbl shot__n shot__n--grind">Grind</span>
           <span className="lbl shot__n">Rating</span>
         </div>

@@ -43,7 +43,11 @@
 and DE1 (`src/dev/mockGateway.ts`). A panel at the bottom left has
 **Group head** (start or stop a pull of the loaded profile), **3s shot**,
 **Speed** (×5 runs cycles faster; stored shot lengths stay real), and
-**Reset**. State survives a reload. Like Decaid, the mock answers
+**Reset**. State survives a reload. The mock adds 22 sample shots across
+five coffees. Start a Neon Sorbet pull and tap the ghost icon to compare
+a matching shot. **Scale on** toggles simulated readings. **Heat-up** runs
+the matrix countdown. Pick a size under Steam and use **Start steam** to
+run the timer. Like Decaid, the mock answers
 `finished` with an id for cleaning pulls but saves no record, and refuses
 `PUT /machine/state/espresso`. The build drops this module.
 

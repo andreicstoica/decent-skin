@@ -1,6 +1,6 @@
 import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { TracePoint } from "../api/useShotTrace";
-import { finite, profilePlan, targetTrace, timeSpan, yDomain, type GraphProfile } from "./shotGraph";
+import { finite, profilePlan, targetBars, targetTrace, timeSpan, yDomain, type GraphProfile } from "./shotGraph";
 
 const PAD = { top: 14, right: 16, bottom: 22, left: 30 };
 const SERIES = [
@@ -68,6 +68,21 @@ export const ShotChart = memo(function ShotChart({ trace, label = "Live shot tra
   const x = (t: number) => PAD.left + (t / span) * plotW;
   const y = (v: number) => PAD.top + plotH - ((Math.max(min, v) - min) / (max - min)) * plotH;
 
+  const labels: { left: number; top: number; width: number; text: string; color: string }[] = [];
+  for (const { start, end, key, value } of targetBars(targets)) {
+    const pressure = key === "targetPressure";
+    const text = `${Number(value.toFixed(2))} ${pressure ? "bar" : "mL/s"}`;
+    const left = x(start) + 5;
+    const width = text.length * 8 + 6;
+    if (left + width > x(end)) continue;
+    for (const top of [y(value) - 10, y(value) + 21]) {
+      if (top < PAD.top + 11 || top > height - PAD.bottom) continue;
+      if (labels.some((l) => Math.abs(l.top - top) < 20 && l.left < left + width && left < l.left + l.width)) continue;
+      labels.push({ left, top, width, text, color: pressure ? SERIES[0].color : SERIES[1].color });
+      break;
+    }
+  }
+
   const path = (points: TracePoint[], key: SeriesKey) => {
     let d = "", connected = false, previous = -Infinity;
     for (const p of points) {
@@ -116,8 +131,17 @@ export const ShotChart = memo(function ShotChart({ trace, label = "Live shot tra
               {planned.map((goal, i) => (
                 <g key={i} data-planned-target={goal.channel}>
                   <title>{goal.name}: {goal.value} {goal.channel === "pressure" ? "bar" : "mL/s"}{goal.smooth ? ". Smooth goal only; ramp depends on entry conditions." : ". Planned maximum duration; actual phase can end earlier."}</title>
-                  {!goal.smooth && <line x1={x(goal.t0)} x2={x(goal.t1)} y1={y(goal.value)} y2={y(goal.value)} stroke={`hsl(var(--ch-${goal.channel}))`} strokeWidth={1.5} strokeDasharray="6 4" strokeOpacity={0.75} />}
-                  <circle cx={x(goal.t1)} cy={y(goal.value)} r={3} fill="hsl(var(--bg))" stroke={`hsl(var(--ch-${goal.channel}))`} strokeWidth={1.5} />
+                  {!goal.smooth && <line x1={x(goal.t0)} x2={x(goal.t1)} y1={y(goal.value)} y2={y(goal.value)} stroke={`hsl(var(--ch-${goal.channel}))`} strokeWidth={2.5} strokeDasharray="8 5" />}
+                  <circle cx={x(goal.t1)} cy={y(goal.value)} r={4} fill="hsl(var(--bg))" stroke={`hsl(var(--ch-${goal.channel}))`} strokeWidth={2} />
+                  {!goal.smooth && x(goal.t1) - x(goal.t0) >= 88 && (
+                    <text className="chart__goal" x={x(goal.t0) + 4} y={y(goal.value) + (y(goal.value) < 28 ? 21 : -10)}
+                      fill={`hsl(var(--ch-${goal.channel}))`}>
+                      {x(goal.t1) - x(goal.t0) >= 54 + goal.name.length * 8 + (goal.channel === "flow" ? 14 : 0) + (String(goal.value).length - 1) * 10 && (
+                        <tspan className="chart__phase">{goal.name} · </tspan>
+                      )}
+                      {goal.value} {goal.channel === "pressure" ? "bar" : "mL/s"}
+                    </text>
+                  )}
                 </g>
               ))}
               {SERIES.map((s) => (
@@ -128,6 +152,10 @@ export const ShotChart = memo(function ShotChart({ trace, label = "Live shot tra
               ))}
               {SERIES.map((s) => (
                 <path key={s.key} data-measured={s.key} d={path(trace, s.key)} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+              ))}
+              {labels.map(({ left, top, text, color }) => (
+                <text key={`${left}-${top}`} x={left} y={top} className="chart__goal" fill={color}
+                  paintOrder="stroke" stroke="hsl(var(--bg))" strokeWidth={4} strokeLinejoin="round">{text}</text>
               ))}
             </g>
           </svg>

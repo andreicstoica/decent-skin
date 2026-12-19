@@ -28,7 +28,7 @@
   min-height: 44px;
   padding: 0 8px;
   font: inherit;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: hsl(var(--fg));
@@ -47,6 +47,6 @@
 .detail__taste { padding: 0; }
 .detail__taste .rate__row { padding: 6px 0; }
 .detail__rating .field--stack { border-bottom: 0; padding: 14px 0 0; }
-.detail__measurements .field:last-child { border-bottom: 0; }
+.detail__taste-toggle { float: right; margin-block: -10px; }
 .detail__grind-status { flex: 1 0 100%; margin: 0; color: hsl(var(--muted)); font-size: 12px; }
 .detail__grind-status.err { margin: 0; }

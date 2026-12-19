@@ -17,13 +17,48 @@ function renderDetail(shot: ShotDetail = baseShot) {
   gw.on("GET /beans?includeArchived=false", () => ({ json: [] }));
   gw.on("GET /bean-batches?includeArchived=false", () => ({ json: [] }));
   gw.on("GET /store/decent-skin?full=1", () => ({ json: {} }));
-  render(<ShotDetailView id="shot-1" onBack={() => {}} />, { wrapper: queryWrapper() });
-  return gw;
+  const detail = <ShotDetailView id="shot-1" onBack={() => {}} />;
+  const { rerender } = render(detail, { wrapper: queryWrapper() });
+  return { gw, revisit: () => { rerender(<div />); rerender(detail); } };
 }
 
 describe("Shot detail rating actions", () => {
+  test("groups editable measurements with their units and discards changes", async () => {
+    renderDetail();
+    await screen.findByRole("region", { name: "Measurements" });
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Edit Dose in g/ }));
+    const dose = screen.getByRole("spinbutton", { name: "Dose in g" });
+    expect(screen.getByRole("button", { name: /Edit Yield out g/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Edit TDS %/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Edit Extraction yield %/ })).toBeTruthy();
+    fireEvent.change(dose, { target: { value: "18.5" } });
+    fireEvent.blur(dose);
+    expect(screen.getByText("18.5 g")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(screen.getByRole("button", { name: "Edit Dose in g, unset" })).toBeTruthy();
+  });
+
+  test("expands the enjoyment scale on request and retains a zero rating", async () => {
+    renderDetail();
+    fireEvent.click(await screen.findByRole("button", { name: "Rate shot" }));
+    fireEvent.click(screen.getByRole("button", { name: "0" }));
+    expect(screen.queryByRole("group", { name: "Enjoyment" })).toBeNull();
+    expect(screen.getByRole("button", { name: "0 / 10" })).toBeTruthy();
+  });
+
+  test("restores an unsaved shot after navigating away, until discarded", async () => {
+    const { revisit } = renderDetail();
+    fireEvent.change(await screen.findByLabelText("Notes"), { target: { value: "Apricot" } });
+    revisit();
+    expect(await screen.findByLabelText("Notes")).toHaveProperty("value", "Apricot");
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    revisit();
+    expect(await screen.findByLabelText("Notes")).toHaveProperty("value", "");
+  });
+
   test("hides Save rating until the draft changes, and keeps Discard separate", async () => {
-    const gw = renderDetail();
+    const { gw } = renderDetail();
     await waitFor(() => expect(screen.getByRole("heading", { name: "Neon Sorbet" })).toBeTruthy());
     expect(screen.queryByRole("button", { name: "Save rating" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Discard" })).toBeNull();
@@ -50,9 +85,10 @@ describe("Shot detail rating actions", () => {
   });
 
   test("adds taste chips to an unrated shot and clears back to clean when untoggled", async () => {
-    const gw = renderDetail();
+    const { gw } = renderDetail();
     await waitFor(() => expect(screen.getByRole("heading", { name: "Neon Sorbet" })).toBeTruthy());
 
+    fireEvent.click(screen.getByRole("button", { name: "Edit taste" }));
     expect(screen.getByRole("heading", { name: "Extraction" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Taste" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Measurements" })).toBeTruthy();
@@ -75,6 +111,7 @@ describe("Shot detail rating actions", () => {
 
     fireEvent.click(acidity.getByRole("button", { name: "Right" }));
     fireEvent.click(within(screen.getByRole("group", { name: "Clarity" })).getByRole("button", { name: "Clear" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rate shot" }));
     fireEvent.click(within(screen.getByRole("group", { name: "Enjoyment" })).getByRole("button", { name: "8" }));
     fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "bright" } });
 
@@ -96,7 +133,7 @@ describe("Shot detail rating actions", () => {
   });
 
   test("clears a saved taste chip via null while preserving sync and unknown extras", async () => {
-    const gw = renderDetail({
+    const { gw } = renderDetail({
       ...baseShot,
       annotations: {
         extras: { acidity: "High", visualizerId: "vis-1", customNote: "floral" },
@@ -105,6 +142,7 @@ describe("Shot detail rating actions", () => {
     await waitFor(() => expect(screen.getByRole("heading", { name: "Neon Sorbet" })).toBeTruthy());
 
     expect(screen.getByText("floral")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Edit taste" }));
     const acidity = within(screen.getByRole("group", { name: "Acidity" }));
     const high = acidity.getByRole("button", { name: "High" });
     expect(high.getAttribute("aria-pressed")).toBe("true");
