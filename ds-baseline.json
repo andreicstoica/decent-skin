@@ -1,10 +1,10 @@
 {
-  "src/components/CleaningWizard.css|deprecated-token|var(--bg)": 3,
+  "src/components/CleaningWizard.css|deprecated-token|var(--bg)": 2,
   "src/components/CleaningWizard.css|deprecated-token|var(--danger)": 1,
   "src/components/CleaningWizard.css|deprecated-token|var(--faint)": 1,
-  "src/components/CleaningWizard.css|deprecated-token|var(--fg)": 2,
+  "src/components/CleaningWizard.css|deprecated-token|var(--fg)": 1,
   "src/components/CleaningWizard.css|deprecated-token|var(--muted)": 5,
-  "src/components/CleaningWizard.css|deprecated-token|var(--rule)": 4,
+  "src/components/CleaningWizard.css|deprecated-token|var(--rule)": 3,
   "src/components/CleaningWizard.css|deprecated-token|var(--rule-strong)": 1,
   "src/components/CleaningWizard.css|deprecated-token|var(--veil)": 1,
   "src/components/CleaningWizard.css|deprecated-token|var(--veil-strong)": 2,
