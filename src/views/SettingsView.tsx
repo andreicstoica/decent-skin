@@ -172,7 +172,7 @@ export function CubbyUpdates() {
       <UpdateRow title="Skin updates" description="Checks for and installs available skin updates."
         actions={<button type="button" className="btn btn--quiet btn--compact" aria-disabled={check.isPending}
           onClick={() => { if (!check.isPending) check.mutate(); }}>Check for updates</button>}>
-        {check.isPending && <p className="row__sub">Checking…</p>}
+        {check.isPending && <p className="row__sub status-shimmer">Checking…</p>}
         {check.isError && (
           <p className="err">
             {check.error instanceof TypeError

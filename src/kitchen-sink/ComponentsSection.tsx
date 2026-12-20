@@ -191,7 +191,11 @@ export function ComponentsSection() {
                 </button>
               }
             >
-              {checking ? "Checking GitHub releases…" : "Up to date (v0.1.25)"}
+              {checking ? (
+                <span className="status-shimmer">Checking GitHub releases…</span>
+              ) : (
+                "Up to date (v0.1.25)"
+              )}
             </UpdateRow>
             <UpdateRow
               title="Plugin updates"

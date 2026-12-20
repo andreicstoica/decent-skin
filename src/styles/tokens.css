@@ -16,6 +16,7 @@
   --accent-hover: 235 66% 48%;
   --accent-text: 235 100% 61%;
   --status-danger: 9 69% 45%;
+  --status-danger-fill: 9 69% 45%;
   --status-warn: 47 98% 50%;
   --status-ok: 146 100% 33%;
   --chart-pressure: 9 69% 45%;
@@ -112,9 +113,10 @@
     --border-default: 225 6% 19%;
     --border-strong: 225 6% 28%;
     --accent-fill: 235 100% 61%;
-    --accent-hover: 235 100% 67%;
+    --accent-hover: 235 100% 64%;
     --accent-text: 234 100% 74%;
     --status-danger: 9 76% 62%;
+    --status-danger-fill: 9 69% 45%;
     --status-warn: 47 95% 58%;
     --status-ok: 146 72% 48%;
     --chart-pressure: 9 76% 62%;
@@ -164,9 +166,10 @@
   --border-default: 225 6% 19%;
   --border-strong: 225 6% 28%;
   --accent-fill: 235 100% 61%;
-  --accent-hover: 235 100% 67%;
+  --accent-hover: 235 100% 64%;
   --accent-text: 234 100% 74%;
   --status-danger: 9 76% 62%;
+  --status-danger-fill: 9 69% 45%;
   --status-warn: 47 95% 58%;
   --status-ok: 146 72% 48%;
   --chart-pressure: 9 76% 62%;

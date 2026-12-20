@@ -16,13 +16,30 @@ const TEXT_ROLES = [
   { token: "--status-danger", label: "status-danger", sample: "Water low" },
 ] as const;
 
-const FILL_PAIRS = [
+interface FillPair {
+  bg: string;
+  fg: string;
+  label: string;
+  sample: string;
+  isEffect?: boolean;
+  backdrop?: string;
+}
+
+const FILL_PAIRS: readonly FillPair[] = [
   { bg: "--accent-fill", fg: "--content-on-accent", label: "accent-fill", sample: "Load profile" },
   { bg: "--accent-hover", fg: "--content-on-accent", label: "accent-hover", sample: "Load profile (hover)" },
-  { bg: "--status-danger", fg: "--content-on-accent", label: "status-danger", sample: "Stop espresso" },
+  {
+    bg: "--accent-tint",
+    fg: "--accent-text",
+    label: "accent-tint",
+    sample: "In use",
+    isEffect: true,
+    backdrop: "--surface-page",
+  },
+  { bg: "--status-danger-fill", fg: "--content-on-accent", label: "status-danger-fill", sample: "Stop espresso" },
   { bg: "--status-warn", fg: "--content-primary", label: "status-warn (meter)", sample: "Tank low" },
   { bg: "--status-ok", fg: "--content-on-accent", label: "status-ok (dot)", sample: "Ready" },
-] as const;
+];
 
 const CHART_ROLES = [
   { token: "--chart-pressure", label: "chart-pressure", value: "8.9 bar" },
@@ -65,6 +82,7 @@ const PRIMITIVE_SCALES: Array<{
     name: "status",
     steps: [
       { step: "danger", token: "--status-danger" },
+      { step: "danger-fill", token: "--status-danger-fill" },
       { step: "warn", token: "--status-warn" },
       { step: "ok", token: "--status-ok" },
     ],
@@ -139,30 +157,30 @@ function FillPairRow({
   fg,
   label,
   sample,
+  isEffect,
+  backdrop,
   themeKey,
-}: {
-  bg: string;
-  fg: string;
-  label: string;
-  sample: string;
-  themeKey: string;
-}) {
+}: FillPair & { themeKey: string }) {
+  const backdropRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
   const [info, setInfo] = useState<{ ratio: number | null; bgHex: string }>({ ratio: null, bgHex: "" });
 
   useLayoutEffect(() => {
     if (!boxRef.current || !textRef.current) return;
-    const m = measureContrast(textRef.current, boxRef.current);
+    const m = measureContrast(textRef.current, boxRef.current, backdropRef.current ?? undefined);
     setInfo({ ratio: m.ratio, bgHex: m.bgHex });
   }, [themeKey]);
 
   const fail = info.ratio !== null && info.ratio < 4.5;
-  return (
+  const row = (
     <div
       ref={boxRef}
       className="ks__fill-row"
-      style={{ backgroundColor: `hsl(var(${bg}))`, color: `hsl(var(${fg}))` }}
+      style={{
+        backgroundColor: isEffect ? `var(${bg})` : `hsl(var(${bg}))`,
+        color: `hsl(var(${fg}))`,
+      }}
     >
       <span ref={textRef} style={{ fontWeight: 500 }}>
         {sample}
@@ -171,6 +189,20 @@ function FillPairRow({
         {label} · {info.bgHex} · {info.ratio !== null ? `${info.ratio.toFixed(2)}:1` : "—"}
         {fail ? " (< 4.5)" : ""}
       </span>
+    </div>
+  );
+
+  if (!backdrop) return row;
+
+  return (
+    <div
+      ref={backdropRef}
+      style={{
+        backgroundColor: `hsl(var(${backdrop}))`,
+        borderRadius: "var(--radius-md)",
+      }}
+    >
+      {row}
     </div>
   );
 }

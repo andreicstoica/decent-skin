@@ -6,6 +6,7 @@ import "./KitchenSink.css";
 import { MotionSection } from "./MotionSection";
 import { ShapeSection } from "./ShapeSection";
 import { TogetherSection } from "./TogetherSection";
+import { TouchPrototypesSection } from "./TouchPrototypesSection";
 import { TypeSection } from "./TypeSection";
 
 type Theme = "light" | "dark";
@@ -42,6 +43,7 @@ export function KitchenSinkPage() {
           <a href="#motion">Motion</a>
           <a href="#icons">Icons</a>
           <a href="#components">Components</a>
+          <a href="#touch-prototypes">Prototypes</a>
           <a href="#together">In Context</a>
         </nav>
         <div className="seg" role="group" aria-label="Theme">
@@ -71,6 +73,7 @@ export function KitchenSinkPage() {
         <MotionSection />
         <IconsSection />
         <ComponentsSection />
+        <TouchPrototypesSection />
         <TogetherSection />
       </main>
     </div>

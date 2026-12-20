@@ -26,7 +26,7 @@ primitives:
   accent:
     fill: "235 100% 61%"
     hover-light: "235 66% 48%"
-    hover-dark: "235 100% 67%"
+    hover-dark: "235 100% 64%"
     text-dark: "234 100% 74%"
   status:
     danger-light: "9 69% 45%"
@@ -80,6 +80,9 @@ roles:
     status-danger:
       light: status.danger-light
       dark: status.danger-dark
+    status-danger-fill:
+      light: status.danger-light
+      dark: status.danger-light
     status-warn:
       light: status.warn-light
       dark: status.warn-dark
@@ -256,7 +259,7 @@ All color roles store bare HSL triples; wrap them with `hsl(var(--role))`. Never
   - Use: Body copy, `.row__title`, `.read__v`, headings.
 - **content-secondary**: Secondary labels, units, hints, and metadata.
   - Use: `.lbl`, `.row__sub`, timestamps, placeholders.
-- **content-on-accent**: Text and icons sitting on `--accent-fill` or `--status-danger`.
+- **content-on-accent**: Text and icons sitting on `--accent-fill` or `--status-danger-fill`.
   - Use: `.btn`, `.fav--on`, `.preset--on`, `.btn--danger`, `.alert--urgent`.
 - **border-default**: Hairline dividers, section rules, and resting control borders.
   - Use: `border-bottom` rules, `.field`, `.fav`, `.preset`, `.modal`.
@@ -267,8 +270,9 @@ All color roles store bare HSL triples; wrap them with `hsl(var(--role))`. Never
   - Avoid: Using `--accent-fill` for text. It fails 4.5:1 contrast in dark mode; use `--accent-text`.
 - **accent-text** / **accent-tint**: Accent text, focus outlines, and tinted badge container.
   - Use: Links, `InUseBadge` (`--accent-text` on `--accent-tint`), `.marked`, `.pin--on`, `:focus-visible` outlines.
-- **status-danger**: Destructive actions, machine stop controls, and error text.
-  - Use: Stop buttons, `.btn--danger`, `.err`, `.alert--urgent`.
+- **status-danger** / **status-danger-fill**: Error text (`--status-danger`) and solid danger fills (`--status-danger-fill`, paired with `--content-on-accent`).
+  - Use: `--status-danger` for `.err` text; `--status-danger-fill` for stop buttons, `.btn--danger`, `.alert--urgent`.
+  - Avoid: White text on `--status-danger` in dark mode (fails 4.5:1 contrast; use `--status-danger-fill`).
 - **status-warn** / **status-ok**: Machine state indicators only (low water, ready/confirmed).
   - Use: `.meter--low`, `.status--ready`.
   - Avoid: Decorative color accents. Use `--content-secondary` or `--accent-text` instead.

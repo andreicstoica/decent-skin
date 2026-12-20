@@ -4,10 +4,44 @@ export interface Rgb {
   b: number;
 }
 
-export function parseCssRgb(raw: string): Rgb | null {
-  const m = raw.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i);
+export interface Rgba extends Rgb {
+  a: number;
+}
+
+export function parseCssRgba(raw: string): Rgba | null {
+  const trimmed = raw.trim();
+  if (trimmed.toLowerCase() === "transparent") {
+    return { r: 0, g: 0, b: 0, a: 0 };
+  }
+  const m = trimmed.match(
+    /^rgba?\(\s*(\d+(?:\.\d+)?|\.\d+)\s*[,\s]\s*(\d+(?:\.\d+)?|\.\d+)\s*[,\s]\s*(\d+(?:\.\d+)?|\.\d+)(?:\s*[,/]\s*(\d+(?:\.\d+)?%?|\.\d+%?))?\s*\)$/i,
+  );
   if (!m) return null;
-  return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]) };
+  let a = 1;
+  if (m[4] !== undefined) {
+    a = m[4].endsWith("%") ? Number(m[4].slice(0, -1)) / 100 : Number(m[4]);
+  }
+  return {
+    r: Number(m[1]),
+    g: Number(m[2]),
+    b: Number(m[3]),
+    a: Math.max(0, Math.min(1, a)),
+  };
+}
+
+export function parseCssRgb(raw: string): Rgb | null {
+  const parsed = parseCssRgba(raw);
+  if (!parsed) return null;
+  return { r: parsed.r, g: parsed.g, b: parsed.b };
+}
+
+export function compositeOver(fgRgba: Rgba, bgRgb: Rgb): Rgb {
+  const a = Math.max(0, Math.min(1, fgRgba.a));
+  return {
+    r: fgRgba.r * a + bgRgb.r * (1 - a),
+    g: fgRgba.g * a + bgRgb.g * (1 - a),
+    b: fgRgba.b * a + bgRgb.b * (1 - a),
+  };
 }
 
 export function rgbToHex({ r, g, b }: Rgb): string {
@@ -36,14 +70,60 @@ export function contrastRatio(fg: Rgb, bg: Rgb): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-export function measureContrast(fgEl: HTMLElement, bgEl: HTMLElement): {
+function resolveOpaqueBg(bgEl: HTMLElement, backdropEl?: HTMLElement): Rgb | null {
+  const bg = parseCssRgba(getComputedStyle(bgEl).backgroundColor);
+  if (!bg) return null;
+  if (bg.a >= 1) return { r: bg.r, g: bg.g, b: bg.b };
+
+  const layers: Rgba[] = [bg];
+  let base: Rgb | null = null;
+
+  if (backdropEl) {
+    const back = parseCssRgba(getComputedStyle(backdropEl).backgroundColor);
+    if (back && back.a >= 1) {
+      base = { r: back.r, g: back.g, b: back.b };
+    } else if (back && back.a > 0) {
+      layers.push(back);
+    }
+  }
+
+  if (!base) {
+    let cur: HTMLElement | null = (backdropEl ?? bgEl).parentElement;
+    while (cur) {
+      const parentBg = parseCssRgba(getComputedStyle(cur).backgroundColor);
+      if (parentBg) {
+        if (parentBg.a >= 1) {
+          base = { r: parentBg.r, g: parentBg.g, b: parentBg.b };
+          break;
+        }
+        if (parentBg.a > 0) {
+          layers.push(parentBg);
+        }
+      }
+      cur = cur.parentElement;
+    }
+  }
+
+  let resolved: Rgb = base ?? { r: 255, g: 255, b: 255 };
+  for (let i = layers.length - 1; i >= 0; i--) {
+    resolved = compositeOver(layers[i]!, resolved);
+  }
+  return resolved;
+}
+
+export function measureContrast(
+  fgEl: HTMLElement,
+  bgEl: HTMLElement,
+  backdropEl?: HTMLElement,
+): {
   ratio: number | null;
   fgHex: string;
   bgHex: string;
 } {
-  const fg = parseCssRgb(getComputedStyle(fgEl).color);
-  const bg = parseCssRgb(getComputedStyle(bgEl).backgroundColor);
-  if (!fg || !bg) return { ratio: null, fgHex: "", bgHex: "" };
+  const fgRaw = parseCssRgba(getComputedStyle(fgEl).color);
+  const bg = resolveOpaqueBg(bgEl, backdropEl);
+  if (!fgRaw || !bg) return { ratio: null, fgHex: "", bgHex: "" };
+  const fg = fgRaw.a < 1 ? compositeOver(fgRaw, bg) : { r: fgRaw.r, g: fgRaw.g, b: fgRaw.b };
   return {
     ratio: contrastRatio(fg, bg),
     fgHex: rgbToHex(fg),

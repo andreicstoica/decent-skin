@@ -118,6 +118,38 @@ button, input, textarea, select { touch-action: manipulation; }
 
 .err { margin: 12px 0 0; font-size: 12px; color: hsl(var(--danger)); }
 
+/* Quiet shimmer for in-flight async status lines (e.g. update checks). */
+.status-shimmer {
+  display: inline-block;
+  color: hsl(var(--content-secondary));
+  background: linear-gradient(
+    90deg,
+    hsl(var(--content-secondary)) 0%,
+    hsl(var(--content-secondary)) 35%,
+    hsl(var(--content-primary)) 50%,
+    hsl(var(--content-secondary)) 65%,
+    hsl(var(--content-secondary)) 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: statusShimmer 1.6s linear infinite;
+}
+
+@keyframes statusShimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-shimmer {
+    animation: none;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
 /* A status link in settings (the Decaid update notice). */
 .update-link { color: hsl(var(--accent-text)); text-decoration: underline; text-underline-offset: 2px; }
 .update-link:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; border-radius: var(--radius-sm); }
