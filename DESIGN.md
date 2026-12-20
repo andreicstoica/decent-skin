@@ -221,6 +221,7 @@ roles:
     z-modal: "200"
 
   radius:
+    radius-xs: "4px"
     radius-sm: "6px"
     radius-md: "8px"
     radius-lg: "12px"
@@ -286,7 +287,7 @@ All color roles store bare HSL triples; wrap them with `hsl(var(--role))`. Never
 - **Fonts**: `--font-sans` (Geist) for UI, labels, and `.num` tabular digits; `--font-title` (Allo) only on shared title selectors in `src/index.css`; `--font-mono` for `.qr__url`.
 - **Type scale**: `--text-xs` (11px), `--text-sm` (12px), `--text-ui` (13px), `--text-body` (14px), `--text-md` (16px, iOS input floor), `--text-lg` (20px), `--text-readout-sm` (22px), `--text-readout` (44px).
 - **Spacing**: `--space-1` (2px) through `--space-8` (28px), plus `--gutter` (16px), `--band` (16px), and minimum touch target `--hit` (44px).
-- **Radii**: `--radius-sm` (6px, tags/inputs), `--radius-md` (8px, buttons/presets), `--radius-lg` (12px, cards/modals).
+- **Radii**: `--radius-xs` (4px, badges/meters), `--radius-sm` (6px, tags/inputs), `--radius-md` (8px, buttons/presets), `--radius-lg` (12px, cards/modals).
 - **Motion**: `--duration-press` (80ms), `--duration-ui` (160ms), `--duration-overlay` (180ms) with `--ease-out` or `--ease-in-out`. Animate only `transform` and `opacity`; never `transition: all`.
 
 ## Components

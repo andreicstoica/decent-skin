@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 const RADII = [
+  { token: "--radius-xs", label: "radius-xs", job: "Badges, meters" },
   { token: "--radius-sm", label: "radius-sm", job: "Tags, inputs, segments" },
   { token: "--radius-md", label: "radius-md", job: "Buttons, presets, modes" },
   { token: "--radius-lg", label: "radius-lg", job: "Cards, dialogs" },
