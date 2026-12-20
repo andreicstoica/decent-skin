@@ -795,6 +795,7 @@ button, input, textarea, select { touch-action: manipulation; }
 .chart__box { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .chart__goal { font-family: var(--font-sans); font-size: var(--text-body); font-weight: 550; font-variant-numeric: tabular-nums; }
 .chart__phase { font-family: var(--font-sans); font-size: var(--text-body); font-weight: 500; fill: hsl(var(--content-primary)); }
+.chart__sep { fill: hsl(var(--border-strong)); font-weight: 400; }
 .chart__svg { display: block; }
 .chart__tick { font-family: var(--font-sans); font-size: 10px; fill: hsl(var(--muted)); font-variant-numeric: tabular-nums; }
 /* Legend only. The ghost toggle lives in the readout row, so the plot
@@ -2243,6 +2244,7 @@ button, input, textarea, select { touch-action: manipulation; }
 .pill:active { transform: scale(0.97); }
 .pill:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
 .shot__roaster { font-weight: 400; color: hsl(var(--content-secondary)); }
+.sep { color: hsl(var(--border-strong)); }
 .rate__head { display: flex; flex-direction: column; gap: 4px; padding-bottom: 16px; }
 .rate__h { font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; margin: 0; }
 .rate__section { margin: 0; padding: 14px 0 4px; font-weight: inherit; }

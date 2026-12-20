@@ -168,7 +168,10 @@ export function ShotsView() {
                 <span className="row__title truncate">
                   {coffeeName || "Unlabelled"}
                   {coffeeRoaster && (
-                    <span className="shot__roaster"> • {coffeeRoaster}</span>
+                    <span className="shot__roaster">
+                      <span className="sep" aria-hidden="true"> • </span>
+                      {coffeeRoaster}
+                    </span>
                   )}
                 </span>
                 <span className="row__sub shot__profile">
