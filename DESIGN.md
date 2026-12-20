@@ -7,97 +7,94 @@ browser_floor:
   safari: 14
 
 primitives:
-  neutral:
-    "0": "0 0% 100%"
-    "50": "0 0% 96%"
-    "200": "0 0% 85%"
-    "300": "0 0% 77%"
-    "600": "0 0% 40%"
-    "900": "0 0% 15%"
-  slate:
-    "50": "220 10% 95%"
-    "300": "220 6% 70%"
-    "700": "225 6% 28%"
-    "750": "225 6% 19%"
-    "800": "225 7% 17%"
-    "850": "225 8% 14%"
-    "900": "225 9% 10%"
-    "925": "225 9% 8%"
-    "950": "225 10% 6%"
-  cobalt:
-    "400": "234 100% 74%"
-    "450": "235 100% 67%"
-    "500": "235 100% 61%"
-    "600": "235 66% 48%"
-  vermilion:
-    "400": "9 76% 62%"
-    "600": "9 69% 45%"
-  amber:
-    "400": "47 95% 58%"
-    "500": "47 98% 50%"
-  emerald:
-    "400": "146 72% 48%"
-    "600": "146 100% 33%"
+  gray:
+    white: "0 0% 100%"
+    subtle: "0 0% 96%"
+    line-light: "0 0% 85%"
+    line-strong-light: "0 0% 77%"
+    muted-light: "0 0% 40%"
+    ink-light: "0 0% 15%"
+    ink-dark: "220 10% 95%"
+    muted-dark: "220 6% 70%"
+    line-strong-dark: "225 6% 28%"
+    line-dark: "225 6% 19%"
+    selected-dark: "225 7% 17%"
+    control-dark: "225 8% 14%"
+    sunken-dark: "225 9% 10%"
+    panel-dark: "225 9% 8%"
+    canvas-dark: "225 10% 6%"
+  accent:
+    fill: "235 100% 61%"
+    hover-light: "235 66% 48%"
+    hover-dark: "235 100% 67%"
+    text-dark: "234 100% 74%"
+  status:
+    danger-light: "9 69% 45%"
+    danger-dark: "9 76% 62%"
+    warn-light: "47 98% 50%"
+    warn-dark: "47 95% 58%"
+    ok-light: "146 100% 33%"
+    ok-dark: "146 72% 48%"
 
 roles:
   color:
     surface-page:
-      light: neutral.0
-      dark: slate.950
+      light: gray.white
+      dark: gray.canvas-dark
     surface-sunken:
-      light: neutral.50
-      dark: slate.900
+      light: gray.subtle
+      dark: gray.sunken-dark
     surface-panel:
-      light: neutral.0
-      dark: slate.925
+      light: gray.white
+      dark: gray.panel-dark
     surface-control:
-      light: neutral.50
-      dark: slate.850
+      light: gray.subtle
+      dark: gray.control-dark
     surface-selected:
-      light: neutral.0
-      dark: slate.800
+      light: gray.white
+      dark: gray.selected-dark
     content-primary:
-      light: neutral.900
-      dark: slate.50
+      light: gray.ink-light
+      dark: gray.ink-dark
     content-secondary:
-      light: neutral.600
-      dark: slate.300
+      light: gray.muted-light
+      dark: gray.muted-dark
     content-on-accent:
-      light: neutral.0
-      dark: neutral.0
+      light: gray.white
+      dark: gray.white
     border-default:
-      light: neutral.200
-      dark: slate.750
+      light: gray.line-light
+      dark: gray.line-dark
     border-strong:
-      light: neutral.300
-      dark: slate.700
+      light: gray.line-strong-light
+      dark: gray.line-strong-dark
     accent-fill:
-      light: cobalt.500
-      dark: cobalt.500
+      light: accent.fill
+      dark: accent.fill
     accent-hover:
-      light: cobalt.600
-      dark: cobalt.450
+      light: accent.hover-light
+      dark: accent.hover-dark
     accent-text:
-      light: cobalt.500
-      dark: cobalt.400
+      light: accent.fill
+      dark: accent.text-dark
     status-danger:
-      light: vermilion.600
-      dark: vermilion.400
+      light: status.danger-light
+      dark: status.danger-dark
     status-warn:
-      light: amber.500
-      dark: amber.400
+      light: status.warn-light
+      dark: status.warn-dark
     status-ok:
-      light: emerald.600
-      dark: emerald.400
+      light: status.ok-light
+      dark: status.ok-dark
     chart-pressure:
-      light: vermilion.600
-      dark: vermilion.400
+      light: status.danger-light
+      dark: status.danger-dark
     chart-flow:
-      light: cobalt.500
-      dark: cobalt.400
+      light: accent.fill
+      dark: accent.text-dark
     chart-weight:
-      light: emerald.600
-      dark: emerald.400
+      light: status.ok-light
+      dark: status.ok-dark
 
   effects:
     accent-tint:

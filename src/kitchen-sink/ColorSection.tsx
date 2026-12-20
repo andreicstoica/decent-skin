@@ -32,51 +32,41 @@ const CHART_ROLES = [
 
 const PRIMITIVE_SCALES: Array<{
   name: string;
-  steps: Array<{ step: string; hsl: string }>;
+  steps: Array<{ step: string; token: string }>;
 }> = [
   {
-    name: "neutral",
+    name: "surfaces",
     steps: [
-      { step: "0", hsl: "0 0% 100%" },
-      { step: "50", hsl: "0 0% 96%" },
-      { step: "200", hsl: "0 0% 85%" },
-      { step: "300", hsl: "0 0% 77%" },
-      { step: "600", hsl: "0 0% 40%" },
-      { step: "900", hsl: "0 0% 15%" },
+      { step: "page", token: "--surface-page" },
+      { step: "panel", token: "--surface-panel" },
+      { step: "sunken", token: "--surface-sunken" },
+      { step: "control", token: "--surface-control" },
+      { step: "selected", token: "--surface-selected" },
     ],
   },
   {
-    name: "slate",
+    name: "content & lines",
     steps: [
-      { step: "50", hsl: "220 10% 95%" },
-      { step: "300", hsl: "220 6% 70%" },
-      { step: "700", hsl: "225 6% 28%" },
-      { step: "750", hsl: "225 6% 19%" },
-      { step: "800", hsl: "225 7% 17%" },
-      { step: "850", hsl: "225 8% 14%" },
-      { step: "900", hsl: "225 9% 10%" },
-      { step: "925", hsl: "225 9% 8%" },
-      { step: "950", hsl: "225 10% 6%" },
+      { step: "primary", token: "--content-primary" },
+      { step: "secondary", token: "--content-secondary" },
+      { step: "border", token: "--border-default" },
+      { step: "border-strong", token: "--border-strong" },
     ],
   },
   {
-    name: "cobalt",
+    name: "accent",
     steps: [
-      { step: "400", hsl: "234 100% 74%" },
-      { step: "450", hsl: "235 100% 67%" },
-      { step: "500", hsl: "235 100% 61%" },
-      { step: "600", hsl: "235 66% 48%" },
+      { step: "fill", token: "--accent-fill" },
+      { step: "hover", token: "--accent-hover" },
+      { step: "text", token: "--accent-text" },
     ],
   },
   {
     name: "status",
     steps: [
-      { step: "vermilion.400", hsl: "9 76% 62%" },
-      { step: "vermilion.600", hsl: "9 69% 45%" },
-      { step: "amber.400", hsl: "47 95% 58%" },
-      { step: "amber.500", hsl: "47 98% 50%" },
-      { step: "emerald.400", hsl: "146 72% 48%" },
-      { step: "emerald.600", hsl: "146 100% 33%" },
+      { step: "danger", token: "--status-danger" },
+      { step: "warn", token: "--status-warn" },
+      { step: "ok", token: "--status-ok" },
     ],
   },
 ];
@@ -290,15 +280,15 @@ export function ColorSection({ themeKey }: { themeKey: string }) {
       </div>
 
       <div className="ks__scales">
-        <span className="lbl">Primitives</span>
+        <span className="lbl">Active mode tokens</span>
         {PRIMITIVE_SCALES.map((scale) => (
           <div key={scale.name} className="ks__scale-row">
             <span className="ks__meta">{scale.name}</span>
             <div className="ks__strip">
               {scale.steps.map((s) => (
                 <div key={s.step} className="ks__swatch">
-                  <div className="ks__swatch-chip" style={{ backgroundColor: `hsl(${s.hsl})` }} />
-                  <span className="ks__meta num">{s.step}</span>
+                  <div className="ks__swatch-chip" style={{ backgroundColor: `hsl(var(${s.token}))` }} />
+                  <span className="ks__meta">{s.step}</span>
                 </div>
               ))}
             </div>

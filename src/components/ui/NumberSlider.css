@@ -1,6 +1,6 @@
 .dial--slider { width: 100%; max-width: 420px; }
 
-.field--slider {
+.field.field--slider {
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
@@ -10,11 +10,12 @@
 .field--slider .slider__heading { width: 100%; }
 .field--slider .slider__control,
 .field--slider .slider__bounds { width: 100%; max-width: 420px; }
-.field--slider .dial__v { font-size: 16px; }
+.field--slider .dial__v { font-size: var(--text-md); }
 
-.slider__heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.slider__heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .slider__heading .lbl,
-.slider__heading .row__title { min-width: 0; }
+.slider__heading .row__title { min-width: 0; font-size: var(--text-md); font-weight: 500; line-height: 1.25; color: hsl(var(--content-primary)); }
+.slider__heading .dial__v { font-size: var(--text-md); font-weight: 600; line-height: 1.25; }
 
 .slider__control {
   position: relative;
@@ -114,12 +115,10 @@
   }
 }
 
-.slider__unit { font: 500 14px var(--font-sans); color: hsl(var(--muted)); letter-spacing: 0; }
+.slider__unit { font-family: var(--font-sans); font-size: inherit; font-weight: 400; color: hsl(var(--content-secondary)); letter-spacing: 0; }
 
 @media (min-width: 960px) {
   .settings .field--slider { flex-wrap: nowrap; align-items: stretch; gap: 0; }
   .settings .slider__control, .settings .slider__bounds { max-width: none; }
   .slider__heading { align-items: baseline; justify-content: flex-start; gap: 12px; }
-  .slider__heading .lbl { font-size: 15px; }
-  .slider__heading .dial__v { font-size: 20px; line-height: 1.2; }
 }
