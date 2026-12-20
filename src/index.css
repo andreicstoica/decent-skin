@@ -1127,8 +1127,8 @@ button, input, textarea, select { touch-action: manipulation; }
 .picks {
   --pick-cols: minmax(0, 1fr) 68px 68px 68px 132px 44px;
   --pick-gap: 20px;
-  /* band 16 + search 44 + gap 8 + column header 32 + rule 1 */
-  --picks-head: 101px;
+  /* band 16 + search 44 + gap 8 + column header 36 + rule 1 */
+  --picks-head: 105px;
 }
 .picks__head {
   position: sticky;
@@ -1152,7 +1152,7 @@ button, input, textarea, select { touch-action: manipulation; }
   /* No right padding: the 44px star box already insets its 18px glyph 13px. */
   padding: 0 0 0 12px;
 }
-.picks__cols { height: 32px; }
+.picks__cols { height: 36px; }
 
 .pick {
   position: relative;
@@ -2032,7 +2032,7 @@ button, input, textarea, select { touch-action: manipulation; }
   cursor: pointer;
   transition: background-color var(--duration-ui) var(--ease-out);
 }
-.shot--head { min-height: 32px; padding-top: 0; padding-bottom: 0; cursor: default; }
+.shot--head { height: 36px; min-height: 36px; padding-top: 0; padding-bottom: 0; cursor: default; }
 .shot:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: -2px; }
 
 .shot__when { flex: none; width: 72px; display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
@@ -2129,13 +2129,11 @@ button, input, textarea, select { touch-action: manipulation; }
 }
 
 .shots__filters {
-  padding-bottom: var(--space-5);
-  margin-bottom: var(--space-2);
-  border-bottom: var(--rule-w) solid hsl(var(--border-default));
+  padding-bottom: var(--space-4);
 }
 .shots__filter-label, .shot__recipe-heading { display: none; }
 @media (min-width: 900px) {
-  .shots__filter-label { display: block; width: 86px; padding-left: 12px; }
+  .shots__filter-label { display: block; margin-right: var(--space-3); }
   .shot__recipe-heading { display: block; }
   .shot__main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: center; }
   .shot__main .shot__profile { font-size: 14px; color: hsl(var(--fg)); }
