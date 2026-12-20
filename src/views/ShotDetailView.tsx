@@ -176,7 +176,7 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
   const coffeeRoaster = liveBean?.roaster ?? ctx?.coffeeRoaster;
   const trace = useMemo(() => toTrace(shot.measurements), [shot.measurements]);
   const [tasteOpen, setTasteOpen] = useState(false);
-  const [beanEditRequested, setBeanEditRequested] = useState(0);
+  const [beanEditing, setBeanEditing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
@@ -263,11 +263,11 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
               className="detail__menu-item"
               tabIndex={menuOpen ? 0 : -1}
               onClick={() => {
-                setBeanEditRequested((n) => n + 1);
+                setBeanEditing((was) => !was);
                 setMenuOpen(false);
               }}
             >
-              Change bean
+              {beanEditing ? "Close bean editor" : "Change bean"}
             </button>
           </div>
         </div>
@@ -424,7 +424,11 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
           </section>
         </div>
 
-        <ShotBeanEditor shot={shot} openSignal={beanEditRequested} ratingActions={dirty && <>
+        <ShotBeanEditor
+          shot={shot}
+          editing={beanEditing}
+          onClose={() => setBeanEditing(false)}
+          ratingActions={dirty && <>
           <button
             type="button"
             className="btn"
@@ -448,34 +452,29 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
 
 /** Separate draft from the rating editor, so changing coffee never saves or
  * discards an unfinished rating. No active brew workflow or bag stock changes. */
-function ShotBeanEditor({ shot, openSignal, ratingActions }: { shot: Shot; openSignal: number; ratingActions: ReactNode }) {
+function ShotBeanEditor({
+  shot,
+  editing,
+  onClose,
+  ratingActions,
+}: {
+  shot: Shot;
+  editing: boolean;
+  onClose: () => void;
+  ratingActions: ReactNode;
+}) {
   const { data: beans, isLoading, isError, refetch } = useBeans();
   const save = useReassignShotBean(shot.id);
-  const [editing, setEditing] = useState(false);
-  const [beanId, setBeanId] = useState("");
-  const [batchId, setBatchId] = useState("");
+  const currentBean = beans?.find(({ batches: bs }) => bs.some(b => b.id === shot.workflow?.context?.beanBatchId));
+  const [draftBeanId, setDraftBeanId] = useState<string | null>(null);
+  const [draftBatchId, setDraftBatchId] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const uid = useId();
+  const beanId = draftBeanId ?? currentBean?.bean.id ?? "";
+  const batchId = draftBatchId ?? (currentBean ? shot.workflow?.context?.beanBatchId ?? "" : "");
   const selected = beans?.find(({ bean }) => bean.id === beanId);
   const batches = selected?.batches ?? [];
   const editor = useRef<HTMLElement>(null);
-  const lastSignal = useRef(openSignal);
-
-  useEffect(() => {
-    if (openSignal === lastSignal.current) return;
-    lastSignal.current = openSignal;
-    if (editing) {
-      setEditing(false);
-      save.reset();
-      return;
-    }
-    const current = beans?.find(({ batches: bs }) => bs.some(b => b.id === shot.workflow?.context?.beanBatchId));
-    setBeanId(current?.bean.id ?? "");
-    setBatchId(current ? shot.workflow?.context?.beanBatchId ?? "" : "");
-    setSaved(false);
-    save.reset();
-    setEditing(true);
-  }, [openSignal, editing, beans, shot.workflow?.context?.beanBatchId, save]);
 
   useLayoutEffect(() => {
     if (editing) {
@@ -483,7 +482,12 @@ function ShotBeanEditor({ shot, openSignal, ratingActions }: { shot: Shot; openS
       editor.current?.scrollIntoView({ block: "nearest" });
     }
   }, [editing]);
-  const close = () => setEditing(false);
+  const close = () => {
+    setDraftBeanId(null);
+    setDraftBatchId(null);
+    save.reset();
+    onClose();
+  };
   return <>
     {ratingActions && (
       <div className="actions detail__footer">
@@ -501,10 +505,11 @@ function ShotBeanEditor({ shot, openSignal, ratingActions }: { shot: Shot; openS
         <label htmlFor={`${uid}-bean`}>Bean</label>
         <span className="select-wrap">
           <select id={`${uid}-bean`} className="field__in" value={beanId} disabled={save.isPending || isLoading || isError} onChange={e => {
-            setBeanId(e.target.value);
+            setDraftBeanId(e.target.value);
             const next = beans?.find(({ bean }) => bean.id === e.target.value);
             const only = next?.batches.length === 1 ? next.batches[0] : undefined;
-            setBatchId(only?.id ?? "");
+            setDraftBatchId(only?.id ?? "");
+            setSaved(false);
             save.reset();
           }}>
             <option value="">Choose a bean…</option>
@@ -518,7 +523,7 @@ function ShotBeanEditor({ shot, openSignal, ratingActions }: { shot: Shot; openS
       {selected && <div className="field">
         <label htmlFor={`${uid}-batch`}>Bag / roast</label>
         <span className="select-wrap">
-          <select id={`${uid}-batch`} className="field__in" value={batchId} disabled={save.isPending || selected.batchesUnavailable} onChange={e => setBatchId(e.target.value)}>
+          <select id={`${uid}-batch`} className="field__in" value={batchId} disabled={save.isPending || selected.batchesUnavailable} onChange={e => { setDraftBatchId(e.target.value); setSaved(false); }}>
             <option value="">No specific bag</option>
             {batches.map((batch, index) => <option key={batch.id} value={batch.id}>
               Bag {index + 1}{batch.roastDate ? ` • roasted ${batch.roastDate.slice(0, 10)}` : " • roast date unknown"}
