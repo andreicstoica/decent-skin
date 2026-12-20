@@ -211,9 +211,11 @@ describe("ds-validate", () => {
     const css = `
       .card { --sneaky: 28 94% 54%; }
       .fav { border-bottom: 1px solid hsl(var(--border-default)); }
+      .settings .seg__b--on { background: hsl(var(--surface-selected)); }
     `;
     const cssDiags = validateCssFile(css, "src/views/Sample.css", design, [], new Set());
     expect(cssDiags.some((d) => d.rule === "raw-color" && d.snippet === "--sneaky: 28 94% 54%")).toBe(true);
     expect(cssDiags.some((d) => d.rule === "control-outline")).toBe(true);
+    expect(cssDiags.some((d) => d.rule === "control-state-override")).toBe(true);
   });
 });

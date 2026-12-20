@@ -1033,6 +1033,7 @@ button, input, textarea, select { touch-action: manipulation; }
 
 .actions { display: flex; align-items: center; gap: 10px; padding-top: 20px; }
 .actions__end { margin-left: auto; }
+.modal .actions .btn { flex: 1 1 0; }
 
 /* Segmented control */
 .seg {
@@ -1080,7 +1081,7 @@ button, input, textarea, select { touch-action: manipulation; }
   opacity: 0;
 }
 .seg__b:active { background: var(--veil-strong); }
-.seg__b--on, .seg__b--on:active { background: hsl(var(--accent)); color: hsl(var(--accent-fg)); }
+.seg__b--on, .seg__b--on:active { background: hsl(var(--accent-fill)); color: hsl(var(--content-on-accent)); }
 .seg__b:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 1px; }
 
 /* ---- fields ---- */
@@ -1487,10 +1488,6 @@ button, input, textarea, select { touch-action: manipulation; }
 .brew .fav {
   background: hsl(var(--control, var(--surface)));
   border-color: transparent;
-}
-.brew .fav--on {
-  background: hsl(var(--accent));
-  color: hsl(var(--accent-fg));
 }
 .brew .fav--all {
   background: transparent;
@@ -1985,7 +1982,6 @@ button, input, textarea, select { touch-action: manipulation; }
 .settings .field { padding-block: 7px; }
 .settings .field:last-child { border-bottom: 0; }
 .settings .group > p { margin: 10px 0 2px; }
-.settings .seg__b--on { background: hsl(var(--selected, var(--accent))); color: hsl(var(--selected-text, var(--accent-fg))); box-shadow: var(--edge, none); }
 .setting-switch {
   appearance: none;
   flex: none;

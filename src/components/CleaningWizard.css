@@ -137,6 +137,7 @@
   flex-wrap: wrap;
   padding-top: 6px;
 }
+.clean__actions .btn { flex: 1 1 0; }
 .clean__actions--single {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

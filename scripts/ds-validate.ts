@@ -335,6 +335,20 @@ export function validateCssFile(
     }
 
     if (
+      (prop === "background" || prop === "background-color" || prop === "color") &&
+      decl.parent?.type === "rule" &&
+      /\.[a-z-]+\s+\.(?:seg__b|chip|pill|preset|tab|modebar__b|fav)--on\b/.test(decl.parent.selector)
+    ) {
+      diagnostics.push({
+        file: relPath,
+        line,
+        rule: "control-state-override",
+        snippet: `${decl.parent.selector.trim()} { ${prop}: ${value.trim()} }`,
+        message: "Do not restyle a shared control's --on state inside a single view; keep active states uniform across views",
+      });
+    }
+
+    if (
       prop.startsWith("--") &&
       relPath !== TOKENS_REL_PATH &&
       /^\d+(?:\.\d+)?\s+\d+(?:\.\d+)?%\s+\d+(?:\.\d+)?%(?:\s*\/\s*[\d.%]+)?$/.test(value.trim())
