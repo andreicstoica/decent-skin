@@ -13,16 +13,19 @@ export function RateShotView({ id, onDone }: { id: string; onDone: () => void })
   const annotate = useAnnotate(id);
   const [enjoyment, setEnjoyment] = useState<number | undefined>();
   const [taste, setTaste] = useState<Record<string, string>>({});
+  const [notes, setNotes] = useState("");
   const uid = useId();
 
   const ctx = shot?.workflow?.context;
-  const anything = enjoyment !== undefined || Object.keys(taste).length > 0;
+  const trimmedNotes = notes.trim();
+  const anything = enjoyment !== undefined || Object.keys(taste).length > 0 || trimmedNotes.length > 0;
 
   const save = () =>
     annotate.mutate(
       {
         ...(enjoyment !== undefined ? { enjoyment: toDecaidEnjoyment(enjoyment) } : {}),
         ...(Object.keys(taste).length > 0 ? { extras: taste } : {}),
+        ...(trimmedNotes ? { espressoNotes: trimmedNotes } : {}),
       },
       { onSuccess: onDone },
     );
@@ -80,19 +83,7 @@ export function RateShotView({ id, onDone }: { id: string; onDone: () => void })
 
         <div className="rate-sheet__right">
           <div className="rate-sheet__group">
-            <div className="rate-sheet__enjoy-head">
-              <span className="rate-sheet__label" id={`${uid}-enjoy`}>Enjoyment</span>
-              <span
-                className={`rate-sheet__enjoy-val num ${enjoyment === undefined ? "rate-sheet__enjoy-val--empty" : ""}`}
-              >
-                {enjoyment === undefined ? "—" : (
-                  <>
-                    {enjoyment}
-                    <span className="rate-sheet__enjoy-max"> / 10</span>
-                  </>
-                )}
-              </span>
-            </div>
+            <span className="rate-sheet__label" id={`${uid}-enjoy`}>Enjoyment</span>
             <div className="rate-sheet__scores" role="group" aria-labelledby={`${uid}-enjoy`}>
               {ENJOYMENT.map((n) => (
                 <button
@@ -106,6 +97,23 @@ export function RateShotView({ id, onDone }: { id: string; onDone: () => void })
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="rate-sheet__group rate-sheet__notes">
+            <label className="rate-sheet__label" htmlFor={`${uid}-notes`}>Notes</label>
+            <textarea
+              id={`${uid}-notes`}
+              className="rate-sheet__textarea"
+              placeholder="Optional tasting notes…"
+              value={notes}
+              onChange={(event) => setNotes(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && anything && !annotate.isPending) {
+                  event.preventDefault();
+                  save();
+                }
+              }}
+            />
           </div>
         </div>
 

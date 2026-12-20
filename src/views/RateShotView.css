@@ -1,10 +1,10 @@
 .rate-sheet {
   display: grid;
   grid-template-columns: 1.25fr 1fr;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto auto;
+  align-content: start;
   gap: var(--space-7) var(--space-8);
   max-width: 1120px;
-  min-height: 100%;
   margin: 0 auto;
   padding: var(--space-4) 0;
 }
@@ -43,7 +43,7 @@
 }
 
 .rate-sheet__right {
-  justify-content: space-between;
+  gap: var(--space-6);
 }
 
 .rate-sheet__section {
@@ -133,29 +133,31 @@
   outline-offset: var(--space-1);
 }
 
-.rate-sheet__enjoy-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
+.rate-sheet__notes {
+  flex: 1;
 }
 
-.rate-sheet__enjoy-val {
-  font-size: var(--text-lg);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: hsl(var(--accent-text));
+.rate-sheet__textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 112px;
+  padding: var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: hsl(var(--surface-control));
+  color: hsl(var(--content-primary));
+  font: inherit;
+  font-size: var(--text-md);
+  line-height: 1.45;
+  resize: vertical;
+  transition: background-color var(--duration-ui) var(--ease-out),
+    border-color var(--duration-ui) var(--ease-out);
 }
 
-.rate-sheet__enjoy-val--empty {
-  color: hsl(var(--content-secondary));
-  font-weight: 400;
-}
-
-.rate-sheet__enjoy-max {
-  font-size: var(--text-body);
-  font-weight: 400;
-  color: hsl(var(--content-secondary));
+.rate-sheet__textarea:focus {
+  outline: none;
+  background: hsl(var(--surface-page));
+  border-color: hsl(var(--accent-text));
 }
 
 .rate-sheet__scores {
