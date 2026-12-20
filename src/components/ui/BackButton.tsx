@@ -6,7 +6,7 @@ export function BackButton({
   children,
   className = "",
   ...props
-}: { children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
+}: { children: ReactNode } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "style" | "type">) {
   return (
     <button type="button" className={`btn btn--quiet back ${className}`.trim()} {...props}>
       <ChevronLeftIcon />
