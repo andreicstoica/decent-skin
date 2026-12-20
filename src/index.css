@@ -2324,7 +2324,8 @@ button, input, textarea, select { touch-action: manipulation; }
   .modebar__b:hover:not(.modebar__b--on):not(.modebar__b--run) { color: hsl(var(--fg)); background: var(--veil-strong); }
   .oneoff:hover:not([disabled]) { text-decoration: underline; text-underline-offset: 3px; }
   .util:hover { color: hsl(var(--fg)); background: var(--veil); }
-  .btn:hover:not(.btn--quiet):not([disabled]):not([aria-disabled="true"]) { background: hsl(var(--accent-hover)); }
+  .btn:hover:not(.btn--quiet):not(.btn--danger):not([disabled]):not([aria-disabled="true"]) { background: hsl(var(--accent-hover)); }
+  .btn--danger:hover:not([disabled]):not([aria-disabled="true"]) { filter: brightness(0.88); }
   .btn--quiet:hover:not([disabled]):not([aria-disabled="true"]) { box-shadow: inset 0 0 0 var(--hit) var(--wash-hover); }
   .pill:hover:not(.pill--on), .chip:hover:not(.chip--on) { color: hsl(var(--content-primary)); box-shadow: inset 0 0 0 var(--hit) var(--wash-hover); }
   .mode:hover:not(.mode--on):not([disabled]),
