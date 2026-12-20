@@ -70,7 +70,7 @@ export const BrewGraph = memo(function BrewGraph({ workflow, trace, live, elapse
         ghost={comparing && !unavailable ? previous?.trace : undefined}
         profile={profile}
         live={live}
-        liveHorizon={session.horizon}
+        liveHorizon={live ? session.horizon : historyHorizon}
         showLegend={live}
         label={live ? "Live espresso trace and pump targets" : "Planned profile targets"}
       />
