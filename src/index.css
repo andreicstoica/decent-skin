@@ -60,7 +60,7 @@ button, input, textarea, select { touch-action: manipulation; }
 ::placeholder { color: hsl(var(--muted)); opacity: 0.7; }
 
 /* Every live number shares one width per digit, or the layout twitches at 10Hz. */
-.num { font-family: var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.num { font-family: var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
 
 .lbl {
   font-family: var(--font-sans);
@@ -809,7 +809,7 @@ button, input, textarea, select { touch-action: manipulation; }
 
 .chartwrap { flex: 1; min-width: 0; min-height: 160px; display: flex; flex-direction: column; padding: 10px var(--gutter); }
 .chart__box { position: relative; flex: 1; min-height: 0; overflow: hidden; }
-.chart__goal { font-family: var(--font-sans); font-size: var(--text-body); font-weight: 550; font-variant-numeric: tabular-nums; }
+.chart__goal { font-family: var(--font-sans); font-size: var(--text-body); font-weight: 550; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
 .chart__phase { font-family: var(--font-sans); font-size: var(--text-body); font-weight: 500; fill: hsl(var(--content-primary)); }
 .chart__sep { fill: hsl(var(--border-strong)); font-weight: 400; }
 .chart__svg { display: block; }
@@ -869,7 +869,7 @@ button, input, textarea, select { touch-action: manipulation; }
   cursor: default;
 }
 .mode:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
-.mode__count { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mode__count { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
 
 .util {
   flex: none;
@@ -2078,7 +2078,7 @@ button, input, textarea, select { touch-action: manipulation; }
 .grinder:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: -2px; border-radius: var(--radius-sm); }
 .grinder__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .grinder__model { font-weight: 500; }
-.grinder__detail { font-size: 12px; color: hsl(var(--muted)); font-variant-numeric: tabular-nums; }
+.grinder__detail { font-size: 12px; color: hsl(var(--muted)); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
 @media (hover: hover) and (pointer: fine) {
   .grinder:not(.grinder--on):not([disabled]):hover { background: var(--veil); }
 }
@@ -2180,7 +2180,8 @@ button, input, textarea, select { touch-action: manipulation; }
 }
 .detail__result { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 16px; padding-bottom: 18px; }
 .detail__coffee { grid-column: 1 / -1; }
-.detail .detail__result .fact__v { font: 500 28px/1.1 var(--font-sans); letter-spacing: -.035em; }
+.detail .detail__result .fact__v { font: 500 28px/1.1 var(--font-sans); letter-spacing: 0; }
+.ratio__sep { margin-inline: 0.06em; }
 .detail__channels { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .key__sw--weight { background: hsl(var(--ch-weight)); }
 .measure { display: grid; min-width: 0; }
@@ -2415,8 +2416,9 @@ button, input, textarea, select { touch-action: manipulation; }
   .shot__n.num, .bag__left.num, .fact__v.num, .gauge__v.num, .utility-readout__number, .field__in.num {
     font-variant-numeric: tabular-nums;
     font-weight: 520;
-    letter-spacing: -0.02em;
+    letter-spacing: 0.01em;
   }
+  .read__v { letter-spacing: 0; }
   .deck .stepper { column-gap: 1px; }
   .deck .stepper__less { border-radius: var(--radius-md) 0 0 var(--radius-md); }
   .deck .stepper__more { border-radius: 0 var(--radius-md) var(--radius-md) 0; }

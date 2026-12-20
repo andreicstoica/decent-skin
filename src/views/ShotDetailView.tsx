@@ -291,7 +291,7 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
         <Fact label="Dose in" value={dose != null ? <>{dose.toFixed(1)}<span className="unit"> g</span></> : "—"} />
         <Fact label="Yield out" value={out != null ? <>{out.toFixed(1)}<span className="unit"> g</span></> : "—"} />
         <Fact label="Time" value={elapsed && elapsed > 0 ? <>{elapsed.toFixed(1)}<span className="unit"> s</span></> : "—"} />
-        <Fact label="Ratio" value={dose && dose > 0 && out != null ? `1:${(out / dose).toFixed(2)}` : "—"} />
+        <Fact label="Ratio" value={dose && dose > 0 && out != null ? <>1<span className="ratio__sep">:</span>{(out / dose).toFixed(2)}</> : "—"} />
       </div>
       <div className="facts">
         <Fact label="Profile" value={shot.workflow?.profile?.title ?? "—"} />
