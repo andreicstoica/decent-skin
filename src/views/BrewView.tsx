@@ -109,7 +109,7 @@ function DoseYield({ dose, yieldTarget }: { dose?: number; yieldTarget?: number 
     <>
       <Stepper
         label="Dose"
-        value={d ? d.toFixed(1) : "—"}
+        value={d ? `${d.toFixed(1)} g` : "—"}
         less="Less coffee"
         more="More coffee"
         onLess={doseBase > DOSE.min ? () => stepDose(-1) : undefined}
@@ -123,7 +123,7 @@ function DoseYield({ dose, yieldTarget }: { dose?: number; yieldTarget?: number 
             Yield{ratio && <span className="num stepper__ratio">{ratio}</span>}
           </>
         }
-        value={y ? y.toFixed(0) : "—"}
+        value={y ? `${y.toFixed(0)} g` : "—"}
         less="Less in the cup"
         more="More in the cup"
         onLess={yieldBase > YIELD.min ? () => stepYield(-1) : undefined}
@@ -575,8 +575,8 @@ export function BrewView({
           {(ghost) => !pulling ? (
             <div className="brew-plan">
               <div className="brew-plan__key">
-                <span className="lbl">Pressure bar</span>
-                <span className="lbl">Flow mL/s</span>
+                <span className="lbl">Pressure (bar)</span>
+                <span className="lbl">Flow (mL/s)</span>
                 {ghost}
               </div>
               <InCup weight={weight} connected={scaleConnected} pulling={false} />

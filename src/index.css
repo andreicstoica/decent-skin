@@ -693,9 +693,9 @@ button, input, textarea, select { touch-action: manipulation; }
 .brew-plan__key .lbl::before {
   content: "";
   width: 12px;
-  border-top: 2px dashed hsl(var(--ch-pressure));
+  border-top: 2px dashed hsl(var(--chart-pressure));
 }
-.brew-plan__key .lbl:last-child::before { border-color: hsl(var(--ch-flow)); }
+.brew-plan__key .lbl:nth-of-type(2)::before { border-color: hsl(var(--chart-flow)); }
 
 /* Comfortable touch button beside the cup weight; never resizes the readout columns. */
 .tare {

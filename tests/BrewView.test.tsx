@@ -152,7 +152,7 @@ describe("Brew grind number pad", () => {
 test("idle shows scale setup and planned channels, then restores live shot readings", () => {
   const { runs } = renderBrew();
   expect(screen.getByRole("button", { name: "Connect scale" }).textContent).toContain("Connect scale");
-  expect(screen.getByText("Pressure bar")).toBeTruthy();
+  expect(screen.getByText("Pressure (bar)")).toBeTruthy();
   expect(screen.queryByText("Time s")).toBeNull();
   expect(screen.queryByText("Weight flow g/s")).toBeNull();
   runs("espresso", "pouring");
