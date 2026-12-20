@@ -62,7 +62,9 @@ describe("Shot detail rating actions", () => {
     await waitFor(() => expect(screen.getByRole("heading", { name: "Neon Sorbet" })).toBeTruthy());
     expect(screen.queryByRole("button", { name: "Save rating" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Discard" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Change bean" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.getByRole("menuitem", { name: "Change bean" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
 
     fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "juicy" } });
     const save = screen.getByRole("button", { name: "Save rating" });
@@ -88,7 +90,8 @@ describe("Shot detail rating actions", () => {
     const { gw } = renderDetail();
     await waitFor(() => expect(screen.getByRole("heading", { name: "Neon Sorbet" })).toBeTruthy());
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit taste" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit taste" }));
     expect(screen.getByRole("heading", { name: "Extraction" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Taste" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Measurements" })).toBeTruthy();
@@ -142,7 +145,8 @@ describe("Shot detail rating actions", () => {
     await waitFor(() => expect(screen.getByRole("heading", { name: "Neon Sorbet" })).toBeTruthy());
 
     expect(screen.getByText("floral")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Edit taste" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit taste" }));
     const acidity = within(screen.getByRole("group", { name: "Acidity" }));
     const high = acidity.getByRole("button", { name: "High" });
     expect(high.getAttribute("aria-pressed")).toBe("true");

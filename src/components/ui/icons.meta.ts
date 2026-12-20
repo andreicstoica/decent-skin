@@ -20,6 +20,7 @@ export const iconsMeta = {
     "ChevronLeftIcon",
     "ChevronDownIcon",
     "ChevronRightIcon",
+    "DotsIcon",
     "GhostIcon",
     "MoonIcon",
     "SlidersIcon",

@@ -15,6 +15,7 @@ import {
   type PluginSettingsValues,
 } from "../api/usePlugins";
 import { InUseBadge } from "./ui/InUseBadge";
+import { ChevronDownIcon } from "./ui/icons";
 
 function PluginSettingsForm({ plugin }: { plugin: PluginRecord }) {
   const baseId = useId();
@@ -201,19 +202,24 @@ function PluginSettingsForm({ plugin }: { plugin: PluginRecord }) {
             <label className="row__title" htmlFor={id}>{label}</label>
             {schema.description && <span className="row__sub">{schema.description}</span>}
           </div>
-          <select
-            id={id}
-            className="field__in field__in--text"
-            value={val}
-            disabled={save.isPending}
-            onChange={(event) => setField(key, event.currentTarget.value)}
-          >
-            {schema.values.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
+          <span className="select-wrap">
+            <select
+              id={id}
+              className="field__in field__in--text"
+              value={val}
+              disabled={save.isPending}
+              onChange={(event) => setField(key, event.currentTarget.value)}
+            >
+              {schema.values.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+            <span className="select-wrap__icon" aria-hidden="true">
+              <ChevronDownIcon />
+            </span>
+          </span>
         </div>
       );
     }

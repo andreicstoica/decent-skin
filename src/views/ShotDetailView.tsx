@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import "./ShotDetailView.css";
 import { useQueryClient } from "@tanstack/react-query";
 import { graphProfile } from "../components/shotGraph";
@@ -9,6 +9,7 @@ import { useBeans } from "../api/useBeans";
 import { ENJOYMENT, TASTE, fromDecaidEnjoyment, toDecaidEnjoyment } from "../api/tasteVocab";
 import { buildAnnotationsPayload, isAnnotationsDirty, otherTasteExtras, readTasteSelection, ratingEditorKey, toggleTaste } from "../api/shotAnnotations";
 import { BackButton } from "../components/ui/BackButton";
+import { ChevronDownIcon, DotsIcon } from "../components/ui/icons";
 import { ShotChart } from "../components/ui/ShotChart";
 import type { TracePoint } from "../api/useShotTrace";
 import { EXTRACTING } from "../api/types";
@@ -175,6 +176,29 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
   const coffeeRoaster = liveBean?.roaster ?? ctx?.coffeeRoaster;
   const trace = useMemo(() => toTrace(shot.measurements), [shot.measurements]);
   const [tasteOpen, setTasteOpen] = useState(false);
+  const [beanEditRequested, setBeanEditRequested] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuBtnRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
   const selected = readTasteSelection(draft.extras);
   const taste = [
     ...TASTE.filter(({ key }) => selected[key]).map(({ key, label }) => ({ key, label, value: selected[key] })),
@@ -204,6 +228,49 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
             timeStyle: "short",
           })}
         </time>
+        <div className="detail__menu" ref={menuRef}>
+          <button
+            ref={menuBtnRef}
+            type="button"
+            className="detail__menu-btn"
+            aria-label="More actions"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((was) => !was)}
+          >
+            <DotsIcon />
+          </button>
+          <div
+            className={`detail__menu-pop ${menuOpen ? "detail__menu-pop--open" : ""}`}
+            role="menu"
+            aria-hidden={!menuOpen}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              className="detail__menu-item"
+              tabIndex={menuOpen ? 0 : -1}
+              onClick={() => {
+                setTasteOpen((was) => !was);
+                setMenuOpen(false);
+              }}
+            >
+              {tasteOpen ? "Close taste editor" : "Edit taste"}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="detail__menu-item"
+              tabIndex={menuOpen ? 0 : -1}
+              onClick={() => {
+                setBeanEditRequested((n) => n + 1);
+                setMenuOpen(false);
+              }}
+            >
+              Change bean
+            </button>
+          </div>
+        </div>
       </header>
       <div className="detail__result">
         <div className="detail__coffee">
@@ -254,31 +321,31 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
           <section aria-labelledby={`${uid}-rating`}>
             <div className="detail__section-bar">
               <h3 className="detail__section" id={`${uid}-rating`}>
-                Rating <button type="button" ref={ratingButton} className="detail__score num" aria-expanded={ratingOpen}
+                Rating <button type="button" ref={ratingButton} className="detail__score num" aria-expanded={ratingOpen || tasteOpen}
                   onClick={() => setRatingOpen(!ratingOpen)}>{stars == null ? "Rate shot" : `${stars} / 10`}</button>
               </h3>
-              <button type="button" className="btn btn--quiet btn--compact" aria-expanded={tasteOpen}
-                onClick={() => setTasteOpen(!tasteOpen)}>{tasteOpen ? "Close taste editor" : "Edit taste"}</button>
             </div>
-            {ratingOpen && <div className="field field--stack">
-              <div className="seg detail__scale" role="group" aria-label="Enjoyment">
+            {(ratingOpen || tasteOpen) && (
+              <div className="detail__scores" role="group" aria-label="Enjoyment">
                 {ENJOYMENT.map((n) => (
                   <button
                     type="button"
                     key={n}
-                    className={`seg__b num ${stars === n ? "seg__b--on" : ""}`}
+                    className={`detail__score-btn num ${n === 0 ? "detail__score-btn--zero" : ""}`}
                     aria-pressed={stars === n}
                     onClick={() => {
                       set({ enjoyment: stars === n ? null : toDecaidEnjoyment(n) });
-                      setRatingOpen(false);
-                      ratingButton.current?.focus();
+                      if (!tasteOpen) {
+                        setRatingOpen(false);
+                        ratingButton.current?.focus();
+                      }
                     }}
                   >
                     {n}
                   </button>
                 ))}
               </div>
-            </div>}
+            )}
 
             {tasteOpen ? (["extraction", "taste"] as const).map((section) => (
               <div key={section} className="detail__taste">
@@ -357,7 +424,7 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
           </section>
         </div>
 
-        <ShotBeanEditor shot={shot} ratingActions={dirty && <>
+        <ShotBeanEditor shot={shot} openSignal={beanEditRequested} ratingActions={dirty && <>
           <button
             type="button"
             className="btn"
@@ -381,7 +448,7 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
 
 /** Separate draft from the rating editor, so changing coffee never saves or
  * discards an unfinished rating. No active brew workflow or bag stock changes. */
-function ShotBeanEditor({ shot, ratingActions }: { shot: Shot; ratingActions: ReactNode }) {
+function ShotBeanEditor({ shot, openSignal, ratingActions }: { shot: Shot; openSignal: number; ratingActions: ReactNode }) {
   const { data: beans, isLoading, isError, refetch } = useBeans();
   const save = useReassignShotBean(shot.id);
   const [editing, setEditing] = useState(false);
@@ -392,39 +459,37 @@ function ShotBeanEditor({ shot, ratingActions }: { shot: Shot; ratingActions: Re
   const selected = beans?.find(({ bean }) => bean.id === beanId);
   const batches = selected?.batches ?? [];
   const editor = useRef<HTMLElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const returnFocus = useRef(false);
-  useLayoutEffect(() => {
+  const lastSignal = useRef(openSignal);
+
+  useEffect(() => {
+    if (openSignal === lastSignal.current) return;
+    lastSignal.current = openSignal;
     if (editing) {
-      editor.current?.focus({ preventScroll: true });
-      editor.current?.scrollIntoView({ block: "nearest" });
-    } else if (returnFocus.current) {
-      trigger.current?.focus();
-      returnFocus.current = false;
+      setEditing(false);
+      save.reset();
+      return;
     }
-  }, [editing]);
-  const start = () => {
-    const current = beans?.find(({ batches }) => batches.some(b => b.id === shot.workflow?.context?.beanBatchId));
+    const current = beans?.find(({ batches: bs }) => bs.some(b => b.id === shot.workflow?.context?.beanBatchId));
     setBeanId(current?.bean.id ?? "");
     setBatchId(current ? shot.workflow?.context?.beanBatchId ?? "" : "");
     setSaved(false);
     save.reset();
     setEditing(true);
-  };
-  const close = () => {
-    returnFocus.current = true;
-    setEditing(false);
-  };
+  }, [openSignal, editing, beans, shot.workflow?.context?.beanBatchId, save]);
+
+  useLayoutEffect(() => {
+    if (editing) {
+      editor.current?.focus({ preventScroll: true });
+      editor.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [editing]);
+  const close = () => setEditing(false);
   return <>
-    <div className="actions detail__footer">
-      {ratingActions}
-      <button ref={trigger} type="button" className="btn btn--quiet detail__change-bean"
-        aria-expanded={editing} aria-controls={editing ? `${uid}-editor` : undefined}
-        onClick={editing ? () => { close(); save.reset(); } : start}
-        disabled={save.isPending}>
-        Change bean
-      </button>
-    </div>
+    {ratingActions && (
+      <div className="actions detail__footer">
+        {ratingActions}
+      </div>
+    )}
     {saved && <p role="status" className="detail__bean-status">Bean updated in shot history.</p>}
     {editing && <section ref={editor} tabIndex={-1} id={`${uid}-editor`} className="detail__bean" aria-labelledby={`${uid}-heading`}>
       <h3 className="lbl detail__section" id={`${uid}-heading`}>Correct this shot’s bean</h3>
@@ -434,25 +499,35 @@ function ShotBeanEditor({ shot, ratingActions }: { shot: Shot; ratingActions: Re
       {!isLoading && !isError && !beans?.length && <p>Add a bean in Beans first, then return here.</p>}
       <div className="field">
         <label htmlFor={`${uid}-bean`}>Bean</label>
-        <select id={`${uid}-bean`} className="field__in" value={beanId} disabled={save.isPending || isLoading || isError} onChange={e => {
-          setBeanId(e.target.value);
-          const next = beans?.find(({ bean }) => bean.id === e.target.value);
-          const only = next?.batches.length === 1 ? next.batches[0] : undefined;
-          setBatchId(only?.id ?? "");
-          save.reset();
-        }}>
-          <option value="">Choose a bean…</option>
-          {beans?.map(({ bean }) => <option key={bean.id} value={bean.id}>{bean.roaster} · {bean.name}</option>)}
-        </select>
+        <span className="select-wrap">
+          <select id={`${uid}-bean`} className="field__in" value={beanId} disabled={save.isPending || isLoading || isError} onChange={e => {
+            setBeanId(e.target.value);
+            const next = beans?.find(({ bean }) => bean.id === e.target.value);
+            const only = next?.batches.length === 1 ? next.batches[0] : undefined;
+            setBatchId(only?.id ?? "");
+            save.reset();
+          }}>
+            <option value="">Choose a bean…</option>
+            {beans?.map(({ bean }) => <option key={bean.id} value={bean.id}>{bean.roaster} • {bean.name}</option>)}
+          </select>
+          <span className="select-wrap__icon" aria-hidden="true">
+            <ChevronDownIcon />
+          </span>
+        </span>
       </div>
       {selected && <div className="field">
         <label htmlFor={`${uid}-batch`}>Bag / roast</label>
-        <select id={`${uid}-batch`} className="field__in" value={batchId} disabled={save.isPending || selected.batchesUnavailable} onChange={e => setBatchId(e.target.value)}>
-          <option value="">No specific bag</option>
-          {batches.map((batch, index) => <option key={batch.id} value={batch.id}>
-            Bag {index + 1}{batch.roastDate ? ` · roasted ${batch.roastDate.slice(0, 10)}` : " · roast date unknown"}
-          </option>)}
-        </select>
+        <span className="select-wrap">
+          <select id={`${uid}-batch`} className="field__in" value={batchId} disabled={save.isPending || selected.batchesUnavailable} onChange={e => setBatchId(e.target.value)}>
+            <option value="">No specific bag</option>
+            {batches.map((batch, index) => <option key={batch.id} value={batch.id}>
+              Bag {index + 1}{batch.roastDate ? ` • roasted ${batch.roastDate.slice(0, 10)}` : " • roast date unknown"}
+            </option>)}
+          </select>
+          <span className="select-wrap__icon" aria-hidden="true">
+            <ChevronDownIcon />
+          </span>
+        </span>
       </div>}
       {selected?.batchesUnavailable && <p className="err" role="alert">Bag data is unavailable. Retry loading beans before saving. <button type="button" className="btn" onClick={() => void refetch()}>Retry</button></p>}
       <div className="actions">

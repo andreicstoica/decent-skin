@@ -4,6 +4,7 @@ import {
   IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
+  IconDots,
   IconGhost2,
   IconGhost2Filled,
   IconMoon,
@@ -25,6 +26,8 @@ export const ChevronLeftIcon = () => <IconChevronLeft {...base} />;
 export const ChevronDownIcon = () => <IconChevronDown {...base} size={18} />;
 
 export const ChevronRightIcon = () => <IconChevronRight {...base} size={16} />;
+
+export const DotsIcon = () => <IconDots {...base} />;
 
 export const MoonIcon = () => <IconMoon {...base} />;
 
