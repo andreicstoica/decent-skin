@@ -48,8 +48,8 @@ export function NumberSlider({
   const stretched = useRef(false);
   const pending = useRef<number | null>(null);
   const tapTimer = useRef<number | undefined>(undefined);
-  const lastTap = useRef<number | null>(null);
-  const downAt = useRef<{ x: number; y: number } | null>(null);
+  const lastTap = useRef<{ time: number; x: number; y: number } | null>(null);
+  const downAt = useRef<{ x: number; y: number; onThumb: boolean } | null>(null);
   const moved = useRef(false);
   const resetGesture = useRef(false);
   const [draft, setDraft] = useState<number | null>(null);
@@ -118,7 +118,9 @@ export function NumberSlider({
     const next = pending.current;
     pending.current = null;
     resetStretch(true);
-    if (locked || next === null || next === value) {
+    // Never clear an in-flight draft when disabling the input triggers onBlur.
+    if (locked) return;
+    if (next === null || next === value) {
       setDraft(null);
       onPreview?.(null);
       return;
@@ -150,7 +152,10 @@ export function NumberSlider({
     if (event.pointerType === "mouse" && event.button !== 0) return;
     if (activePointer.current !== null) return;
     activePointer.current = event.pointerId;
-    downAt.current = { x: event.clientX, y: event.clientY };
+    const rect = controlRef.current?.getBoundingClientRect();
+    const thumbX = rect && rect.width > 0 ? rect.left + 20 + fraction * (rect.width - 40) : null;
+    const onThumb = thumbX !== null && Math.abs(event.clientX - thumbX) <= 26;
+    downAt.current = { x: event.clientX, y: event.clientY, onThumb };
     moved.current = false;
     resetGesture.current = false;
     setResetting(false);
@@ -195,22 +200,38 @@ export function NumberSlider({
     visual.style.transform = `scaleX(${scaleX.toFixed(4)}) scaleY(${scaleY.toFixed(4)})`;
   };
 
-  const handlePointerUp = () => {
+  const handlePointerUp = (event: ReactPointerEvent<HTMLInputElement>) => {
+    const start = downAt.current;
+    downAt.current = null;
     if (hasDefault && !moved.current) {
       const now = Date.now();
-      if (lastTap.current !== null && now - lastTap.current <= DOUBLE_TAP_MS) {
+      const prev = lastTap.current;
+      const nearPrev =
+        prev !== null &&
+        now - prev.time <= DOUBLE_TAP_MS &&
+        Math.hypot(event.clientX - prev.x, event.clientY - prev.y) <= 28;
+      if (nearPrev) {
         lastTap.current = null;
         clearTapTimer();
         resetGesture.current = true;
         resetToDefault();
         return;
       }
-      lastTap.current = now;
+      lastTap.current = { time: now, x: event.clientX, y: event.clientY };
       clearTapTimer();
       tapTimer.current = window.setTimeout(() => {
         lastTap.current = null;
         tapTimer.current = undefined;
       }, DOUBLE_TAP_MS);
+      // A click directly on the thumb without dragging is usually the first tap
+      // of a double-tap reset; ignore minor off-center nudge so tap 2 isn't locked out.
+      if (start?.onThumb) {
+        pending.current = null;
+        setDraft(null);
+        onPreview?.(null);
+        resetStretch(true);
+        return;
+      }
     } else {
       lastTap.current = null;
       clearTapTimer();

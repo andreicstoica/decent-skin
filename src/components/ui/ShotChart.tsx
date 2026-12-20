@@ -1,4 +1,4 @@
-import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { TracePoint } from "../../api/useShotTrace";
 import { finite, profilePlan, targetBars, targetTrace, timeSpan, yDomain, type GraphProfile } from "../shotGraph";
 
@@ -15,13 +15,16 @@ const EMPTY: TracePoint[] = [];
 function useElementSize<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (el.clientWidth > 0 || el.clientHeight > 0) {
+      setSize({ width: el.clientWidth, height: el.clientHeight });
+    }
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
       const { width, height } = entry.contentRect;
-      setSize({ width, height });
+      setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
     });
     observer.observe(el);
     return () => observer.disconnect();
