@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import { useBrewStop } from "../api/useBrewStop";
 import { useDeviceConnectionError } from "../api/useDevices";
+import { BeanPickerPopover } from "../components/BeanPickerPopover";
 import { BrewGraph } from "../components/BrewGraph";
 import { isCurrentProfile } from "../api/currentProfile";
 import { NumberPadModal, type QuickPreset } from "../components/ui/NumberPadModal";
@@ -410,22 +411,12 @@ const BrewDeck = memo(function BrewDeck({
         </p>
       )}
       <div className="deck__top">
-        <button
-          type="button"
-          className="deck__bean"
-          onClick={onPickBeans}
-          title={[ctx?.coffeeName, beanMeta].filter(Boolean).join(" · ") || undefined}
-        >
-          <span className="deck__bean-text">
-            <span className={`deck__bean-name truncate ${ctx?.coffeeName ? "" : "beanbtn__name--empty"}`}>
-              {ctx?.coffeeName ?? "Select coffee"}
-            </span>
-            {beanMeta && <span className="deck__bean-meta truncate">{beanMeta}</span>}
-          </span>
-          <svg className="deck__bean-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden>
-            <path d="M5 6.25L8 3.5l3 2.75M5 9.75L8 12.5l3-2.75" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
+        <BeanPickerPopover
+          coffeeName={ctx?.coffeeName}
+          beanMeta={beanMeta}
+          activeBatchId={ctx?.beanBatchId}
+          onPickBeans={onPickBeans}
+        />
 
         <div className="modebar" role="group" aria-label="Mode">
           {MODES.map((mode) => {

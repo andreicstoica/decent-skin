@@ -469,33 +469,51 @@ button, input, textarea, select { touch-action: manipulation; }
   gap: 2px;
   margin: 12px var(--gutter) 0;
   padding: 2px;
-  background: hsl(var(--surface));
-  border: 1px solid hsl(var(--rule));
+  background: hsl(var(--surface-control));
+  border: 0;
   border-radius: var(--radius-md);
 }
 .modebar__b {
+  position: relative;
   min-width: 0;
   min-height: var(--hit);
   padding: 0 6px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-ui);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   background: transparent;
-  color: hsl(var(--muted));
-  border: 1px solid transparent;
+  color: hsl(var(--content-secondary));
+  border: 0;
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color var(--duration-ui) var(--ease-out),
-    border-color var(--duration-ui) var(--ease-out),
     color var(--duration-ui) var(--ease-out),
-    transform 80ms var(--ease-out);
+    transform var(--duration-press) var(--ease-out);
+}
+.modebar__b + .modebar__b::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 50%;
+  width: 1px;
+  height: 16px;
+  background: hsl(var(--border-default));
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: opacity var(--duration-press) var(--ease-out);
+}
+.modebar__b--on::before,
+.modebar__b--on + .modebar__b::before,
+.modebar__b--run::before,
+.modebar__b--run + .modebar__b::before {
+  opacity: 0;
 }
 /* Current pane: the mode you are looking at. Running: the machine is doing
    it now, so it takes the fill. */
-.modebar__b--on { background: hsl(var(--bg)); color: hsl(var(--fg)); border-color: hsl(var(--rule-strong)); }
+.modebar__b--on { background: hsl(var(--surface-selected)); color: hsl(var(--content-primary)); box-shadow: var(--shadow-active); }
 .modebar__b--run { background: hsl(var(--accent)); color: hsl(var(--accent-fg)); font-weight: 600; }
 .modebar__b:active { transform: scale(0.97); }
 .modebar__b:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 1px; }
@@ -962,26 +980,45 @@ button, input, textarea, select { touch-action: manipulation; }
   display: inline-flex;
   flex: none;
   max-width: 100%;
-  background: hsl(var(--surface));
-  border: 1px solid hsl(var(--rule));
+  background: hsl(var(--surface-control));
+  border: 0;
   border-radius: var(--radius-md);
   padding: 2px;
   gap: 2px;
 }
 .seg__b {
+  position: relative;
   min-width: var(--hit);
   min-height: var(--hit);
   padding: 0 12px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-ui);
   font-weight: 500;
   white-space: nowrap;
   background: transparent;
-  color: hsl(var(--muted));
+  color: hsl(var(--content-secondary));
   border: 0;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: color var(--duration-ui) var(--ease-out), background-color var(--duration-ui) var(--ease-out);
+  transition: color var(--duration-ui) var(--ease-out),
+    background-color var(--duration-ui) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+}
+.seg__b + .seg__b::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 50%;
+  width: 1px;
+  height: 16px;
+  background: hsl(var(--border-default));
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: opacity var(--duration-press) var(--ease-out);
+}
+.seg__b--on::before,
+.seg__b--on + .seg__b::before {
+  opacity: 0;
 }
 .seg__b:active { background: var(--veil-strong); }
 .seg__b--on, .seg__b--on:active { background: hsl(var(--accent)); color: hsl(var(--accent-fg)); }

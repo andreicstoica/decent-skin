@@ -3,7 +3,6 @@
   min-height: var(--hit);
   border-radius: var(--radius-md);
   background: hsl(var(--surface-sunken));
-  box-shadow: var(--elevation-edge, inset 0 0 0 1px hsl(var(--border-default)));
   overflow: hidden;
   color: hsl(var(--content-primary));
 }

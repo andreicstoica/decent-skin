@@ -1,0 +1,253 @@
+.rate-sheet {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-7) var(--space-8);
+  max-width: 1120px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: var(--space-4) 0;
+}
+
+.rate-sheet__head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding-bottom: var(--space-5);
+  border-bottom: var(--rule-w) solid hsl(var(--border-default));
+}
+
+.rate-sheet__h {
+  margin: 0;
+  font-size: var(--text-readout-sm);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.rate-sheet__meta {
+  font-size: var(--text-body);
+  color: hsl(var(--content-secondary));
+  font-variant-numeric: tabular-nums;
+}
+
+.rate-sheet__left,
+.rate-sheet__right {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.rate-sheet__right {
+  justify-content: space-between;
+}
+
+.rate-sheet__section {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: hsl(var(--content-secondary));
+}
+
+.rate-sheet__taste-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-6);
+}
+
+.rate-sheet__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.rate-sheet__label {
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: hsl(var(--content-primary));
+}
+
+/* Segmented group with subtle vertical ticks between adjacent unselected buttons. */
+.rate-sheet__seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: hsl(var(--surface-control));
+}
+
+.rate-sheet__seg-btn {
+  position: relative;
+  min-height: var(--hit);
+  min-width: var(--hit);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: hsl(var(--content-secondary));
+  font: inherit;
+  font-size: var(--text-body);
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--duration-ui) var(--ease-out),
+    color var(--duration-ui) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+}
+
+.rate-sheet__seg-btn + .rate-sheet__seg-btn::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1px;
+  height: 18px;
+  background: hsl(var(--border-default));
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: opacity var(--duration-press) var(--ease-out);
+}
+
+.rate-sheet__seg-btn[aria-pressed="true"] {
+  background: hsl(var(--accent-fill));
+  color: hsl(var(--content-on-accent));
+  font-weight: 600;
+}
+
+.rate-sheet__seg-btn[aria-pressed="true"]::before,
+.rate-sheet__seg-btn[aria-pressed="true"] + .rate-sheet__seg-btn::before {
+  opacity: 0;
+}
+
+.rate-sheet__seg-btn:focus-visible,
+.rate-sheet__score:focus-visible {
+  outline: 2px solid hsl(var(--accent-text));
+  outline-offset: var(--space-1);
+}
+
+.rate-sheet__enjoy-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.rate-sheet__enjoy-val {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: hsl(var(--accent-text));
+}
+
+.rate-sheet__enjoy-val--empty {
+  color: hsl(var(--content-secondary));
+  font-weight: 400;
+}
+
+.rate-sheet__enjoy-max {
+  font-size: var(--text-body);
+  font-weight: 400;
+  color: hsl(var(--content-secondary));
+}
+
+.rate-sheet__scores {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(52px, 1fr));
+  gap: var(--space-3);
+}
+
+.rate-sheet__score {
+  min-height: var(--hit);
+  min-width: var(--hit);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: hsl(var(--surface-control));
+  color: hsl(var(--content-primary));
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--duration-ui) var(--ease-out),
+    color var(--duration-ui) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+}
+
+.rate-sheet__score--zero {
+  grid-row: span 2;
+}
+
+.rate-sheet__score[aria-pressed="true"] {
+  background: hsl(var(--accent-fill));
+  color: hsl(var(--content-on-accent));
+  font-weight: 600;
+}
+
+.rate-sheet__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.rate-sheet .rate__btn {
+  width: 100%;
+  min-height: 52px;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rate-sheet__seg-btn[aria-pressed="false"]:hover {
+    color: hsl(var(--content-primary));
+    box-shadow: inset 0 0 0 var(--hit) var(--wash-hover);
+  }
+  .rate-sheet__score[aria-pressed="false"]:hover {
+    box-shadow: inset 0 0 0 var(--hit) var(--wash-hover);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rate-sheet__seg-btn:active,
+  .rate-sheet__score:active {
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rate-sheet__seg-btn,
+  .rate-sheet__score {
+    transition: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .rate-sheet {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    gap: var(--space-6);
+  }
+}
+
+@media (max-width: 540px) {
+  .rate-sheet__taste-grid {
+    grid-template-columns: 1fr;
+  }
+  .rate-sheet__scores {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: auto;
+  }
+  .rate-sheet__score--zero {
+    grid-row: auto;
+  }
+}
