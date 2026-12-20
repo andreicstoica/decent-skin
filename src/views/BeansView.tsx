@@ -308,7 +308,6 @@ export function BeansView({
         {roasters.length > 1 && (
           <div className="shots__filters">
             <div className="shots__filter" role="group" aria-label="Filter by roaster">
-              <span className="lbl shots__filter-label">Roaster</span>
               {roasters.map((name) => {
                 const on = activeRoaster === name;
                 return (

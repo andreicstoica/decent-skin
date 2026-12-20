@@ -30,7 +30,7 @@
   "src/index.css|deprecated-token|var(--danger)": 8,
   "src/index.css|deprecated-token|var(--edge)": 1,
   "src/index.css|deprecated-token|var(--fg)": 22,
-  "src/index.css|deprecated-token|var(--muted)": 34,
+  "src/index.css|deprecated-token|var(--muted)": 33,
   "src/index.css|deprecated-token|var(--ok)": 1,
   "src/index.css|deprecated-token|var(--panel)": 1,
   "src/index.css|deprecated-token|var(--rule)": 41,

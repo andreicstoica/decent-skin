@@ -1217,6 +1217,14 @@ button, input, textarea, select { touch-action: manipulation; }
   padding: 0 0 0 12px;
 }
 .picks__cols { height: 36px; }
+.picks__cols .lbl,
+.shot--head .lbl {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: hsl(var(--content-secondary));
+}
 
 .pick {
   position: relative;
@@ -1298,7 +1306,13 @@ button, input, textarea, select { touch-action: manipulation; }
   position: static;
   background: transparent;
 }
-.groupbar__n { color: hsl(var(--muted)); }
+.groupbar .lbl:first-child {
+  font-size: var(--text-body);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: hsl(var(--content-primary));
+}
+.groupbar__n { color: hsl(var(--content-secondary)); }
 
 /* ---- profile detail dialog ---- */
 
