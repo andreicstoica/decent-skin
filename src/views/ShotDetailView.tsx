@@ -510,6 +510,18 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
             </div>
 
             <footer className="actions detail-rate-modal__foot">
+              {dirty && (
+                <button
+                  type="button"
+                  className="btn btn--quiet"
+                  onClick={() => {
+                    clearDraft();
+                    setDraft(shot.annotations ?? {});
+                  }}
+                >
+                  Discard
+                </button>
+              )}
               <button
                 type="button"
                 className="btn"
@@ -529,18 +541,6 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
               >
                 {dirty ? (annotate.isPending ? "Saving…" : "Save rating") : "Done"}
               </button>
-              {dirty && (
-                <button
-                  type="button"
-                  className="btn btn--quiet"
-                  onClick={() => {
-                    clearDraft();
-                    setDraft(shot.annotations ?? {});
-                  }}
-                >
-                  Discard
-                </button>
-              )}
             </footer>
           </div>
         </div>
@@ -664,13 +664,13 @@ function ShotBeanEditor({
           </div>}
           {selected?.batchesUnavailable && <p className="err" role="alert">Bag data is unavailable. Retry loading beans before saving. <button type="button" className="btn" onClick={() => void refetch()}>Retry</button></p>}
           <div className="actions detail-rate-modal__foot">
+            <button type="button" className="btn btn--quiet" disabled={save.isPending} onClick={close}>Cancel</button>
             <button type="button" className="btn" disabled={!selected || selected.batchesUnavailable || save.isPending} onClick={() => {
               if (!selected) return;
               save.mutate({ beanBatchId: batchId || null, coffeeName: selected.bean.name, coffeeRoaster: selected.bean.roaster }, {
                 onSuccess: () => { close(); setSaved(true); },
               });
             }}>{save.isPending ? "Saving bean…" : "Save bean"}</button>
-            <button type="button" className="btn btn--quiet" disabled={save.isPending} onClick={close}>Cancel</button>
           </div>
           {save.isError && <p className="err" role="alert">{save.error.message}</p>}
         </section>

@@ -179,6 +179,7 @@
   padding-right: var(--space-1);
 }
 .detail-rate-modal__foot {
+  justify-content: flex-end;
   padding-top: var(--space-4);
   border-top: var(--rule-w) solid hsl(var(--border-default));
 }
