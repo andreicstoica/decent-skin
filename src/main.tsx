@@ -18,7 +18,18 @@ function render() {
   );
 }
 
-// `npm run dev:mock` swaps the gateway for a simulated machine. The DEV check
-// lets the build drop this branch and the mock module entirely.
-if (import.meta.env.DEV && import.meta.env.MODE === "mock") void import("./dev/mockGateway").then(render);
-else render();
+// Dev-only routes (`npm run dev` / `npm run dev:mock`). The DEV check lets
+// Vite drop both branches and their modules from production builds entirely.
+if (import.meta.env.DEV && window.location.pathname === "/kitchen-sink") {
+  void import("./kitchen-sink/KitchenSinkPage").then(({ KitchenSinkPage }) => {
+    createRoot(document.getElementById("root")!).render(
+      <StrictMode>
+        <KitchenSinkPage />
+      </StrictMode>,
+    );
+  });
+} else if (import.meta.env.DEV && import.meta.env.MODE === "mock") {
+  void import("./dev/mockGateway").then(render);
+} else {
+  render();
+}

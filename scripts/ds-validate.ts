@@ -549,6 +549,29 @@ export async function validateRepo(
         path.relative(rootDir, f).replaceAll(path.sep, "/"),
       );
 
+  // Kitchen-sink completeness: every component in DESIGN.md's componentDirs
+  // must be imported by src/kitchen-sink/ when that folder exists.
+  const kitchenSinkDir = path.join(rootDir, "src/kitchen-sink");
+  if (!targetFiles && fs.existsSync(kitchenSinkDir)) {
+    const ksSource = walkFiles(kitchenSinkDir)
+      .filter((f) => f.endsWith(".ts") || f.endsWith(".tsx"))
+      .map((f) => fs.readFileSync(f, "utf8"))
+      .join("\n");
+    for (const { relDir, baseName, meta } of metas) {
+      const importRe = new RegExp(`from\\s+["'][^"']*/${baseName}(?:\\.tsx?)?["']`);
+      if (!importRe.test(ksSource)) {
+        diagnostics.push({
+          file: "src/kitchen-sink/ComponentsSection.tsx",
+          line: 1,
+          rule: "kitchen-sink-coverage",
+          snippet: `${relDir}/${baseName}.tsx`,
+          message: `Component ${meta.component} (${relDir}/${baseName}.tsx) is not imported in src/kitchen-sink/`,
+          neverBaseline: true,
+        });
+      }
+    }
+  }
+
   for (const rel of files) {
     const abs = path.join(rootDir, rel);
     if (!fs.existsSync(abs)) continue;
