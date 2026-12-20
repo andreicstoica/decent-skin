@@ -2284,7 +2284,7 @@ button, input, textarea, select { touch-action: manipulation; }
   gap: 8px;
 }
 .dots { width: 159px; min-width: 0; flex: 0 1 auto; }
-.status__temp { color: hsl(var(--muted)); border-left: var(--rule-w) solid hsl(var(--rule)); padding-left: 12px; }
+.status__temp { color: hsl(var(--content-secondary)); border-left: var(--rule-w) solid hsl(var(--border-default)); margin-left: var(--space-1); padding-left: 9px; }
 .dots__edge { animation: heatDrift 1500ms var(--ease-in-out) infinite alternate; }
 @keyframes heatDrift { from { opacity: .16; } to { opacity: 1; } }
 

@@ -137,7 +137,10 @@ export const ShotChart = memo(function ShotChart({ trace, label = "Live shot tra
                     <text className="chart__goal" x={x(goal.t0) + 4} y={y(goal.value) + (y(goal.value) < 28 ? 21 : -10)}
                       fill={`hsl(var(--chart-${goal.channel}))`}>
                       {x(goal.t1) - x(goal.t0) >= 54 + goal.name.length * 8 + (goal.channel === "flow" ? 14 : 0) + (String(goal.value).length - 1) * 10 && (
-                        <tspan className="chart__phase">{goal.name} • </tspan>
+                        <>
+                          <tspan className="chart__phase">{goal.name}</tspan>
+                          <tspan className="chart__sep"> • </tspan>
+                        </>
                       )}
                       {goal.value} {goal.channel === "pressure" ? "bar" : "mL/s"}
                     </text>
