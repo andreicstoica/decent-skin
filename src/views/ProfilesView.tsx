@@ -12,7 +12,7 @@ import { ProfileSpark } from "../components/ui/ProfileSpark";
 import { ProfileModal } from "../components/ProfileModal";
 import { StarIcon } from "../components/ui/icons";
 import { InUseBadge } from "../components/ui/InUseBadge";
-import { factsOf, shortName, styleOf, styleRank } from "../api/profileStyle";
+import { factsOf, shortName, styleLabel, styleOf, styleRank } from "../api/profileStyle";
 
 interface ProfilesViewProps {
   /** Called after a profile is loaded as a 1-off, so the shot can start. */
@@ -26,22 +26,35 @@ export function ProfilesView({ onOneOffLoaded }: ProfilesViewProps) {
   const select = useSelectProfile();
   const toggleFavorite = useToggleFavorite();
   const [query, setQuery] = useState("");
+  const [selectedStyle, setSelectedStyle] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const full = favoriteIds.length >= MAX_FAVORITES;
   const busy = select.isPending;
 
-  const groups = useMemo(() => {
+  const styles = useMemo(() => {
+    const set = new Set<string>();
+    for (const record of profiles ?? []) set.add(styleOf(record));
+    return [...set].sort((a, b) => styleRank(a) - styleRank(b));
+  }, [profiles]);
+
+  const activeStyle = selectedStyle && styles.includes(selectedStyle) ? selectedStyle : null;
+
+  const entries = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const map = new Map<string, { record: ProfileRecord; name: string }[]>();
-    for (const record of profiles ?? []) {
-      if (needle && !record.profile.title.toLowerCase().includes(needle)) continue;
-      const group = styleOf(record);
-      if (!map.has(group)) map.set(group, []);
-      map.get(group)!.push({ record, name: shortName(record.profile.title) });
-    }
-    return [...map.entries()].sort(([a], [b]) => styleRank(a) - styleRank(b));
-  }, [profiles, query]);
+    return (profiles ?? [])
+      .map((record) => ({
+        record,
+        name: shortName(record.profile.title),
+        style: styleOf(record),
+      }))
+      .filter(({ record, style }) => {
+        if (activeStyle && style !== activeStyle) return false;
+        if (needle && !record.profile.title.toLowerCase().includes(needle)) return false;
+        return true;
+      })
+      .sort((a, b) => styleRank(a.style) - styleRank(b.style));
+  }, [profiles, query, activeStyle]);
 
   // A 1-off from inside a 1-off keeps the original way back.
   const returnToId =
@@ -88,6 +101,24 @@ export function ProfilesView({ onOneOffLoaded }: ProfilesViewProps) {
             pinned
           </span>
         </div>
+        {styles.length > 1 && (
+          <div className="picks__filters" role="group" aria-label="Filter by profile style">
+            {styles.map((style) => {
+              const on = activeStyle === style;
+              return (
+                <button
+                  type="button"
+                  key={style}
+                  className={`pill ${on ? "pill--on" : ""}`}
+                  aria-pressed={on}
+                  onClick={() => setSelectedStyle(on ? null : style)}
+                >
+                  {styleLabel(style)}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className="picks__cols">
           <span className="lbl">Profile</span>
           <span className="lbl pick__n">Peak bar</span>
@@ -101,74 +132,87 @@ export function ProfilesView({ onOneOffLoaded }: ProfilesViewProps) {
         </div>
       </div>
 
-      {groups.length === 0 && (
+      {entries.length === 0 ? (
         <div className="empty empty--inline">
-          <h2 className="empty__h">Nothing matches “{query}”</h2>
-          <p className="empty__p">Clear the search to see every installed profile.</p>
+          <h2 className="empty__h">
+            {query.trim() ? `Nothing matches “${query}”` : "No profiles in this category"}
+          </h2>
+          <p className="empty__p">Clear the filter to see every installed profile.</p>
+          {(query.trim() || activeStyle) && (
+            <button
+              type="button"
+              className="btn btn--quiet"
+              onClick={() => {
+                setQuery("");
+                setSelectedStyle(null);
+              }}
+            >
+              Show all profiles
+            </button>
+          )}
         </div>
-      )}
-
-      {groups.map(([group, entries]) => (
-        <section key={group}>
-          <div className="groupbar">
-            <span className="lbl">{group}</span>
-            <span className="lbl groupbar__n num">{entries.length}</span>
-          </div>
-          <div className="rows">
-            {entries.map(({ record, name }) => {
-              const on = isCurrentProfile(record, workflow);
-              const pinned = favoriteIds.includes(record.id);
-              const pinning = toggleFavorite.isPending && toggleFavorite.variables === record.id;
-              const facts = factsOf(record);
-              return (
-                <div key={record.id} className={`pick ${on ? "pick--on" : ""}`}>
-                  {/* The button's ::after covers the row; the star sits above it. */}
+      ) : (
+        <div className="rows">
+          {entries.map(({ record, name, style }) => {
+            const on = isCurrentProfile(record, workflow);
+            const pinned = favoriteIds.includes(record.id);
+            const pinning = toggleFavorite.isPending && toggleFavorite.variables === record.id;
+            const facts = factsOf(record);
+            const category = styleLabel(style);
+            const showCategory = !name.toLowerCase().startsWith(category.toLowerCase());
+            const notes = record.profile.notes?.trim();
+            return (
+              <div key={record.id} className={`pick ${on ? "pick--on" : ""}`}>
+                {/* The button's ::after covers the row; the star sits above it. */}
+                <button
+                  type="button"
+                  className="pick__hit"
+                  aria-current={on ? "true" : undefined}
+                  aria-haspopup="dialog"
+                  onClick={() => setOpenId(record.id)}
+                >
+                  <span className="pick__head">
+                    <span className="row__title truncate">{name}</span>
+                    {on && <InUseBadge />}
+                  </span>
+                  {(showCategory || notes) && (
+                    <span className="row__sub pick__notes truncate">
+                      {showCategory && <span>{category}</span>}
+                      {showCategory && notes && <span className="inline-sep" aria-hidden="true">•</span>}
+                      {notes && <span>{notes}</span>}
+                    </span>
+                  )}
+                </button>
+                <span className="num pick__n">
+                  {facts.peakBar === null ? "—" : facts.peakBar.toFixed(1)}
+                </span>
+                <span className="num pick__n">
+                  {facts.seconds ? <>{facts.seconds}<span className="unit"> s</span></> : "—"}
+                </span>
+                <span className="num pick__n">
+                  {facts.outGrams === null ? "—" : <>{facts.outGrams}<span className="unit"> g</span></>}
+                </span>
+                <span className="pick__shape">
+                  <ProfileSpark steps={record.profile.steps ?? []} />
+                </span>
+                <span className="pick__acts">
                   <button
                     type="button"
-                    className="pick__hit"
-                    aria-current={on ? "true" : undefined}
-                    aria-haspopup="dialog"
-                    onClick={() => setOpenId(record.id)}
+                    className={`pin ${pinned ? "pin--on" : ""}`}
+                    aria-pressed={pinned}
+                    aria-label={pinned ? `Unpin ${name}` : `Pin ${name}`}
+                    title={!pinned && full ? `${MAX_FAVORITES} favorites pinned. Unpin one first.` : undefined}
+                    onClick={() => toggleFavorite.mutate(record.id)}
+                    disabled={pinning || (!pinned && full)}
                   >
-                    <span className="pick__head">
-                      <span className="row__title truncate">{name}</span>
-                      {on && <InUseBadge />}
-                    </span>
-                    {record.profile.notes && (
-                      <span className="row__sub pick__notes truncate">{record.profile.notes}</span>
-                    )}
+                    <StarIcon filled={pinned} />
                   </button>
-                  <span className="num pick__n">
-                    {facts.peakBar === null ? "—" : facts.peakBar.toFixed(1)}
-                  </span>
-                  <span className="num pick__n">
-                    {facts.seconds ? <>{facts.seconds}<span className="unit"> s</span></> : "—"}
-                  </span>
-                  <span className="num pick__n">
-                    {facts.outGrams === null ? "—" : <>{facts.outGrams}<span className="unit"> g</span></>}
-                  </span>
-                  <span className="pick__shape">
-                    <ProfileSpark steps={record.profile.steps ?? []} />
-                  </span>
-                  <span className="pick__acts">
-                    <button
-                      type="button"
-                      className={`pin ${pinned ? "pin--on" : ""}`}
-                      aria-pressed={pinned}
-                      aria-label={pinned ? `Unpin ${name}` : `Pin ${name}`}
-                      title={!pinned && full ? `${MAX_FAVORITES} favorites pinned. Unpin one first.` : undefined}
-                      onClick={() => toggleFavorite.mutate(record.id)}
-                      disabled={pinning || (!pinned && full)}
-                    >
-                      <StarIcon filled={pinned} />
-                    </button>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {open && (
         <ProfileModal
