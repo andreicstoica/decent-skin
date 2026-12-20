@@ -1136,9 +1136,15 @@ button, input, textarea, select { touch-action: manipulation; }
 .select-wrap__icon {
   position: absolute;
   right: var(--space-5);
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  line-height: 0;
   pointer-events: none;
   color: hsl(var(--content-secondary));
 }
+.select-wrap__icon svg { display: block; }
 .search:focus {
   outline: none;
   background: hsl(var(--surface-page));
