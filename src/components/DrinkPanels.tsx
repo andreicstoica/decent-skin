@@ -252,7 +252,7 @@ export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stop
   const estimate = useCountdown(!flush, duration ?? 0);
   const secondsLeft = flush ? flushLeft : estimate;
   const hasTimer = flush || (Number.isFinite(duration) && (duration ?? 0) > 0);
-  const timerLabel = "Time remaining";
+  const timerLabel = "Remaining";
   const transition = purging ? "Purging steam wand…" : stopping ? "Stopping…" : null;
   // Decaid programs these timeouts on the DE1. An on-screen zero is not
   // confirmation that the machine has stopped; keep Stop available until idle.

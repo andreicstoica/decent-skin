@@ -54,7 +54,7 @@ describe("Steam stop", () => {
     gw.on("PUT /machine/state/idle", () => ({ status: 204 }));
     runs("steam", "pouring");
     expect(screen.getByRole("heading", { name: "Steaming" })).toBeTruthy();
-    expect(screen.getByRole("timer", { name: "Time remaining" })).toBeTruthy();
+    expect(screen.getByRole("timer", { name: "Remaining" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Stop Steam" }));
     await act(async () => {});
     const pending = screen.getByRole("button", { name: "Stopping…" }) as HTMLButtonElement;
