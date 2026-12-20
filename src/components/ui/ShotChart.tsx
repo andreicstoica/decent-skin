@@ -61,7 +61,11 @@ export const ShotChart = memo(function ShotChart({ trace, label = "Live shot tra
   const { min, max } = domain;
   const lastTime = (points: TracePoint[]) => points.reduce((last, p) => finite(p.t) ? Math.max(last, p.t) : last, 0);
   const last = Math.max(lastTime(trace), lastTime(ghost));
-  const span = live ? timeSpan(last, liveHorizon) : last > 0 ? Math.max(1, last) : timeSpan(plan.duration);
+  const span = live
+    ? timeSpan(last, liveHorizon)
+    : trace.length > 0
+      ? Math.max(1, last)
+      : timeSpan(Math.max(plan.duration, last));
   const plotW = Math.max(0, width - PAD.left - PAD.right);
   const plotH = Math.max(0, height - PAD.top - PAD.bottom);
   const xStep = tickStep(span, Math.max(2, Math.min(8, Math.floor(plotW / 45))));
