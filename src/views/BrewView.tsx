@@ -406,7 +406,7 @@ const BrewDeck = memo(function BrewDeck({
   const ctx = workflow?.context;
   const { data: batch } = useBeanBatch(ctx?.beanBatchId);
   const roast = batch?.roastDate ? daysAgo(batch.roastDate) : null;
-  const beanMeta = [ctx?.coffeeRoaster, roast].filter(Boolean).join(" · ");
+  const beanMeta = [ctx?.coffeeRoaster, roast].filter(Boolean).join(" • ");
 
   return (
     <div className="deck" aria-hidden={takeover || undefined} inert={takeover}>
@@ -577,6 +577,7 @@ export function BrewView({
               <div className="brew-plan__key">
                 <span className="lbl">Pressure bar</span>
                 <span className="lbl">Flow mL/s</span>
+                {ghost}
               </div>
               <InCup weight={weight} connected={scaleConnected} pulling={false} />
             </div>

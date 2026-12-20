@@ -100,7 +100,7 @@ export function BeanPickerPopover({
               const latest = item.batches[0];
               const loaded = isLoaded(item, activeBatchId, coffeeName);
               const roast = latest?.roastDate ? daysAgo(latest.roastDate) : null;
-              const sub = [item.bean.roaster, roast].filter(Boolean).join(" · ");
+              const sub = [item.bean.roaster, roast].filter(Boolean).join(" • ");
               return (
                 <button
                   key={item.bean.id}

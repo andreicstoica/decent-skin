@@ -626,9 +626,38 @@ button, input, textarea, select { touch-action: manipulation; }
   background: none;
   cursor: pointer;
 }
-.read__ghost[aria-pressed="true"] .chart__ghost-icon { color: hsl(var(--accent-text)); border-color: hsl(var(--accent-text)); }
-.read__ghost:disabled { opacity: 0.5; cursor: default; }
+.read__ghost[aria-pressed="true"] .chart__ghost-icon {
+  background: hsl(var(--accent-fill));
+  color: hsl(var(--content-on-accent));
+}
+.read__ghost:disabled { opacity: 0.45; cursor: default; }
 .read__ghost:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
+.plan__ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--hit);
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: hsl(var(--surface-control));
+  color: hsl(var(--content-secondary));
+  font: inherit;
+  font-size: var(--text-ui);
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--duration-ui) var(--ease-out),
+    color var(--duration-ui) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+}
+.plan__ghost--on {
+  background: hsl(var(--accent-fill));
+  color: hsl(var(--content-on-accent));
+}
+.plan__ghost:disabled { opacity: 0.45; cursor: default; }
+.plan__ghost:active:not(:disabled) { transform: scale(0.97); }
+.plan__ghost:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
 .brew-plan, .scale-setup, .brew-plan__key {
   display: flex;
   align-items: center;
@@ -764,23 +793,25 @@ button, input, textarea, select { touch-action: manipulation; }
 
 .chartwrap { flex: 1; min-width: 0; min-height: 160px; display: flex; flex-direction: column; padding: 10px var(--gutter); }
 .chart__box { position: relative; flex: 1; min-height: 0; overflow: hidden; }
-.chart__goal { font: 550 15px var(--font-sans); font-variant-numeric: tabular-nums; }
-.chart__phase { font: 500 14px var(--font-sans); fill: hsl(var(--fg)); }
+.chart__goal { font-family: var(--font-sans); font-size: var(--text-body); font-weight: 550; font-variant-numeric: tabular-nums; }
+.chart__phase { font-family: var(--font-sans); font-size: var(--text-body); font-weight: 500; fill: hsl(var(--content-primary)); }
 .chart__svg { display: block; }
 .chart__tick { font-family: var(--font-sans); font-size: 10px; fill: hsl(var(--muted)); font-variant-numeric: tabular-nums; }
 /* Legend only. The ghost toggle lives in the readout row, so the plot
    keeps its full height and has no control drawn on top of it. */
 .chart__overlay { position: absolute; inset: 0; pointer-events: none; }
-/* A sibling of Tare in the readout row: same 36px face, same surface and border. */
+/* Borderless icon tile matching Tare and flat control surfaces. */
 .chart__ghost-icon {
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
-  background: hsl(var(--surface));
-  border: 1px solid hsl(var(--rule));
-  border-radius: var(--radius-sm);
-  transition: border-color var(--duration-ui) var(--ease-out), color var(--duration-ui) var(--ease-out), transform 80ms var(--ease-out);
+  background: hsl(var(--surface-control));
+  border: 0;
+  border-radius: var(--radius-md);
+  transition: background-color var(--duration-ui) var(--ease-out),
+    color var(--duration-ui) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
 }
 .read__ghost:active:not(:disabled) .chart__ghost-icon { transform: scale(0.97); background: var(--veil-strong); }
 .chart__legend { position: absolute; top: 16px; right: 8px; display: flex; gap: calc(var(--band) / 2); padding: 0 4px; background: hsl(var(--bg)); color: hsl(var(--muted)); font-size: 10px; line-height: 14px; white-space: nowrap; }
@@ -2211,7 +2242,7 @@ button, input, textarea, select { touch-action: manipulation; }
 .pill--on { background: hsl(var(--accent-fill)); color: hsl(var(--content-on-accent)); }
 .pill:active { transform: scale(0.97); }
 .pill:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
-.shot__roaster { margin-left: var(--space-3); font-weight: 400; color: hsl(var(--content-secondary)); }
+.shot__roaster { font-weight: 400; color: hsl(var(--content-secondary)); }
 .rate__head { display: flex; flex-direction: column; gap: 4px; padding-bottom: 16px; }
 .rate__h { font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; margin: 0; }
 .rate__section { margin: 0; padding: 14px 0 4px; font-weight: inherit; }

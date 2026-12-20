@@ -29,8 +29,8 @@ export const BrewGraph = memo(function BrewGraph({ workflow, trace, live, elapse
   const current = live ? session.workflow : workflow;
   const profile = useMemo(() => graphProfile(current?.profile), [current?.profile]);
   const match = useMemo(() => ghostMatch(current), [current]);
-  const comparing = live && ghostOn;
-  const ghost = useGhostShot(match, comparing, session.before);
+  const comparing = ghostOn;
+  const ghost = useGhostShot(match, comparing, live ? session.before : 0);
   const previous = ghost.data?.shot;
   const noMatch = "Select a profile and bean batch to compare.";
   const unavailable = !match ? { short: "No bean/profile", detail: noMatch } :
@@ -52,7 +52,15 @@ export const BrewGraph = memo(function BrewGraph({ workflow, trace, live, elapse
       </span>
       <span className="sr-only" id={ghostStatusId} role="status">{status}</span>
     </button>
-  ) : null;
+  ) : (
+    <button type="button" className={`plan__ghost ${ghostOn ? "plan__ghost--on" : ""}`} aria-label="Ghost comparison"
+      aria-pressed={ghostOn} aria-describedby={ghostStatusId} onClick={() => setGhostOn((on) => !on)}
+      disabled={!match && !ghostOn} title={`Ghost comparison: ${status}`}>
+      <GhostIcon filled={ghostOn} />
+      <span className="plan__ghost-label">Last shot</span>
+      <span className="sr-only" id={ghostStatusId} role="status">{status}</span>
+    </button>
+  );
 
   return (
     <>

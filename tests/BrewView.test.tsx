@@ -197,7 +197,7 @@ test("low water warns on Brew without blocking, and refill blocks idle Brew", ()
     />,
     { wrapper: Wrapper },
   );
-  expect(screen.getByRole("status").textContent).toContain("Water tank low");
+  expect(screen.getAllByRole("status").some((el) => el.textContent?.includes("Water tank low"))).toBe(true);
   expect(screen.getByRole("button", { name: "Espresso" })).toBeTruthy();
 
   rerender(
