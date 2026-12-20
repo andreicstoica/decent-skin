@@ -650,10 +650,145 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 };
 window.WebSocket = MockSocket as unknown as typeof WebSocket;
 
+function triggerRateShot() {
+  window.clearTimeout(timer);
+  pull = null;
+  const { profile, context } = state.workflow;
+  const duration = 28;
+  const target = Number((context as Json)?.targetYield ?? profile.target_weight ?? 36);
+  const sample = extraction(profile.title, duration, target, 0.15);
+  const id = `shot-${Date.now()}`;
+  const start = Date.now() - duration * 1000;
+  scaleWeight = sample(duration).weight;
+  state.shots.unshift({
+    id,
+    timestamp: new Date(start).toISOString(),
+    stopReason: "weightReached",
+    workflow: { profile: state.workflow.profile, context: state.workflow.context },
+    measurements: measurements(start, duration, sample, scaleConnected),
+    annotations: scaleConnected ? { actualYield: scaleWeight } : {},
+  });
+  setMachine("idle");
+  save();
+  emit("/machine/shotState", {
+    event: "state",
+    state: "finished",
+    shotId: id,
+    timestamp: new Date().toISOString(),
+    scaleConnected,
+    scaleLost: false,
+    machineHasAutonomousSAW: false,
+  });
+}
+
+function startHeatUp() {
+  // The time-to-ready plugin's sequence while a woken DE1 warms in plain idle.
+  window.clearInterval(heatTick);
+  const totalMs = 90_000;
+  const started = Date.now();
+  groupTemp = 26;
+  mixTemp = 30;
+  steamTemp = 35;
+  heatTick = window.setInterval(() => {
+    const elapsed = (Date.now() - started) * state.speed;
+    const p = Math.min(1, elapsed / totalMs);
+    const left = totalMs - elapsed;
+    groupTemp = 26 + (92 - 26) * p;
+    mixTemp = 30 + (92 - 30) * p;
+    steamTemp = 35 + (140 - 35) * p;
+    if (elapsed < 4_000) emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "insufficient_data", remainingTimeMs: null });
+    else if (left > 0) emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "heating", remainingTimeMs: Math.ceil(left / 10_000) * 10_000 });
+    else {
+      groupTemp = 92;
+      mixTemp = 92;
+      steamTemp = 140;
+      emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "reached", remainingTimeMs: 0 });
+      window.clearInterval(heatTick);
+      heatTick = undefined;
+    }
+  }, 500);
+}
+
+const SCENARIOS = [
+  ["idle", "Brew (ready)"],
+  ["pulling", "Pulling espresso"],
+  ["rate", "Rate shot"],
+  ["steam", "Steaming takeover"],
+  ["hotWater", "Hot water takeover"],
+  ["flush", "Flush takeover"],
+  ["heating", "Heat-up countdown"],
+  ["lowWater", "Low water warning"],
+  ["refill", "Refill water block"],
+  ["sleep", "Sleep clock"],
+  ["abort", "Shot blocked (no scale)"],
+] as const;
+
+type Scenario = (typeof SCENARIOS)[number][0];
+let activeScenario: Scenario = "idle";
+
+function applyScenario(next: Scenario) {
+  activeScenario = next;
+  window.clearInterval(heatTick);
+  heatTick = undefined;
+  groupTemp = 92;
+  mixTemp = 92;
+  steamTemp = 140;
+  emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "reached", remainingTimeMs: 0 });
+
+  if (next === "idle") {
+    water.currentLevel = 48;
+    emit("/machine/waterLevels", { ...water });
+    requestState("idle");
+  } else if (next === "pulling") {
+    water.currentLevel = 48;
+    emit("/machine/waterLevels", { ...water });
+    if (state.machine !== "idle") requestState("idle");
+    pressGroupHead();
+  } else if (next === "rate") {
+    water.currentLevel = 48;
+    emit("/machine/waterLevels", { ...water });
+    triggerRateShot();
+  } else if (next === "steam" || next === "hotWater" || next === "flush") {
+    water.currentLevel = 48;
+    emit("/machine/waterLevels", { ...water });
+    requestState(next);
+  } else if (next === "heating") {
+    water.currentLevel = 48;
+    emit("/machine/waterLevels", { ...water });
+    requestState("idle");
+    startHeatUp();
+  } else if (next === "lowWater") {
+    requestState("idle");
+    water.currentLevel = 9;
+    emit("/machine/waterLevels", { ...water });
+  } else if (next === "refill") {
+    requestState("idle");
+    water.currentLevel = 4;
+    emit("/machine/waterLevels", { ...water });
+  } else if (next === "sleep") {
+    water.currentLevel = 48;
+    emit("/machine/waterLevels", { ...water });
+    requestState("sleeping");
+  } else if (next === "abort") {
+    requestState("idle");
+    emit("/machine/shotState", {
+      event: "decision",
+      state: "idle",
+      shotId: null,
+      decision: { kind: "abort", reason: "noScale" },
+      timestamp: new Date().toISOString(),
+      scaleConnected: false,
+      scaleLost: false,
+      machineHasAutonomousSAW: false,
+    });
+  }
+  render();
+}
+
 // ---- panel ----
 
 const panel = document.createElement("div");
-panel.setAttribute("style", "position:fixed;left:12px;bottom:12px;z-index:9999;display:flex;gap:6px;align-items:center;padding:8px;border-radius:8px;font:12px ui-monospace,monospace;background:#111;color:#eee;box-shadow:0 2px 10px rgba(0,0,0,.4)");
+panel.setAttribute("style", "position:fixed;left:12px;bottom:12px;right:12px;max-width:fit-content;z-index:9999;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border-radius:8px;font:12px ui-monospace,monospace;background:#111;color:#eee;box-shadow:0 2px 10px rgba(0,0,0,.4)");
 let collapsed = false;
 function render() {
   panel.innerHTML = "";
@@ -668,6 +803,20 @@ function render() {
   const label = document.createElement("span");
   label.textContent = `mock DE1: ${state.machine}${state.machine === "espresso" ? ` (${state.workflow.profile.title})` : ""}`;
   panel.append(label);
+
+  const select = document.createElement("select");
+  select.setAttribute("aria-label", "Mock full-screen scenario");
+  select.setAttribute("style", "font:inherit;padding:6px 8px;border-radius:6px;border:1px solid #555;background:#222;color:#eee;cursor:pointer");
+  for (const [id, name] of SCENARIOS) {
+    const opt = document.createElement("option");
+    opt.value = id;
+    opt.textContent = name;
+    opt.selected = id === activeScenario;
+    select.append(opt);
+  }
+  select.onchange = () => applyScenario(select.value as Scenario);
+  panel.append(select);
+
   const button = (text: string, onClick: () => void) => {
     const b = document.createElement("button");
     b.textContent = text;
@@ -683,40 +832,22 @@ function render() {
     emit("/machine/waterLevels", { ...water });
     render();
   });
-  button("Start steam", () => { if (state.machine === "idle") requestState("steam"); });
-  button("3s shot", () => pressGroupHead(3));
   button(`Speed ×${state.speed}`, () => { state.speed = state.speed === 1 ? 5 : 1; save(); render(); });
-  button("Heat-up", () => {
-    // The time-to-ready plugin's sequence while a woken DE1 warms in plain idle.
-    window.clearInterval(heatTick);
-    const totalMs = 90_000;
-    const started = Date.now();
-    groupTemp = 26;
-    mixTemp = 30;
-    steamTemp = 35;
-    heatTick = window.setInterval(() => {
-      const elapsed = (Date.now() - started) * state.speed;
-      const p = Math.min(1, elapsed / totalMs);
-      const left = totalMs - elapsed;
-      groupTemp = 26 + (92 - 26) * p;
-      mixTemp = 30 + (92 - 30) * p;
-      steamTemp = 35 + (140 - 35) * p;
-      if (elapsed < 4_000) emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "insufficient_data", remainingTimeMs: null });
-      else if (left > 0) emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "heating", remainingTimeMs: Math.ceil(left / 10_000) * 10_000 });
-      else {
-        groupTemp = 92;
-        mixTemp = 92;
-        steamTemp = 140;
-        emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "reached", remainingTimeMs: 0 });
-        window.clearInterval(heatTick);
-        heatTick = undefined;
-      }
-    }, 500);
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  button(isDark ? "Theme: dark" : "Theme: light", () => {
+    const next = isDark ? "light" : "dark";
+    settings.themeMode = next;
+    document.documentElement.setAttribute("data-theme", next);
+    render();
   });
-  button("Abort", () => emit("/machine/shotState", { event: "decision", state: "idle", shotId: null, decision: { kind: "abort", reason: "noScale" }, timestamp: new Date().toISOString(), scaleConnected: false, scaleLost: false, machineHasAutonomousSAW: false }));
   button("Reset", () => { localStorage.removeItem(KEY); location.reload(); });
   button("–", () => { collapsed = true; render(); });
 }
 render();
 document.addEventListener("DOMContentLoaded", () => document.body.append(panel));
 if (document.body) document.body.append(panel);
+
+const launchScenario = new URLSearchParams(window.location.search).get("scenario") as Scenario | null;
+if (launchScenario && SCENARIOS.some(([id]) => id === launchScenario)) {
+  window.setTimeout(() => applyScenario(launchScenario), 180);
+}
