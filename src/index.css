@@ -1224,17 +1224,15 @@ button, input, textarea, select { touch-action: manipulation; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
-  margin-top: 20px;
-  margin-bottom: 8px;
-  background: hsl(var(--surface));
-  border-radius: var(--radius-sm);
+  padding: var(--space-6) var(--space-5) var(--space-3);
+  margin-top: var(--space-3);
+  margin-bottom: 0;
+  background: hsl(var(--surface-page));
+  border-bottom: var(--rule-w) solid hsl(var(--border-default));
 }
 .groupbar--plain {
   position: static;
   background: transparent;
-  border-radius: 0;
-  border-bottom: var(--rule-w) solid hsl(var(--rule));
 }
 .groupbar__n { color: hsl(var(--muted)); }
 
@@ -2130,7 +2128,11 @@ button, input, textarea, select { touch-action: manipulation; }
   font-size: 15px;
 }
 
-.shots__filters { padding-bottom: 12px; }
+.shots__filters {
+  padding-bottom: var(--space-5);
+  margin-bottom: var(--space-2);
+  border-bottom: var(--rule-w) solid hsl(var(--border-default));
+}
 .shots__filter-label, .shot__recipe-heading { display: none; }
 @media (min-width: 900px) {
   .shots__filter-label { display: block; width: 86px; padding-left: 12px; }
