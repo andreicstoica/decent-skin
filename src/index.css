@@ -201,29 +201,53 @@ button, input, textarea, select { touch-action: manipulation; }
   pointer-events: none;
 }
 .topbar__id { min-width: 0; display: flex; align-items: center; justify-content: flex-start; gap: 6px; }
-.topbar__tabs { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.topbar__tabs {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px;
+  background: hsl(var(--surface-control));
+  border-radius: var(--radius-md);
+}
 .topbar__end { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 
 .tab {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-ui);
   font-weight: 500;
   white-space: nowrap;
   background: transparent;
   border: 0;
-  border-radius: var(--radius-md);
-  color: hsl(var(--muted));
+  border-radius: var(--radius-sm);
+  color: hsl(var(--content-secondary));
   padding: 0 15px;
   min-height: var(--hit);
   cursor: pointer;
   transition: color var(--duration-ui) var(--ease-out), background-color var(--duration-ui) var(--ease-out);
 }
-/* Current page: the section you are looking at. Quiet, so it is not a
-   selected chip and not an in-use rail. */
-.tab--on { color: hsl(var(--content-primary)); background: hsl(var(--surface-control)); }
+.tab + .tab::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 50%;
+  width: 1px;
+  height: 16px;
+  background: hsl(var(--border-default));
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: opacity var(--duration-press) var(--ease-out);
+}
+.tab--on::before,
+.tab--on + .tab::before {
+  opacity: 0;
+}
+/* Current page: matches .modebar__b--on (quiet elevated pill inside a sunken track). */
+.tab--on { color: hsl(var(--content-primary)); background: hsl(var(--surface-selected)); box-shadow: var(--shadow-active); }
 .tab:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
 
 /* Machine state in one word, or the climb to brew temperature. */
@@ -651,9 +675,27 @@ button, input, textarea, select { touch-action: manipulation; }
   justify-content: space-between;
   padding: 12px var(--gutter) 0;
 }
-.scale-setup .num { font-size: 24px; font-weight: 600; }
-.scale-setup .tare { min-height: var(--hit); gap: 8px; }
-.scale-setup [role="status"] { color: hsl(var(--danger)); }
+.scale-setup__read {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.scale-setup__label {
+  font-size: var(--text-md);
+  font-weight: 500;
+  color: hsl(var(--content-secondary));
+}
+.scale-setup__val {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: hsl(var(--content-primary));
+}
+.scale-setup__unit {
+  font-weight: 400;
+  color: hsl(var(--content-secondary));
+}
+.scale-setup .tare { min-height: var(--hit); gap: var(--space-4); }
+.scale-setup [role="status"] { color: hsl(var(--status-danger)); }
 .brew-plan__key .lbl { display: inline-flex; gap: 6px; align-items: center; }
 .brew-plan__key .lbl::before {
   content: "";
@@ -667,24 +709,23 @@ button, input, textarea, select { touch-action: manipulation; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
+  min-height: var(--hit);
   min-width: 56px;
-  padding: 0 12px;
+  padding: 0 var(--space-5);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-ui);
   font-weight: 500;
   white-space: nowrap;
-  background: hsl(var(--surface));
-  color: hsl(var(--fg));
-  border: 1px solid hsl(var(--rule));
-  border-radius: var(--radius-sm);
+  background: hsl(var(--surface-control));
+  color: hsl(var(--content-primary));
+  border: 0;
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: background-color var(--duration-ui) var(--ease-out),
-    border-color var(--duration-ui) var(--ease-out),
-    transform 80ms var(--ease-out);
+    transform var(--duration-press) var(--ease-out);
 }
-.tare:active:not([disabled]) { transform: scale(0.97); background: var(--veil-strong); }
-.tare[disabled] { color: hsl(var(--muted)); opacity: 0.6; cursor: default; }
+.tare:active:not([disabled]) { transform: scale(0.97); box-shadow: inset 0 0 0 var(--hit) var(--wash-press); }
+.tare[disabled] { color: hsl(var(--content-secondary)); opacity: 0.6; cursor: default; }
 .tare:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
 
 /* ---- favorites ---- */
@@ -964,9 +1005,9 @@ button, input, textarea, select { touch-action: manipulation; }
 }
 .btn--compact { min-height: var(--hit); padding: 0 12px; font-size: 12px; }
 .btn:is([disabled], [aria-disabled="true"]) {
-  background: hsl(var(--surface));
-  color: hsl(var(--muted));
-  border-color: hsl(var(--rule));
+  background: hsl(var(--surface-sunken));
+  color: hsl(var(--content-secondary));
+  border-color: transparent;
   opacity: 0.55;
   cursor: default;
 }
@@ -2316,7 +2357,6 @@ button, input, textarea, select { touch-action: manipulation; }
   .deck .stepper__less { border-radius: var(--radius-md) 0 0 var(--radius-md); }
   .deck .stepper__more { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
   .deck .stepper__v { font-size: 24px; margin-right: 0; }
-  .scale-setup .num { font-size: 21px; }
   .pick__n.num, .shot__n.num, .bag__left.num { font-size: 16px; }
   .preset__s { font-size: 14px; }
   .pick__shape.lbl { justify-content: flex-start; }

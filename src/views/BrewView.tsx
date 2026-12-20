@@ -250,8 +250,13 @@ function InCup({
       <div className="scale-setup">
         {connected ? (
           <>
-            <span className="lbl">Scale</span>
-            <span className="num">{weight === null ? "—" : weight.toFixed(1)} g</span>
+            <span className="scale-setup__read">
+              <span className="scale-setup__label">Scale</span>
+              <span className="num scale-setup__val">
+                {weight === null ? "—" : weight.toFixed(1)}
+                <span className="scale-setup__unit"> g</span>
+              </span>
+            </span>
             <button type="button" className="tare" onClick={onTare} disabled={tare.isPending}>Tare</button>
           </>
         ) : (

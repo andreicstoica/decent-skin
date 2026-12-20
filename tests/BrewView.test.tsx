@@ -165,7 +165,7 @@ test("idle shows scale setup and planned channels, then restores live shot readi
 test("idle weight stays visible and tare is available only outside the shot", async () => {
   const { gw, runs } = renderBrew(18.2);
   gw.on("PUT /scale/tare", () => ({ status: 204 }));
-  expect(screen.getByText("18.2 g")).toBeTruthy();
+  expect(screen.getByText((_, el) => el?.classList.contains("scale-setup__val") === true && el.textContent === "18.2 g")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Tare" }));
   await waitFor(() => expect(gw.calls).toContain("PUT /scale/tare"));
   runs("espresso", "pouring");

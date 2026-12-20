@@ -306,6 +306,7 @@ Every component in this folder has a sibling `<name>.meta.ts` file describing wh
 
 1. **Browser floor is Chrome 90 / Safari 14.** No `oklch()`, `color-mix()`, `:has()`, CSS nesting, `text-wrap`, `@container`, `@starting-style`, or `light-dark()`.
 2. **Touch targets ≥ 44px (`--hit`)** for wet-hand tablet use.
+3. **Borderless control surfaces.** Buttons, chips, pills, tabs, and segmented tracks use flat `--surface-control` / `--accent-fill` fills without visible `border` outlines.
 3. **Machine state wins over decoration.** Pump stop controls stay largest and visible while running.
 4. **Durations:** `"5 sec"` in sentences, `"5s"` in tight labels/pills/readouts.
 5. **Phone overrides** live only in the `max-width: 760px` and `640px` blocks at the end of `src/index.css`.

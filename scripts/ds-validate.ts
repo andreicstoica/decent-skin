@@ -305,6 +305,22 @@ export function validateCssFile(
           : `Raw font-size ${trimmed}: use a --text-* token from DESIGN.md`,
       });
     }
+
+    if (
+      (prop === "border" || prop === "border-color") &&
+      decl.parent?.type === "rule" &&
+      /(?:^|[\s,>])(?:\.(?:btn|tare|chip|pill|tab|seg|modebar|back))\b/.test(decl.parent.selector) &&
+      !/(?:^|[\s,])\.(?:btn|tare|chip|pill|tab|seg|modebar|back)__/.test(decl.parent.selector) &&
+      !/^(?:0|none|transparent|0px|1px\s+solid\s+transparent)$/i.test(value.trim())
+    ) {
+      diagnostics.push({
+        file: relPath,
+        line,
+        rule: "control-outline",
+        snippet: `${prop}: ${value.trim()}`,
+        message: "Controls use flat --surface-control / --accent-fill surfaces without visible border outlines",
+      });
+    }
   });
 
   return diagnostics;
