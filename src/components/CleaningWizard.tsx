@@ -8,6 +8,7 @@ import {
   reduceCleaningWizard,
 } from "../api/cleaningMachine";
 import { useCleaning } from "../api/useCleaning";
+import { MaintenanceStage } from "./MaintenanceStage";
 import "./CleaningWizard.css";
 
 function stepTitle(step: CleaningStepId): string {
@@ -176,11 +177,11 @@ export function CleaningWizard({ state, onClose, onFinished }: {
             <div className="clean__choices">
               <button type="button" className="clean__choice" onClick={() => dispatch({ type: "choose", kind: "full" })}>
                 <span className="clean__choice-title">Full clean</span>
-                <span className="clean__choice-sub">With Cafiza · two cycles</span>
+                <span className="clean__choice-sub">With Cafiza <span className="inline-sep" aria-hidden="true">•</span> two cycles</span>
               </button>
               <button type="button" className="clean__choice" onClick={() => dispatch({ type: "choose", kind: "light" })}>
                 <span className="clean__choice-title">Light clean</span>
-                <span className="clean__choice-sub">Water only · one cycle</span>
+                <span className="clean__choice-sub">Water only <span className="inline-sep" aria-hidden="true">•</span> one cycle</span>
               </button>
             </div>
           </div>
@@ -215,6 +216,7 @@ export function CleaningWizard({ state, onClose, onFinished }: {
             <h2 className="clean__title">{stepTitle(current!)}</h2>
             {current === "prepare" ? (
               <>
+                <MaintenanceStage scene={kind === "full" ? "prepare-cafiza" : "prepare-water"} />
                 <p className="clean__sub">
                   {kind === "full"
                     ? "Put the blind basket in the portafilter, add about 3 g (half a teaspoon) of Cafiza, lock it in."
@@ -236,6 +238,7 @@ export function CleaningWizard({ state, onClose, onFinished }: {
               </>
             ) : CYCLE_STEPS.has(current!) ? (
               <>
+                <MaintenanceStage scene="cycle" active={cycleStatus === "running"} />
                 <p className="clean__sub">Press the espresso button on the group head. The machine runs Decent's Forward Flush x5: five pressure pulses, about 2 min 20 sec.</p>
                 <div className="clean__live">
                   <span className="clean__state-row" role="status" aria-live="polite">
@@ -275,6 +278,7 @@ export function CleaningWizard({ state, onClose, onFinished }: {
               </>
             ) : current === "dump" ? (
               <>
+                <MaintenanceStage scene="dump" />
                 <p className="clean__sub">Remove the portafilter, dump the cleaning water, rinse the basket and portafilter.</p>
                 <div className="clean__actions clean__actions--single">
                   <button
@@ -288,6 +292,7 @@ export function CleaningWizard({ state, onClose, onFinished }: {
               </>
             ) : current === "flush" || current === "finalFlush" ? (
               <>
+                <MaintenanceStage scene="flush" active={state === "flush"} />
                 <p className="clean__sub">
                   {current === "flush"
                     ? "Flush the group to clear any remaining water."
@@ -327,6 +332,7 @@ export function CleaningWizard({ state, onClose, onFinished }: {
               </>
             ) : (
               <>
+                <MaintenanceStage scene="refit" />
                 <p className="clean__sub">Put the blind basket back with clean water only, no Cafiza.</p>
                 <div className="clean__actions">
                   <button type="button" className="btn" onClick={() => dispatch({ type: "advance" })}>

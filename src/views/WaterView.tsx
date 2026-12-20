@@ -9,6 +9,7 @@ import {
 } from "../api/useMaintenance";
 import type { MachineState } from "../api/types";
 import { CleaningWizard } from "../components/CleaningWizard";
+import { DescaleModal } from "../components/DescaleModal";
 import { NumberSlider } from "../components/ui/NumberSlider";
 import { ProgressBar } from "../components/ui/ProgressBar";
 import { useCleaning, usePendingCleaningRestore } from "../api/useCleaning";
@@ -85,6 +86,7 @@ export function Cleaning({
   const shownInterval = previewInterval ?? cleanIntervalShots;
   const [armed, setArmed] = useState<MachineCommand | null>(null);
   const [cleaningOpen, setCleaningOpen] = useState(false);
+  const [descaleOpen, setDescaleOpen] = useState(false);
   const { data: pendingRestore } = usePendingCleaningRestore();
   const { data: workflow } = useWorkflow();
   // A saved profile only needs restoring while the machine holds a cleaning
@@ -101,7 +103,6 @@ export function Cleaning({
   const last = lastCleanedAt ? new Date(lastCleanedAt).toLocaleDateString() : null;
   const cycles: { label: string; state: MachineCommand; confirm: boolean }[] = [
     { label: "Steam rinse", state: "steamRinse", confirm: false },
-    { label: "Descale", state: "descaling", confirm: true },
   ];
 
   return (
@@ -176,6 +177,14 @@ export function Cleaning({
             </button>
           );
         })}
+        <button
+          type="button"
+          className={`mode cycle ${state === "descaling" ? "mode--on" : ""}`}
+          disabled={command.isPending || (state !== "descaling" && (state !== "idle" || refillRequired))}
+          onClick={() => (state === "descaling" ? command.mutate("idle") : setDescaleOpen(true))}
+        >
+          {state === "descaling" ? "Stop descale" : "Descale"}
+        </button>
       </div>
 
       {refillRequired && (
@@ -214,6 +223,12 @@ export function Cleaning({
             setCleaningOpen(false);
             onCleaned?.();
           }}
+        />
+      )}
+      {descaleOpen && (
+        <DescaleModal
+          state={state}
+          onClose={() => setDescaleOpen(false)}
         />
       )}
     </section>
