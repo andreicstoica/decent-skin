@@ -30,7 +30,7 @@ export const BrewGraph = memo(function BrewGraph({ workflow, trace, live, elapse
   const profile = useMemo(() => graphProfile(current?.profile), [current?.profile]);
   const match = useMemo(() => ghostMatch(current), [current]);
   const comparing = ghostOn;
-  const ghost = useGhostShot(match, comparing, live ? session.before : 0);
+  const ghost = useGhostShot(match, comparing, live ? session.before : Number.POSITIVE_INFINITY);
   const previous = ghost.data?.shot;
   const noMatch = "Select a profile and bean batch to compare.";
   const unavailable = !match ? { short: "No bean/profile", detail: noMatch } :
