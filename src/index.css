@@ -230,7 +230,7 @@ button, input, textarea, select { touch-action: manipulation; }
     transform var(--duration-press) var(--ease-out);
 }
 /* Current page: quiet grey pill with no outer track wrapper. */
-.tab--on { color: hsl(var(--content-primary)); background: hsl(var(--surface-control)); }
+.tab--on { color: hsl(var(--content-primary)); font-weight: 600; background: hsl(var(--surface-control)); }
 .tab:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
 
 /* Machine state in one word, or the climb to brew temperature. */
@@ -465,16 +465,16 @@ button, input, textarea, select { touch-action: manipulation; }
   color: hsl(var(--accent-fg));
 }
 
-/* Four equal segments. Showing a mode is high-contrast instrument ink; running
-   takes the cobalt fill. */
+/* Four equal segments in a sunken hardware bank. Active pane lights a subtle
+   top LED bar; a running mode takes the cobalt fill. */
 .modebar {
   flex: none;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0;
+  gap: 3px;
   margin: 12px var(--gutter) 0;
-  padding: 0;
-  background: transparent;
+  padding: 3px;
+  background: hsl(var(--surface-sunken));
   border: 0;
   border-radius: var(--radius-md);
 }
@@ -498,25 +498,28 @@ button, input, textarea, select { touch-action: manipulation; }
     color var(--duration-ui) var(--ease-out),
     transform var(--duration-press) var(--ease-out);
 }
-.modebar__b + .modebar__b::before {
+/* Current pane: elevated keycap with top LED indicator strip. Running: cobalt fill. */
+.modebar__b--on {
+  background: hsl(var(--surface-selected));
+  color: hsl(var(--content-primary));
+  box-shadow: var(--shadow-active);
+}
+.modebar__b--on::after,
+.modebar__b--run::after {
   content: "";
   position: absolute;
-  left: 0;
-  top: 30%;
-  bottom: 30%;
-  width: var(--rule-w);
-  background: hsl(var(--border-strong));
+  top: 5px;
+  left: 50%;
+  width: 16px;
+  height: 3px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background: hsl(var(--content-primary));
   pointer-events: none;
-  transition: opacity var(--duration-press) var(--ease-out);
 }
-.modebar__b--on::before,
-.modebar__b--on + .modebar__b::before,
-.modebar__b--run::before,
-.modebar__b--run + .modebar__b::before {
-  opacity: 0;
+.modebar__b--run::after {
+  background: hsl(var(--content-on-accent));
 }
-/* Current pane: high-contrast instrument rail. Running: cobalt fill. */
-.modebar__b--on { background: hsl(var(--content-primary)); color: hsl(var(--surface-panel)); }
 .modebar__b--run { background: hsl(var(--accent)); color: hsl(var(--accent-fg)); font-weight: 600; }
 .modebar__b:active { transform: scale(0.97); }
 .modebar__b:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 1px; }
