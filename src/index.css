@@ -205,10 +205,7 @@ button, input, textarea, select { touch-action: manipulation; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 2px;
-  background: hsl(var(--surface-control));
-  border-radius: var(--radius-md);
+  gap: var(--space-2);
 }
 .topbar__end { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 
@@ -223,31 +220,17 @@ button, input, textarea, select { touch-action: manipulation; }
   white-space: nowrap;
   background: transparent;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   color: hsl(var(--content-secondary));
   padding: 0 15px;
   min-height: var(--hit);
   cursor: pointer;
-  transition: color var(--duration-ui) var(--ease-out), background-color var(--duration-ui) var(--ease-out);
+  transition: color var(--duration-ui) var(--ease-out),
+    background-color var(--duration-ui) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
 }
-.tab + .tab::before {
-  content: "";
-  position: absolute;
-  left: -1px;
-  top: 50%;
-  width: 1px;
-  height: 16px;
-  background: hsl(var(--border-default));
-  transform: translateY(-50%);
-  pointer-events: none;
-  transition: opacity var(--duration-press) var(--ease-out);
-}
-.tab--on::before,
-.tab--on + .tab::before {
-  opacity: 0;
-}
-/* Current page: matches .modebar__b--on (quiet elevated pill inside a sunken track). */
-.tab--on { color: hsl(var(--content-primary)); background: hsl(var(--surface-selected)); box-shadow: var(--shadow-active); }
+/* Current page: quiet grey pill with no outer track wrapper. */
+.tab--on { color: hsl(var(--content-primary)); background: hsl(var(--surface-control)); }
 .tab:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
 
 /* Machine state in one word, or the climb to brew temperature. */
@@ -482,15 +465,16 @@ button, input, textarea, select { touch-action: manipulation; }
   color: hsl(var(--accent-fg));
 }
 
-/* Four equal segments. Showing a mode is quiet; running one is the fill. */
+/* Four equal segments. Showing a mode is high-contrast instrument ink; running
+   takes the cobalt fill. */
 .modebar {
   flex: none;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2px;
+  gap: 0;
   margin: 12px var(--gutter) 0;
-  padding: 2px;
-  background: hsl(var(--surface-control));
+  padding: 0;
+  background: transparent;
   border: 0;
   border-radius: var(--radius-md);
 }
@@ -498,7 +482,7 @@ button, input, textarea, select { touch-action: manipulation; }
   position: relative;
   min-width: 0;
   min-height: var(--hit);
-  padding: 0 6px;
+  padding: 0 var(--space-3);
   font: inherit;
   font-size: var(--text-ui);
   font-weight: 500;
@@ -517,12 +501,11 @@ button, input, textarea, select { touch-action: manipulation; }
 .modebar__b + .modebar__b::before {
   content: "";
   position: absolute;
-  left: -1px;
-  top: 50%;
-  width: 1px;
-  height: 16px;
-  background: hsl(var(--border-default));
-  transform: translateY(-50%);
+  left: 0;
+  top: 30%;
+  bottom: 30%;
+  width: var(--rule-w);
+  background: hsl(var(--border-strong));
   pointer-events: none;
   transition: opacity var(--duration-press) var(--ease-out);
 }
@@ -532,9 +515,8 @@ button, input, textarea, select { touch-action: manipulation; }
 .modebar__b--run + .modebar__b::before {
   opacity: 0;
 }
-/* Current pane: the mode you are looking at. Running: the machine is doing
-   it now, so it takes the fill. */
-.modebar__b--on { background: hsl(var(--surface-selected)); color: hsl(var(--content-primary)); box-shadow: var(--shadow-active); }
+/* Current pane: high-contrast instrument rail. Running: cobalt fill. */
+.modebar__b--on { background: hsl(var(--content-primary)); color: hsl(var(--surface-panel)); }
 .modebar__b--run { background: hsl(var(--accent)); color: hsl(var(--accent-fg)); font-weight: 600; }
 .modebar__b:active { transform: scale(0.97); }
 .modebar__b:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 1px; }
@@ -1469,15 +1451,6 @@ button, input, textarea, select { touch-action: manipulation; }
 .brew .step {
   background: hsl(var(--control, var(--surface)));
   border-color: transparent;
-}
-.brew .modebar {
-  box-shadow: var(--edge, none);
-  border-color: transparent;
-}
-.brew .modebar__b--on:not(.modebar__b--run) {
-  border-color: transparent;
-  box-shadow: var(--edge, none);
-  background: hsl(var(--selected, var(--bg)));
 }
 
 /* ---- beans finder ---- */
