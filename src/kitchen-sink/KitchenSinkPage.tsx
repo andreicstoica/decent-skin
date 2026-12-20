@@ -24,6 +24,8 @@ export function KitchenSinkPage() {
   }, [theme]);
 
   useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView();
     return () => {
       document.documentElement.removeAttribute("data-theme");
     };

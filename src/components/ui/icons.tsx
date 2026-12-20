@@ -16,7 +16,7 @@ const base = {
   "aria-hidden": true as const,
 };
 
-export const ChevronLeftIcon = () => <IconChevronLeft {...base} size={16} stroke={1.75} />;
+export const ChevronLeftIcon = () => <IconChevronLeft {...base} />;
 
 export const MoonIcon = () => <IconMoon {...base} />;
 
