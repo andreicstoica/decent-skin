@@ -31,7 +31,10 @@ export function useFlushPresets() {
       const next = patch
         ? editFlushPreset(saved, id, current, patch)
         : { ...saved, activeId: id, [id]: saved[id] ?? current };
-      await writeWorkflow({ rinseData: next[id]! });
+      const updatedWorkflow = await writeWorkflow({ rinseData: next[id]! });
+      // Keep presets and workflow caches in sync before workflow.updated or onSettled fires.
+      client.setQueryData(key, next);
+      client.setQueryData(["workflow"], updatedWorkflow);
       await writeSkinStoreKey("flush-presets", next);
     },
     onSettled: async () => {
