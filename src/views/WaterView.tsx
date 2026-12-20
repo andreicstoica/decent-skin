@@ -81,7 +81,15 @@ export function Tank({ water, tankFullMm }: { water: Water; tankFullMm: number }
   );
 }
 
-export function Cleaning({ state, onCleaned }: { state: MachineState; onCleaned?: () => void }) {
+export function Cleaning({
+  state,
+  refillRequired = false,
+  onCleaned,
+}: {
+  state: MachineState;
+  refillRequired?: boolean;
+  onCleaned?: () => void;
+}) {
   const { shotsSinceClean, cleanIntervalShots, lastCleanedAt, due, capped, countUnavailable, isLoading } = useMaintenance();
   const markCleaned = useMarkCleaned();
   const setCleanInterval = useSetCleanInterval();
@@ -156,7 +164,7 @@ export function Cleaning({ state, onCleaned }: { state: MachineState; onCleaned?
         <button
           type="button"
           className="mode cycle"
-          disabled={state !== "idle"}
+          disabled={state !== "idle" || refillRequired}
           onClick={() => setCleaningOpen(true)}
         >
           Start cleaning
@@ -169,7 +177,7 @@ export function Cleaning({ state, onCleaned }: { state: MachineState; onCleaned?
               type="button"
               key={cycle.state}
               className={`mode cycle ${running ? "mode--on" : ""} ${isArmed ? "cycle--armed" : ""}`}
-              disabled={command.isPending || (!running && state !== "idle")}
+              disabled={command.isPending || (!running && (state !== "idle" || refillRequired))}
               onClick={() => {
                 if (running) return command.mutate("idle");
                 if (cycle.confirm && !isArmed) return setArmed(cycle.state);
@@ -182,6 +190,12 @@ export function Cleaning({ state, onCleaned }: { state: MachineState; onCleaned?
           );
         })}
       </div>
+
+      {refillRequired && (
+        <p className="row__sub section__hint" role="status">
+          Refill the water tank before starting a cycle.
+        </p>
+      )}
 
       {armed && (
         <p className="row__sub section__hint" aria-live="polite">
@@ -228,11 +242,12 @@ export function WaterView({
   water: Water;
   tankFullMm: number;
 }) {
+  const refillRequired = water?.status === "refill" || state === "needsWater";
   return (
     <div className="panel">
       <div className="water">
         <Tank water={water} tankFullMm={tankFullMm} />
-        <Cleaning state={state} />
+        <Cleaning state={state} refillRequired={refillRequired} />
       </div>
     </div>
   );

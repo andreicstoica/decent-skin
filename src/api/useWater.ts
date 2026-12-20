@@ -15,11 +15,13 @@ export interface WaterInfo extends WaterLevels {
   status: WaterStatus;
 }
 
+export const LOW_WATER_FRACTION = 0.15;
+
 export function waterInfo(levels: WaterLevels | null, tankFullMm: number): WaterInfo | null {
   if (!levels) return null;
   const fraction = Math.max(0, Math.min(1, levels.currentLevel / tankFullMm));
   const status: WaterStatus =
-    levels.currentLevel <= levels.refillLevel ? "refill" : fraction < 0.2 ? "low" : "ok";
+    levels.currentLevel <= levels.refillLevel ? "refill" : fraction < LOW_WATER_FRACTION ? "low" : "ok";
   return { ...levels, fraction, status };
 }
 

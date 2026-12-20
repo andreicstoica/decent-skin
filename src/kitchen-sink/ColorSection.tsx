@@ -37,9 +37,12 @@ const FILL_PAIRS: readonly FillPair[] = [
     backdrop: "--surface-page",
   },
   { bg: "--status-danger-fill", fg: "--content-on-accent", label: "status-danger-fill", sample: "Stop espresso" },
-  { bg: "--status-warn", fg: "--content-primary", label: "status-warn (meter)", sample: "Tank low" },
-  { bg: "--status-ok", fg: "--content-on-accent", label: "status-ok (dot)", sample: "Ready" },
 ];
+
+const STATUS_INDICATORS = [
+  { token: "--status-warn", label: "status-warn (meter / dot)", sample: "Tank low" },
+  { token: "--status-ok", label: "status-ok (dot)", sample: "Ready" },
+] as const;
 
 const CHART_ROLES = [
   { token: "--chart-pressure", label: "chart-pressure", value: "8.9 bar" },
@@ -207,6 +210,59 @@ function FillPairRow({
   );
 }
 
+function IndicatorRow({
+  token,
+  label,
+  sample,
+  themeKey,
+}: {
+  token: string;
+  label: string;
+  sample: string;
+  themeKey: string;
+}) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const dotRef = useRef<HTMLSpanElement>(null);
+  const [info, setInfo] = useState<{ ratio: number | null; hex: string }>({ ratio: null, hex: "" });
+
+  useLayoutEffect(() => {
+    if (!rowRef.current || !dotRef.current) return;
+    const m = measureContrast(dotRef.current, rowRef.current);
+    setInfo({ ratio: m.ratio, hex: m.fgHex });
+  }, [themeKey]);
+
+  return (
+    <div
+      ref={rowRef}
+      className="ks__fill-row"
+      style={{
+        backgroundColor: "hsl(var(--surface-panel))",
+        color: "hsl(var(--content-primary))",
+        border: "1px solid hsl(var(--border-default))",
+      }}
+    >
+      <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-4)", fontWeight: 500 }}>
+        <span
+          ref={dotRef}
+          aria-hidden="true"
+          style={{
+            width: "10px",
+            height: "10px",
+            borderRadius: "50%",
+            backgroundColor: `hsl(var(${token}))`,
+            color: `hsl(var(${token}))`,
+            flex: "none",
+          }}
+        />
+        {sample}
+      </span>
+      <span className="ks__ratio num">
+        {label} · {info.hex} · {info.ratio !== null ? `${info.ratio.toFixed(2)}:1` : "—"} (non-text)
+      </span>
+    </div>
+  );
+}
+
 export function ColorSection({ themeKey }: { themeKey: string }) {
   return (
     <section id="color" className="ks__sec">
@@ -295,6 +351,11 @@ export function ColorSection({ themeKey }: { themeKey: string }) {
           <span className="lbl">Accent &amp; status fills</span>
           {FILL_PAIRS.map((p) => (
             <FillPairRow key={p.label} {...p} themeKey={themeKey} />
+          ))}
+
+          <span className="lbl">Status indicators</span>
+          {STATUS_INDICATORS.map((item) => (
+            <IndicatorRow key={item.token} {...item} themeKey={themeKey} />
           ))}
 
           <span className="lbl">Chart channels</span>

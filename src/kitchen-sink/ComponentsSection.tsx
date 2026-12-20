@@ -141,6 +141,7 @@ export function ComponentsSection() {
               unit="°C"
               variant="field"
               value={steamTemp}
+              defaultValue={150}
               range={{ min: 130, max: 165, step: 1, places: 0 }}
               onCommit={(v, settled) => {
                 setSteamTemp(v);

@@ -479,7 +479,13 @@ export function SettingsView({
         <div className="settings__col">
           <DeviceSettings />
           <Tank water={effectiveWater} tankFullMm={tankFullMm} />
-          {state && <Cleaning state={state} onCleaned={onCleaned} />}
+          {state && (
+            <Cleaning
+              state={state}
+              refillRequired={effectiveWater?.status === "refill" || state === "needsWater"}
+              onCleaned={onCleaned}
+            />
+          )}
           <GrinderSetup />
           {machine && (
             <Group title="Machine">

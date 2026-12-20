@@ -289,23 +289,58 @@ button, input, textarea, select { touch-action: manipulation; }
   border: 1px solid hsl(var(--rule));
 }
 .alert--urgent {
-  background: hsl(var(--danger));
-  color: hsl(var(--accent-fg));
+  background: hsl(var(--status-danger-fill));
+  color: hsl(var(--content-on-accent));
   border-color: transparent;
 }
+.alert--warn {
+  background: hsl(var(--surface-control));
+  color: hsl(var(--content-primary));
+  border-color: hsl(var(--status-warn));
+}
 /* A pill that leads somewhere. The pseudo-element lifts it to a 44px target. */
-.alert--tap {
+.alert--tap,
+.alert--tap-fill,
+.alert--tap-warn {
   position: relative;
   line-height: inherit;
   cursor: pointer;
+  transition: background-color var(--duration-ui) var(--ease-out);
+}
+.alert--tap {
   border-color: hsl(var(--danger));
   color: hsl(var(--danger));
   background: transparent;
-  transition: background-color var(--duration-ui) var(--ease-out);
 }
-.alert--tap::before { content: ""; position: absolute; inset: -11px -4px; }
-.alert--tap:active { background: var(--veil-strong); }
-.alert--tap:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
+.alert--tap::before,
+.alert--tap-fill::before,
+.alert--tap-warn::before { content: ""; position: absolute; inset: -11px -4px; }
+.alert--tap:active,
+.alert--tap-warn:active { background: var(--veil-strong); }
+.alert--tap:focus-visible,
+.alert--tap-fill:focus-visible,
+.alert--tap-warn:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
+
+.water-warn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--gutter);
+  background: hsl(var(--surface-sunken));
+  border-bottom: var(--rule-w) solid hsl(var(--status-warn));
+  font-size: var(--text-body);
+  color: hsl(var(--content-primary));
+}
+.water-warn__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: hsl(var(--status-warn));
+}
+.water-warn__text { flex: 1 1 auto; min-width: 0; }
+.water-block { padding: var(--space-8) var(--gutter); }
 
 .sr-only {
   position: absolute;
@@ -909,8 +944,6 @@ button, input, textarea, select { touch-action: manipulation; }
   cursor: default;
 }
 .btn:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
-.back { gap: 4px; }
-.back svg { display: block; flex: none; }
 
 .actions { display: flex; align-items: center; gap: 10px; padding-top: 20px; }
 .actions__end { margin-left: auto; }
@@ -1942,7 +1975,6 @@ button, input, textarea, select { touch-action: manipulation; }
 
 .detail { display: flex; flex-direction: column; }
 .detail__head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding-bottom: 8px; }
-.detail .btn.detail__back { border-color: transparent; margin-inline-start: -8px; padding-inline: 4px 10px; color: hsl(var(--muted)); }
 .detail__coffee { display: grid; gap: 2px; min-width: 0; align-self: center; overflow-wrap: anywhere; }
 .detail__h { font-size: 24px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
 .detail__head time { margin-inline-start: auto; }

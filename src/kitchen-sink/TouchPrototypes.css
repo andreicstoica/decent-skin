@@ -99,8 +99,22 @@
 .tp-C .tp-back span {
   width: 36px;
   height: 36px;
-  background: hsl(var(--surface-sunken));
+  background: hsl(var(--surface-control));
+  box-shadow: var(--elevation-edge, none);
   border-radius: 50%;
+  transition: box-shadow var(--duration-ui) var(--ease-out), transform var(--duration-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tp-C .tp-back:hover { box-shadow: none; }
+  .tp-C .tp-back:hover span {
+    box-shadow: var(--elevation-edge, 0 0 0 0 transparent), inset 0 0 0 36px var(--wash-hover);
+  }
+}
+
+.tp-C .tp-back:active { box-shadow: none; }
+.tp-C .tp-back:active span {
+  box-shadow: var(--elevation-edge, 0 0 0 0 transparent), inset 0 0 0 36px var(--wash-press);
 }
 
 @media (hover: hover) and (pointer: fine) {

@@ -171,3 +171,44 @@ test("idle weight stays visible and tare is available only outside the shot", as
   runs("espresso", "pouring");
   expect(screen.queryByRole("button", { name: "Tare" })).toBeNull();
 });
+
+test("low water warns on Brew without blocking, and refill blocks idle Brew", () => {
+  fakeGateway();
+  fakeSockets();
+  const Wrapper = queryWrapper();
+  const onOpenSettings = vi.fn();
+  const base = {
+    workflow: { profile: { title: "Sey Turbo" }, context: { grinderSetting: "10.5" }, steamSettings: { duration: 30 }, rinseData: { duration: 5, targetTemperature: 90, flow: 6 } },
+    tankFullMm: 70,
+    weight: 0,
+    weightFlow: null,
+    scaleConnected: true,
+    elapsed: 0,
+    trace: [],
+    onPickProfiles: () => {},
+    onPickBeans: () => {},
+    onOpenSettings,
+  };
+  const { rerender } = render(
+    <BrewView
+      snapshot={snapshot("idle")}
+      water={{ currentLevel: 9, refillLevel: 5, fraction: 9 / 70, status: "low" }}
+      {...base}
+    />,
+    { wrapper: Wrapper },
+  );
+  expect(screen.getByRole("status").textContent).toContain("Water tank low");
+  expect(screen.getByRole("button", { name: "Espresso" })).toBeTruthy();
+
+  rerender(
+    <BrewView
+      snapshot={snapshot("idle")}
+      water={{ currentLevel: 4, refillLevel: 5, fraction: 4 / 70, status: "refill" }}
+      {...base}
+    />,
+  );
+  expect(screen.getByRole("alert").textContent).toContain("Refill water tank");
+  expect(screen.queryByRole("button", { name: "Espresso" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Tank settings" }));
+  expect(onOpenSettings).toHaveBeenCalledTimes(1);
+});

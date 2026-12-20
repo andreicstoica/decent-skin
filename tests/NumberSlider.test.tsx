@@ -68,3 +68,16 @@ test("disabled and unavailable settings cannot write; external values update", (
   expect(slider.disabled).toBe(false);
   expect(slider.value).toBe("1.8");
 });
+
+test("double-tap or double-click resets to defaultValue when provided", () => {
+  const onCommit = vi.fn((_value: number, settled: () => void) => settled());
+  const { container } = render(<NumberSlider {...props} value={2.1} defaultValue={1.5} onCommit={onCommit} />);
+  expect(container.querySelector(".slider__default")).toBeTruthy();
+  const slider = screen.getByRole("slider");
+  fireEvent.pointerDown(slider, { pointerId: 1, button: 0, clientX: 40, clientY: 10 });
+  fireEvent.pointerUp(slider, { pointerId: 1, clientX: 40, clientY: 10 });
+  fireEvent.pointerDown(slider, { pointerId: 1, button: 0, clientX: 40, clientY: 10 });
+  fireEvent.pointerUp(slider, { pointerId: 1, clientX: 40, clientY: 10 });
+  expect(onCommit).toHaveBeenCalledTimes(1);
+  expect(onCommit.mock.calls[0][0]).toBe(1.5);
+});

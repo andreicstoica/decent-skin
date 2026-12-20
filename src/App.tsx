@@ -87,11 +87,15 @@ function MachineStatus() {
 }
 
 function LiveBrewTab({
+  tankFullMm,
   onPickProfiles,
   onPickBeans,
+  onOpenSettings,
 }: {
+  tankFullMm: number;
   onPickProfiles: () => void;
   onPickBeans: () => void;
+  onOpenSettings: () => void;
 }) {
   const { data: workflow } = useWorkflow();
   const snapshot = useTelemetrySelector((s) => s.snapshot);
@@ -100,12 +104,16 @@ function LiveBrewTab({
   const scaleConnected = useTelemetrySelector((s) => s.scale.connected);
   const elapsed = useTelemetrySelector((s) => s.elapsed);
   const trace = useTelemetrySelector((s) => s.trace);
+  const waterLevels = useTelemetrySelector((s) => s.waterLevels);
+  const water = waterInfo(waterLevels, tankFullMm);
 
   if (!snapshot) return null;
   return (
     <BrewView
       snapshot={snapshot}
       workflow={workflow}
+      water={water}
+      tankFullMm={tankFullMm}
       weight={weight}
       weightFlow={weightFlow}
       scaleConnected={scaleConnected}
@@ -113,6 +121,7 @@ function LiveBrewTab({
       trace={trace}
       onPickProfiles={onPickProfiles}
       onPickBeans={onPickBeans}
+      onOpenSettings={onOpenSettings}
     />
   );
 }
@@ -193,6 +202,8 @@ export default function App() {
   useHeartbeat(resting);
   const pickProfiles = useMemo(() => () => go("Profiles"), []);
   const pickBeans = useMemo(() => () => go("Beans"), []);
+  const openSettings = useMemo(() => () => go("Settings"), []);
+  const refillRequired = waterStatus === "refill" || state === "needsWater";
 
   return (
     <div className={`app ${pulling ? "app--pulling" : ""}`}>
@@ -221,8 +232,16 @@ export default function App() {
             {blocked && <span className="alert alert--urgent" role="alert">{blocked}</span>}
             {powerError && !pulling && <span className="alert alert--urgent" role="alert">{powerError}</span>}
             {socketOpen ? null : <span className="alert alert--urgent">Gateway offline</span>}
-            {waterStatus === "refill" && <span className="alert alert--urgent">Refill water</span>}
-            {waterStatus === "low" && <span className="alert">Water low</span>}
+            {refillRequired && (
+              <button type="button" className="alert alert--urgent alert--tap-fill" onClick={openSettings}>
+                Refill water
+              </button>
+            )}
+            {!refillRequired && waterStatus === "low" && (
+              <button type="button" className="alert alert--warn alert--tap-warn" onClick={openSettings}>
+                Water low
+              </button>
+            )}
             {maintenance.due && (
               <button type="button" className="alert alert--tap" onClick={() => go("Settings")}>
                 Clean due
@@ -271,8 +290,10 @@ export default function App() {
         </div>
       ) : (
         <LiveBrewTab
+          tankFullMm={settings.tankFullMm}
           onPickProfiles={pickProfiles}
           onPickBeans={pickBeans}
+          onOpenSettings={openSettings}
         />
       )}
     </div>

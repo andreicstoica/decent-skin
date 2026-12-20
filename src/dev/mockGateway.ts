@@ -206,7 +206,7 @@ type Listener = { path: string; deliver: (frame: unknown) => void };
 const listeners = new Set<Listener>();
 const emit = (path: string, frame: unknown) => listeners.forEach((l) => l.path.endsWith(path) && l.deliver(frame));
 
-const water = { currentLevel: 48, refillLevel: 12 };
+const water = { currentLevel: 48, refillLevel: 5 };
 const settings = {
   gatewayMode: "tracking", themeMode: "system", preferredMachineId: "de1",
   keepAwake: true, blockOnNoScale: true, stopHotWaterAtWeight: false, automaticUpdateCheck: true,
@@ -677,6 +677,12 @@ function render() {
   };
   button("Group head", () => (state.machine === "espresso" ? requestState("idle") : pressGroupHead()));
   button(scaleConnected ? "Scale on" : "Scale off", () => connectScale(!scaleConnected));
+  const waterTag = water.currentLevel <= water.refillLevel ? "refill" : water.currentLevel / 70 < 0.15 ? "low" : "ok";
+  button(`Water: ${waterTag}`, () => {
+    water.currentLevel = waterTag === "ok" ? 9 : waterTag === "low" ? 4 : 48;
+    emit("/machine/waterLevels", { ...water });
+    render();
+  });
   button("Start steam", () => { if (state.machine === "idle") requestState("steam"); });
   button("3s shot", () => pressGroupHead(3));
   button(`Speed ×${state.speed}`, () => { state.speed = state.speed === 1 ? 5 : 1; save(); render(); });

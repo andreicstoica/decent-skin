@@ -1,0 +1,62 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--hit);
+  min-width: var(--hit);
+  padding: 0 var(--space-4) 0 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: hsl(var(--content-primary));
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.back__well {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: hsl(var(--surface-control));
+  box-shadow: var(--elevation-edge, none);
+  color: hsl(var(--content-primary));
+  transition: box-shadow var(--duration-ui) var(--ease-out), transform var(--duration-press) var(--ease-out);
+}
+
+.back__well svg {
+  display: block;
+  flex: none;
+}
+
+.back:focus-visible {
+  outline: 2px solid hsl(var(--accent-text));
+  outline-offset: var(--space-1);
+}
+
+.back:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .back:hover:not(:disabled) .back__well {
+    box-shadow: var(--elevation-edge, 0 0 0 0 transparent), inset 0 0 0 36px var(--wash-hover);
+  }
+}
+
+.back:active:not(:disabled) .back__well {
+  box-shadow: var(--elevation-edge, 0 0 0 0 transparent), inset 0 0 0 36px var(--wash-press);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .back:active:not(:disabled) .back__well {
+    transform: scale(0.95);
+  }
+}

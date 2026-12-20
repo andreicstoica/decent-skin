@@ -13,6 +13,7 @@ import { useFavorites, useSelectProfile } from "../api/useFavorites";
 import { useConnectScale, useTareScale } from "../api/useScaleActions";
 import { shortName } from "../api/profileStyle";
 import type { TracePoint } from "../api/useShotTrace";
+import type { WaterInfo } from "../api/useWater";
 import { BREW_MODES, isBrewMode, type BrewMode, type MachineSnapshot, type MachineSubstate } from "../api/types";
 import { useMachineSettings } from "../api/useDecaidSettings";
 import { useCountdown } from "../api/useCountdown";
@@ -359,6 +360,8 @@ function Favorites({
 interface BrewViewProps {
   snapshot: MachineSnapshot;
   workflow: Workflow | null | undefined;
+  water?: WaterInfo | null;
+  tankFullMm?: number;
   weight: number | null;
   weightFlow: number | null;
   scaleConnected: boolean;
@@ -366,6 +369,7 @@ interface BrewViewProps {
   trace: TracePoint[];
   onPickProfiles: () => void;
   onPickBeans: () => void;
+  onOpenSettings?: () => void;
 }
 
 const BrewDeck = memo(function BrewDeck({
@@ -483,6 +487,8 @@ const BrewDeck = memo(function BrewDeck({
 export function BrewView({
   snapshot,
   workflow,
+  water,
+  tankFullMm,
   weight,
   weightFlow,
   scaleConnected,
@@ -490,6 +496,7 @@ export function BrewView({
   trace,
   onPickProfiles,
   onPickBeans,
+  onOpenSettings,
 }: BrewViewProps) {
   const ctx = workflow?.context;
   const { data: machine } = useMachineSettings();
@@ -509,9 +516,47 @@ export function BrewView({
   const takeover = mode !== null;
   const runningUtility = mode === "espresso" ? null : mode;
   const idleUtility = !takeover && pane !== "espresso";
+  const refillBlocked = !takeover && (water?.status === "refill" || state === "needsWater");
+  const waterLow = !takeover && !refillBlocked && water?.status === "low";
+
+  if (refillBlocked) {
+    const levelNote = water
+      ? `${Math.round(water.fraction * 100)}% · ${water.currentLevel.toFixed(0)}${tankFullMm ? ` / ${tankFullMm}` : ""} mm (alert at ${water.refillLevel.toFixed(0)} mm)`
+      : "Machine reported low water.";
+    return (
+      <div className="panel">
+        <div className="empty water-block" role="alert">
+          <span className="tag tag--urgent">Refill required</span>
+          <h2 className="empty__h">Refill water tank</h2>
+          <p className="empty__p">
+            Brewing is paused until the tank is above the refill level.
+          </p>
+          <p className="row__sub num">{levelNote}</p>
+          {onOpenSettings && (
+            <button type="button" className="btn btn--quiet" onClick={onOpenSettings}>
+              Tank settings
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`brew ${takeover ? "brew--pulling" : ""} ${runningUtility ? "brew--takeover" : ""} ${idleUtility ? "brew--utility" : ""}`}>
+      {waterLow && water && (
+        <div className="water-warn" role="status">
+          <span className="water-warn__dot" aria-hidden="true" />
+          <span className="water-warn__text">
+            Water tank low <span className="num">({Math.round(water.fraction * 100)}% · {water.currentLevel.toFixed(0)} mm)</span> — refill soon.
+          </span>
+          {onOpenSettings && (
+            <button type="button" className="btn btn--quiet btn--compact" onClick={onOpenSettings}>
+              Tank
+            </button>
+          )}
+        </div>
+      )}
       <BrewDeck
         state={state}
         workflow={workflow}

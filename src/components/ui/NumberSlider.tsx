@@ -1,8 +1,10 @@
-import { useId, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { clamp, round, type Range } from "../nudge";
 import "./NumberSlider.css";
 
 const MAX_STRETCH_PX = 28;
+const DOUBLE_TAP_MS = 320;
+const MOVE_TOLERANCE_PX = 8;
 
 function rubberBand(over: number, dimension: number) {
   return Math.sign(over) * (1 - 1 / ((Math.abs(over) * 0.55) / dimension + 1)) * dimension;
@@ -22,6 +24,7 @@ export function NumberSlider({
   variant = "dial",
   unit,
   zeroLabel,
+  defaultValue,
   onPreview,
   onCommit,
 }: {
@@ -33,6 +36,8 @@ export function NumberSlider({
   variant?: "dial" | "field";
   unit?: string;
   zeroLabel?: string;
+  /** Preset default shown as an in-track pip; double-tap snaps to it. */
+  defaultValue?: number;
   onPreview?: (draft: number | null) => void;
   onCommit: (value: number, settled: () => void) => void;
 }) {
@@ -42,15 +47,36 @@ export function NumberSlider({
   const activePointer = useRef<number | null>(null);
   const stretched = useRef(false);
   const pending = useRef<number | null>(null);
+  const tapTimer = useRef<number | undefined>(undefined);
+  const lastTap = useRef<number | null>(null);
+  const downAt = useRef<{ x: number; y: number } | null>(null);
+  const moved = useRef(false);
+  const resetGesture = useRef(false);
   const [draft, setDraft] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const clearTapTimer = () => {
+    if (tapTimer.current !== undefined) {
+      window.clearTimeout(tapTimer.current);
+      tapTimer.current = undefined;
+    }
+  };
+
+  useEffect(() => clearTapTimer, []);
 
   const available = value !== undefined && Number.isFinite(value);
   const locked = disabled || !available || saving;
   const shown = draft ?? (available ? value : undefined);
   const span = range.max - range.min;
   const fraction = shown === undefined || span <= 0 ? 0 : clamp((shown - range.min) / span, 0, 1);
+  const hasDefault =
+    defaultValue !== undefined &&
+    Number.isFinite(defaultValue) &&
+    span > 0 &&
+    defaultValue >= range.min &&
+    defaultValue <= range.max;
+  const defaultFraction = hasDefault ? clamp((defaultValue - range.min) / span, 0, 1) : null;
   const showLabel = shown === 0 && zeroLabel !== undefined;
   const display = showLabel ? zeroLabel : shown?.toFixed(range.places) ?? "—";
 
@@ -104,11 +130,27 @@ export function NumberSlider({
     });
   };
 
+  const resetToDefault = () => {
+    if (locked || !hasDefault || defaultValue === undefined) return;
+    const next = clamp(
+      round(range.min + Math.round((defaultValue - range.min) / range.step) * range.step, range.places),
+      range.min,
+      range.max,
+    );
+    pending.current = next;
+    setDraft(next);
+    onPreview?.(next);
+    commit();
+  };
+
   const handlePointerDown = (event: ReactPointerEvent<HTMLInputElement>) => {
     if (locked) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     if (activePointer.current !== null) return;
     activePointer.current = event.pointerId;
+    downAt.current = { x: event.clientX, y: event.clientY };
+    moved.current = false;
+    resetGesture.current = false;
     setDragging(true);
     if (visualRef.current) {
       visualRef.current.style.transition = "none";
@@ -116,7 +158,13 @@ export function NumberSlider({
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLInputElement>) => {
-    if (locked || activePointer.current !== event.pointerId || prefersReducedMotion()) return;
+    if (locked || activePointer.current !== event.pointerId) return;
+    if (downAt.current && !moved.current) {
+      const dx = event.clientX - downAt.current.x;
+      const dy = event.clientY - downAt.current.y;
+      if (Math.hypot(dx, dy) > MOVE_TOLERANCE_PX) moved.current = true;
+    }
+    if (prefersReducedMotion()) return;
     const control = controlRef.current;
     const visual = visualRef.current;
     if (!control || !visual) return;
@@ -144,8 +192,32 @@ export function NumberSlider({
     visual.style.transform = `scaleX(${scaleX.toFixed(4)}) scaleY(${scaleY.toFixed(4)})`;
   };
 
+  const handlePointerUp = () => {
+    if (hasDefault && !moved.current) {
+      const now = Date.now();
+      if (lastTap.current !== null && now - lastTap.current <= DOUBLE_TAP_MS) {
+        lastTap.current = null;
+        clearTapTimer();
+        resetGesture.current = true;
+        resetToDefault();
+        return;
+      }
+      lastTap.current = now;
+      clearTapTimer();
+      tapTimer.current = window.setTimeout(() => {
+        lastTap.current = null;
+        tapTimer.current = undefined;
+      }, DOUBLE_TAP_MS);
+    } else {
+      lastTap.current = null;
+      clearTapTimer();
+    }
+    commit();
+  };
+
   const isField = variant === "field";
-  const thumbLeft = `calc(14px + ${fraction} * (100% - 28px))`;
+  const thumbLeft = `calc(20px + ${fraction} * (100% - 40px))`;
+  const defaultLeft = defaultFraction === null ? null : `calc(20px + ${defaultFraction} * (100% - 40px))`;
 
   return (
     <div
@@ -194,7 +266,14 @@ export function NumberSlider({
           }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
-          onPointerUp={commit}
+          onPointerUp={handlePointerUp}
+          onDoubleClick={() => {
+            if (resetGesture.current) {
+              resetGesture.current = false;
+              return;
+            }
+            resetToDefault();
+          }}
           onPointerCancel={cancel}
           onLostPointerCapture={() => {
             if (activePointer.current !== null) resetStretch(true);
@@ -224,6 +303,7 @@ export function NumberSlider({
               className="slider__fill"
               style={{ transform: `scaleX(${fraction})` }}
             />
+            {defaultLeft && <div className="slider__default" style={{ left: defaultLeft }} />}
           </div>
           <div className="slider__thumb" style={{ left: thumbLeft }} />
         </div>
