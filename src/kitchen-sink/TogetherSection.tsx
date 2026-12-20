@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { TracePoint } from "../api/useShotTrace";
 import { BackButton } from "../components/ui/BackButton";
+import { ChevronLeftIcon } from "../components/ui/icons";
 import { InUseBadge } from "../components/ui/InUseBadge";
 import { NumberSlider } from "../components/ui/NumberSlider";
 import { ShotChart } from "../components/ui/ShotChart";
@@ -15,6 +16,7 @@ const TOGETHER_TRACE: TracePoint[] = [
 ];
 
 export function TogetherSection() {
+  const [backStyle, setBackStyle] = useState<"A" | "C" | "current">("A");
   const [dose, setDose] = useState(18.5);
   const [yieldTarget, setYieldTarget] = useState(37.0);
   const [temp, setTemp] = useState(93);
@@ -24,13 +26,47 @@ export function TogetherSection() {
     <section id="together" className="ks__sec">
       <div className="ks__sec-head">
         <h2>In Context</h2>
-        <span className="ks__meta">Shot review &amp; dial-in</span>
+        <div className="seg" role="group" aria-label="Back button style in context">
+          <button
+            type="button"
+            className={`seg__b ${backStyle === "A" ? "seg__b--on" : ""}`}
+            aria-pressed={backStyle === "A"}
+            onClick={() => setBackStyle("A")}
+          >
+            Back A (Borderless)
+          </button>
+          <button
+            type="button"
+            className={`seg__b ${backStyle === "C" ? "seg__b--on" : ""}`}
+            aria-pressed={backStyle === "C"}
+            onClick={() => setBackStyle("C")}
+          >
+            Back C (Icon well)
+          </button>
+          <button
+            type="button"
+            className={`seg__b ${backStyle === "current" ? "seg__b--on" : ""}`}
+            aria-pressed={backStyle === "current"}
+            onClick={() => setBackStyle("current")}
+          >
+            Current
+          </button>
+        </div>
       </div>
 
       <div className="ks__together">
         <div className="ks__together-head">
           <div className="ks__row">
-            <BackButton onClick={() => {}}>All Shots</BackButton>
+            {backStyle === "current" ? (
+              <BackButton onClick={() => {}}>All Shots</BackButton>
+            ) : (
+              <div data-option={backStyle}>
+                <button type="button" className="tp-back" onClick={() => {}}>
+                  <span><ChevronLeftIcon /></span>
+                  All Shots
+                </button>
+              </div>
+            )}
             <div>
               <h3 className="detail__h" style={{ margin: 0 }}>
                 Sey — Finca El Paraíso Pink Bourbon
