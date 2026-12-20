@@ -187,7 +187,7 @@ export function ComponentsSection() {
                   aria-disabled={checking || undefined}
                   onClick={() => setChecking((c) => !c)}
                 >
-                  {checking ? "Checking…" : "Check now"}
+                  Check now
                 </button>
               }
             >

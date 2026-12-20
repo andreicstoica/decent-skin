@@ -100,6 +100,9 @@ roles:
       dark: emerald.400
 
   effects:
+    accent-tint:
+      light: "rgba(56, 72, 255, 0.10)"
+      dark: "rgba(123, 136, 255, 0.16)"
     wash-hover:
       light: "rgba(0, 0, 0, 0.04)"
       dark: "rgba(255, 255, 255, 0.05)"
@@ -264,8 +267,8 @@ All color roles store bare HSL triples; wrap them with `hsl(var(--role))`. Never
 - **accent-fill** / **accent-hover**: Primary cobalt fill and pointer hover fill.
   - Use: Single primary `.btn`, applied `.fav--on`/`.preset--on`, running `.mode--on`.
   - Avoid: Using `--accent-fill` for text. It fails 4.5:1 contrast in dark mode; use `--accent-text`.
-- **accent-text**: Accent text, focus outlines, and in-use/marked flags.
-  - Use: Links, `InUseBadge`, `.marked`, `.pin--on`, `:focus-visible` outlines.
+- **accent-text** / **accent-tint**: Accent text, focus outlines, and tinted badge container.
+  - Use: Links, `InUseBadge` (`--accent-text` on `--accent-tint`), `.marked`, `.pin--on`, `:focus-visible` outlines.
 - **status-danger**: Destructive actions, machine stop controls, and error text.
   - Use: Stop buttons, `.btn--danger`, `.err`, `.alert--urgent`.
 - **status-warn** / **status-ok**: Machine state indicators only (low water, ready/confirmed).

@@ -23,6 +23,7 @@
   --chart-weight: 146 100% 33%;
 
   /* Effects */
+  --accent-tint: rgba(56, 72, 255, 0.10);
   --wash-hover: rgba(0, 0, 0, 0.04);
   --wash-press: rgba(0, 0, 0, 0.07);
   --shadow-active: 0 2px 8px rgba(0, 0, 0, 0.12);
@@ -118,6 +119,7 @@
     --chart-pressure: 9 76% 62%;
     --chart-flow: 234 100% 74%;
     --chart-weight: 146 72% 48%;
+    --accent-tint: rgba(123, 136, 255, 0.16);
     --wash-hover: rgba(255, 255, 255, 0.05);
     --wash-press: rgba(255, 255, 255, 0.09);
     --shadow-active: 0 2px 10px rgba(0, 0, 0, 0.35);
@@ -169,6 +171,7 @@
   --chart-pressure: 9 76% 62%;
   --chart-flow: 234 100% 74%;
   --chart-weight: 146 72% 48%;
+  --accent-tint: rgba(123, 136, 255, 0.16);
   --wash-hover: rgba(255, 255, 255, 0.05);
   --wash-press: rgba(255, 255, 255, 0.09);
   --shadow-active: 0 2px 10px rgba(0, 0, 0, 0.35);
