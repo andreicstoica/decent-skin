@@ -2,6 +2,7 @@ import { memo, useId, useMemo, useState, type ReactNode } from "react";
 import type { Workflow } from "../api/useWorkflow";
 import type { TracePoint } from "../api/useShotTrace";
 import { ShotChart } from "./ui/ShotChart";
+import { GhostIcon } from "./ui/icons";
 import { ghostMatch, graphProfile } from "./shotGraph";
 import { useShotHorizon } from "./useShotHorizon";
 import { useGhostShot } from "./useGhostShot";
@@ -47,10 +48,7 @@ export const BrewGraph = memo(function BrewGraph({ workflow, trace, live, elapse
       aria-describedby={ghostStatusId} onClick={() => setGhostOn((on) => !on)}
       disabled={!match && !ghostOn} title={`Ghost comparison: ${status}`}>
       <span className="chart__ghost-icon">
-        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M3.5 10a6.5 6.5 0 0 1 13 0v5.7a.8.8 0 0 1-1.3.6l-2-1.7-2 1.7a1.8 1.8 0 0 1-2.4 0l-2-1.7-2 1.7a.8.8 0 0 1-1.3-.6Z" fill={ghostOn ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-          <path d="M7.65 9.4h.05m4.6 0h.05" stroke={ghostOn ? "hsl(var(--accent-fg))" : "currentColor"} strokeWidth="2" strokeLinecap="round" />
-        </svg>
+        <GhostIcon filled={ghostOn} />
       </span>
       <span className="sr-only" id={ghostStatusId} role="status">{status}</span>
     </button>

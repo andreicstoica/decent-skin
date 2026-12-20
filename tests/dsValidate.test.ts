@@ -186,4 +186,34 @@ describe("ds-validate", () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  test("catches raw-icon-import, bare HSL custom properties, control outlines, and default-closed DS props", async () => {
+    const design = loadDesignSystem(rootDir);
+    const metas = await loadComponentMetas(rootDir, design.componentDirs);
+    const tsx = `
+      import { IconMoon } from "@tabler/icons-react";
+      export function Sample() {
+        return (
+          <div>
+            <IconMoon />
+            <ProgressBar className="rogue" style={{ padding: 4 }} label="x" value="1" fraction={0.5} />
+            <NumberStepper className="rogue" />
+          </div>
+        );
+      }
+    `;
+    const tsxDiags = validateTsxFile(tsx, "src/views/Sample.tsx", design, [], metas);
+    expect(tsxDiags.some((d) => d.rule === "raw-icon-import")).toBe(true);
+    expect(tsxDiags.some((d) => d.rule === "disallowed-class" && d.snippet === '<ProgressBar className="rogue">')).toBe(true);
+    expect(tsxDiags.some((d) => d.rule === "disallowed-style" && d.snippet === "<ProgressBar style={{ padding }}>")).toBe(true);
+    expect(tsxDiags.some((d) => d.rule === "disallowed-class" && d.snippet === '<NumberStepper className="rogue">')).toBe(true);
+
+    const css = `
+      .card { --sneaky: 28 94% 54%; }
+      .fav { border-bottom: 1px solid hsl(var(--border-default)); }
+    `;
+    const cssDiags = validateCssFile(css, "src/views/Sample.css", design, [], new Set());
+    expect(cssDiags.some((d) => d.rule === "raw-color" && d.snippet === "--sneaky: 28 94% 54%")).toBe(true);
+    expect(cssDiags.some((d) => d.rule === "control-outline")).toBe(true);
+  });
 });

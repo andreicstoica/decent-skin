@@ -1,7 +1,10 @@
 import {
   CameraIcon,
+  ChevronDownIcon,
   ChevronLeftIcon,
+  ChevronRightIcon,
   ConnectScaleIcon,
+  GhostIcon,
   MoonIcon,
   PhotoLibraryIcon,
   SlidersIcon,
@@ -10,11 +13,15 @@ import {
 
 const ICON_ITEMS = [
   { name: "ChevronLeft", node: <ChevronLeftIcon /> },
+  { name: "ChevronDown", node: <ChevronDownIcon /> },
+  { name: "ChevronRight", node: <ChevronRightIcon /> },
   { name: "Moon", node: <MoonIcon /> },
   { name: "Sliders", node: <SlidersIcon /> },
   { name: "ConnectScale", node: <ConnectScaleIcon /> },
   { name: "Star", node: <StarIcon /> },
   { name: "Star (filled)", node: <StarIcon filled /> },
+  { name: "Ghost", node: <GhostIcon /> },
+  { name: "Ghost (filled)", node: <GhostIcon filled /> },
   { name: "Camera", node: <CameraIcon /> },
   { name: "PhotoLibrary", node: <PhotoLibraryIcon /> },
 ] as const;

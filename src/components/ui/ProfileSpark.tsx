@@ -30,7 +30,7 @@ function segmentsOf(steps: Step[]) {
   return { segments, total: t };
 }
 
-const channel = (pressure: boolean) => (pressure ? "hsl(var(--ch-pressure))" : "hsl(var(--ch-flow))");
+const channel = (pressure: boolean) => (pressure ? "hsl(var(--chart-pressure))" : "hsl(var(--chart-flow))");
 
 function Steps({
   segments,
@@ -52,7 +52,7 @@ function Steps({
             {prev && (
               <line
                 x1={x(s.t0)} x2={x(s.t0)} y1={y(prev.value)} y2={y(s.value)}
-                stroke="hsl(var(--rule-strong))" strokeWidth={1}
+                stroke="hsl(var(--border-strong))" strokeWidth={1}
               />
             )}
             <line
@@ -121,7 +121,7 @@ export function ProfileGraph({ steps, label }: { steps: Step[]; label: string })
       </text>
       {Y_TICKS.map((v) => (
         <g key={v}>
-          <line x1={PAD.left} x2={GW - PAD.right} y1={y(v)} y2={y(v)} stroke="hsl(var(--rule))" strokeWidth={1} />
+          <line x1={PAD.left} x2={GW - PAD.right} y1={y(v)} y2={y(v)} stroke="hsl(var(--border-default))" strokeWidth={1} />
           <text className="chart__tick" x={PAD.left - 6} y={y(v) + 3.5} textAnchor="end">{v}</text>
           <text className="chart__tick" x={GW - PAD.right + 6} y={y(v) + 3.5} textAnchor="start">{v}</text>
         </g>
@@ -130,7 +130,7 @@ export function ProfileGraph({ steps, label }: { steps: Step[]; label: string })
         <line
           key={i}
           x1={x(s.t0)} x2={x(s.t0)} y1={PAD.top} y2={PAD.top + plotH}
-          stroke="hsl(var(--rule))" strokeWidth={1} strokeDasharray="2 3"
+          stroke="hsl(var(--border-default))" strokeWidth={1} strokeDasharray="2 3"
         />
       ))}
       {timeTicks(total).map((t) => (

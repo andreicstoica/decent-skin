@@ -15,5 +15,6 @@ export const progressBarMeta = {
     },
   ],
   aliases: ["meter", "goal bar", "level bar"],
+  replaces: ["progress"],
   example: '<ProgressBar label="Shots since clean" value="18 / 50" fraction={18 / 50} />',
 } satisfies ComponentMeta;

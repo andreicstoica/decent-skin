@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { IconChevronDown } from "@tabler/icons-react";
+import { ChevronDownIcon } from "./ui/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "../api/gateway";
 
@@ -111,7 +111,9 @@ export function WakeSchedules() {
                 <option value="weekends">Weekends</option>
                 <option value="daily">Every day</option>
               </select>
-              <IconChevronDown size={16} stroke={1.75} className="select-wrap__icon" aria-hidden="true" />
+              <span className="select-wrap__icon" aria-hidden="true">
+                <ChevronDownIcon />
+              </span>
             </span>
             <button type="submit" className="btn btn--compact" disabled={!time || change.isPending}>
               {change.isPending && change.variables.kind === "add" ? "Adding…" : "Add schedule"}

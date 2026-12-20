@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
 import { useBeans, useSelectBean, type BeanWithBatches } from "../api/useBeans";
+import { ChevronDownIcon, ChevronRightIcon } from "./ui/icons";
 import { InUseBadge } from "./ui/InUseBadge";
 import "./BeanPickerPopover.css";
 
@@ -80,7 +80,9 @@ export function BeanPickerPopover({
           {beanMeta && <span className="bean-picker__meta truncate">{beanMeta}</span>}
         </span>
         <span className="bean-picker__well" aria-hidden="true">
-          <IconChevronDown size={18} stroke={1.75} className="bean-picker__chev" />
+          <span className="bean-picker__chev">
+            <ChevronDownIcon />
+          </span>
         </span>
       </button>
 
@@ -134,7 +136,7 @@ export function BeanPickerPopover({
             }}
           >
             <span>All beans</span>
-            <IconChevronRight size={16} stroke={1.75} aria-hidden="true" />
+            <ChevronRightIcon />
           </button>
         </div>
       </div>

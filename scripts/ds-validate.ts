@@ -13,6 +13,7 @@ import {
   resolvePrimitive,
   type DesignSystem,
 } from "./ds-design.ts";
+import { checkCssSource, checkTsSource } from "./check-design.mjs";
 import { TOKENS_REL_PATH } from "./ds-theme.ts";
 
 export interface Diagnostic {
@@ -307,10 +308,21 @@ export function validateCssFile(
     }
 
     if (
-      (prop === "border" || prop === "border-color") &&
+      (prop === "border" ||
+        prop === "border-color" ||
+        prop === "border-width" ||
+        prop === "border-style" ||
+        prop === "border-top" ||
+        prop === "border-right" ||
+        prop === "border-bottom" ||
+        prop === "border-left") &&
       decl.parent?.type === "rule" &&
-      /(?:^|[\s,>])(?:\.(?:btn|tare|chip|pill|tab|seg|modebar|back|preset|mode))\b/.test(decl.parent.selector) &&
-      !/(?:^|[\s,])\.(?:btn|tare|chip|pill|tab|seg|modebar|back|preset|mode)__/.test(decl.parent.selector) &&
+      /(?:^|[\s,>])(?:\.(?:btn|tare|chip|pill|tab|seg|modebar|back|preset|mode|fav|step))\b/.test(
+        decl.parent.selector,
+      ) &&
+      !/(?:^|[\s,])\.(?:btn|tare|chip|pill|tab|seg|modebar|back|preset|mode|fav|step)__/.test(
+        decl.parent.selector,
+      ) &&
       !/^(?:0|none|transparent|0px|1px\s+solid\s+transparent)$/i.test(value.trim())
     ) {
       diagnostics.push({
@@ -319,6 +331,20 @@ export function validateCssFile(
         rule: "control-outline",
         snippet: `${prop}: ${value.trim()}`,
         message: "Controls use flat --surface-control / --accent-fill surfaces without visible border outlines",
+      });
+    }
+
+    if (
+      prop.startsWith("--") &&
+      relPath !== TOKENS_REL_PATH &&
+      /^\d+(?:\.\d+)?\s+\d+(?:\.\d+)?%\s+\d+(?:\.\d+)?%(?:\s*\/\s*[\d.%]+)?$/.test(value.trim())
+    ) {
+      diagnostics.push({
+        file: relPath,
+        line,
+        rule: "raw-color",
+        snippet: `${prop}: ${value.trim()}`,
+        message: `Bare HSL color custom property "${prop}" belongs in DESIGN.md, not ${relPath}`,
       });
     }
   });
@@ -571,9 +597,15 @@ export function validateTsxFile(
 
   for (const entry of metas) {
     const { meta, relDir, baseName } = entry;
-    const compList = metasByComponent.get(meta.component) ?? [];
-    compList.push(entry);
-    metasByComponent.set(meta.component, compList);
+    const names = new Set<string>([meta.component]);
+    for (const alias of meta.aliases ?? []) {
+      if (/^[A-Z][A-Za-z0-9]*$/.test(alias)) names.add(alias);
+    }
+    for (const name of names) {
+      const compList = metasByComponent.get(name) ?? [];
+      compList.push(entry);
+      metasByComponent.set(name, compList);
+    }
 
     if (meta.limits?.maxPerView) {
       viewCounts.set(`${relDir}/${baseName}:${meta.component}`, {
@@ -591,6 +623,25 @@ export function validateTsxFile(
         const list = replaceSpecsByTag.get(parsed.tag) ?? [];
         list.push(parsed);
         replaceSpecsByTag.set(parsed.tag, list);
+      }
+    }
+  }
+
+  // Ban direct @tabler/icons-react imports outside src/components/ui/icons.tsx
+  if (relPath !== "src/components/ui/icons.tsx") {
+    for (const stmt of sourceFile.statements) {
+      if (
+        ts.isImportDeclaration(stmt) &&
+        ts.isStringLiteral(stmt.moduleSpecifier) &&
+        stmt.moduleSpecifier.text === "@tabler/icons-react"
+      ) {
+        diagnostics.push({
+          file: relPath,
+          line: lineOfNode(sourceFile, stmt),
+          rule: "raw-icon-import",
+          snippet: 'from "@tabler/icons-react"',
+          message: "Import icons from src/components/ui/icons.tsx so size, stroke, and aria-hidden stay consistent",
+        });
       }
     }
   }
@@ -766,47 +817,45 @@ export function validateTsxFile(
           }
         }
 
-        // allowedClasses
-        if (meta.allowedClasses !== undefined) {
-          for (const seg of classSegments) {
-            const tokens = seg.text.trim().split(/\s+/).filter(Boolean);
-            for (const tok of tokens) {
-              if (!meta.allowedClasses.includes(tok)) {
-                const allowedDesc =
-                  meta.allowedClasses.length > 0
-                    ? `allowed: ${meta.allowedClasses.join(", ")}`
-                    : "no custom classes allowed";
-                diagnostics.push({
-                  file: relPath,
-                  line: lineOfNode(sourceFile, seg.node),
-                  rule: "disallowed-class",
-                  snippet: `<${meta.component} className="${tok}">`,
-                  message: `Class "${tok}" is not allowed on <${meta.component}> (${allowedDesc}). See ${relDir}/${baseName}.meta.ts`,
-                });
-              }
+        // allowedClasses (default closed [] for every component in componentDirs)
+        const allowedClasses = meta.allowedClasses ?? [];
+        for (const seg of classSegments) {
+          const tokens = seg.text.trim().split(/\s+/).filter(Boolean);
+          for (const tok of tokens) {
+            if (!allowedClasses.includes(tok)) {
+              const allowedDesc =
+                allowedClasses.length > 0
+                  ? `allowed: ${allowedClasses.join(", ")}`
+                  : "no custom classes allowed";
+              diagnostics.push({
+                file: relPath,
+                line: lineOfNode(sourceFile, seg.node),
+                rule: "disallowed-class",
+                snippet: `<${tagName} className="${tok}">`,
+                message: `Class "${tok}" is not allowed on <${tagName}> (${allowedDesc}). See ${relDir}/${baseName}.meta.ts`,
+              });
             }
           }
         }
 
-        // allowedStyles
-        if (meta.allowedStyles !== undefined) {
-          for (const obj of styleObjects) {
-            for (const prop of obj.properties) {
-              const key = getObjectPropertyKey(prop);
-              if (!key) continue;
-              if (!meta.allowedStyles.includes(key)) {
-                const allowedDesc =
-                  meta.allowedStyles.length > 0
-                    ? `allowed: ${meta.allowedStyles.join(", ")}`
-                    : "no inline styles allowed";
-                diagnostics.push({
-                  file: relPath,
-                  line: lineOfNode(sourceFile, prop),
-                  rule: "disallowed-style",
-                  snippet: `<${meta.component} style={{ ${key} }}>`,
-                  message: `Inline style "${key}" is not allowed on <${meta.component}> (${allowedDesc}). See ${relDir}/${baseName}.meta.ts`,
-                });
-              }
+        // allowedStyles (default closed [] for every component in componentDirs)
+        const allowedStyles = meta.allowedStyles ?? [];
+        for (const obj of styleObjects) {
+          for (const prop of obj.properties) {
+            const key = getObjectPropertyKey(prop);
+            if (!key) continue;
+            if (!allowedStyles.includes(key)) {
+              const allowedDesc =
+                allowedStyles.length > 0
+                  ? `allowed: ${allowedStyles.join(", ")}`
+                  : "no inline styles allowed";
+              diagnostics.push({
+                file: relPath,
+                line: lineOfNode(sourceFile, prop),
+                rule: "disallowed-style",
+                snippet: `<${tagName} style={{ ${key} }}>`,
+                message: `Inline style "${key}" is not allowed on <${tagName}> (${allowedDesc}). See ${relDir}/${baseName}.meta.ts`,
+              });
             }
           }
         }
@@ -1058,13 +1107,23 @@ async function main() {
     const scope = new Set(targetFiles);
     const { failures, nextBaseline } = applyBaseline(diagnostics, baseline, scope);
     const lintLines = rel === "DESIGN.md" ? [] : runOxlintOnFile(rootDir, rel);
+    const designErrors: string[] = [];
+    if (rel !== "DESIGN.md") {
+      const absTarget = path.join(rootDir, rel);
+      if (fs.existsSync(absTarget)) {
+        const src = fs.readFileSync(absTarget, "utf8");
+        if (rel.endsWith(".css")) designErrors.push(...checkCssSource(rel, src));
+        else if (/\.[cm]?[jt]sx?$/.test(rel)) designErrors.push(...checkTsSource(rel, src));
+      }
+    }
 
-    if (failures.length === 0 && lintLines.length === 0) {
+    if (failures.length === 0 && lintLines.length === 0 && designErrors.length === 0) {
       saveBaseline(rootDir, nextBaseline);
       process.exit(0);
     }
     for (const d of failures) console.error(formatDiagnostic(d));
     for (const l of lintLines) console.error(l);
+    for (const e of designErrors) console.error(e);
     process.exit(2);
   }
 

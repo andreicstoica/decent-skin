@@ -264,6 +264,8 @@ All color roles store bare HSL triples; wrap them with `hsl(var(--role))`. Never
   - Use: `.lbl`, `.row__sub`, timestamps, placeholders.
 - **content-on-accent**: Text and icons sitting on `--accent-fill` or `--status-danger-fill`.
   - Use: `.btn`, `.fav--on`, `.preset--on`, `.btn--danger`, `.alert--urgent`.
+- **content-on-warn**: Dark text sitting on `--status-warn` fills in both light and dark modes.
+  - Use: `.progress--low .progress__overlay`, `.alert--warn`.
 - **border-default**: Hairline dividers, section rules, and resting control borders.
   - Use: `border-bottom` rules, `.field`, `.fav`, `.preset`, `.modal`.
 - **border-strong**: Higher-contrast quiet button borders and hover borders.
@@ -283,7 +285,9 @@ All color roles store bare HSL triples; wrap them with `hsl(var(--role))`. Never
   - Use: `ShotChart`, `BrewGraph`, `ProfileSpark`, readout channel values.
   - Avoid: Using `--status-danger`/`--accent-fill`/`--status-ok` in charts; keep `--chart-*` independent.
 - **wash-hover** / **wash-press**: Subtle hover and `:active` press washes.
-- **elevation-edge** / **shadow-active**: Dark-mode 1px inset hairline (`--elevation-edge`) and running `.mode--on` shadow (`--shadow-active`).
+  - Use: Pointer hover washes behind `@media (hover: hover) and (pointer: fine)` and `:active` press states on buttons, rows, and icon wells.
+- **elevation-edge** / **shadow-active**: Dark-mode 1px inset hairline (`--elevation-edge`) and elevated active control shadow (`--shadow-active`).
+  - Use: Dark-mode raised controls (`.back__well`) and active elevated segments (`.modebar__b--on`, `.preset--on`, `.bean-picker__pop`).
   - Avoid: Drop shadows on cards, modals, or resting buttons; use hairline `--border-default`.
 
 ## Type, Space, Radius & Motion
