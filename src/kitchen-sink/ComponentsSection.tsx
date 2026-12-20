@@ -186,17 +186,14 @@ export function ComponentsSection() {
                   type="button"
                   className="btn btn--quiet btn--compact"
                   aria-disabled={checking || undefined}
+                  aria-busy={checking || undefined}
                   onClick={() => setChecking((c) => !c)}
                 >
-                  Check now
+                  {checking ? <span className="status-shimmer">Checking…</span> : "Check now"}
                 </button>
               }
             >
-              {checking ? (
-                <span className="status-shimmer">Checking GitHub releases…</span>
-              ) : (
-                "Up to date (v0.1.25)"
-              )}
+              {!checking && "Up to date (v0.1.25)"}
             </UpdateRow>
             <UpdateRow
               title="Plugin updates"

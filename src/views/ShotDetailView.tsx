@@ -149,7 +149,7 @@ function ShotDetailBody({ shot, onBack }: { shot: Shot; onBack: () => void }) {
 }
 
 function AllShotsButton({ onBack }: { onBack: () => void }) {
-  return <BackButton className="detail__back" onClick={onBack}>All Shots</BackButton>;
+  return <BackButton onClick={onBack}>All Shots</BackButton>;
 }
 
 function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; grind: ReturnType<typeof useSetShotGrind> }) {

@@ -17,8 +17,8 @@ export const backButtonMeta = {
   limits: {
     maxLabelChars: 24,
   },
-  allowedClasses: ["detail__back"],
+  allowedClasses: [],
   allowedStyles: [],
   aliases: ["back link", "return button"],
-  example: '<BackButton className="detail__back" onClick={onBack}>All Shots</BackButton>',
+  example: '<BackButton onClick={onBack}>All Shots</BackButton>',
 } satisfies ComponentMeta;
