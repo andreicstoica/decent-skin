@@ -19,7 +19,7 @@ const TYPE_ROWS = [
   },
   {
     token: "--text-lg",
-    label: "text-lg (wrapped heading)",
+    label: "text-lg",
     sample: "Washed Pink Bourbon from Huila, Colombia — Blooming Espresso",
     className: "ks__type-wrap",
     weight: 600,
@@ -27,7 +27,7 @@ const TYPE_ROWS = [
   },
   {
     token: "--text-md",
-    label: "text-md (iOS 16px input floor)",
+    label: "text-md",
     sample: "18.0 g dose · EK43 setting 2.4",
     className: "",
     weight: 500,
@@ -35,7 +35,7 @@ const TYPE_ROWS = [
   },
   {
     token: "--text-body",
-    label: "text-body (wrapped paragraph)",
+    label: "text-body",
     sample:
       "Preinfusion holds 2.0 bar until first drops hit the cup, then declines steadily from 8.5 bar to 5.0 bar as the puck erodes.",
     className: "ks__type-wrap",
@@ -44,7 +44,7 @@ const TYPE_ROWS = [
   },
   {
     token: "--text-ui",
-    label: "text-ui (controls)",
+    label: "text-ui",
     sample: "Save changes · Mark cleaned · View all",
     className: "",
     weight: 500,
@@ -52,7 +52,7 @@ const TYPE_ROWS = [
   },
   {
     token: "--text-sm",
-    label: "text-sm (metadata)",
+    label: "text-sm",
     sample: "Sey Coffee · Roasted 14 days ago · 250g bag",
     className: "",
     weight: 400,
@@ -60,8 +60,8 @@ const TYPE_ROWS = [
   },
   {
     token: "--text-xs",
-    label: "text-xs (labels & badges)",
-    sample: "PRESSURE · FLOW · WEIGHT · IN USE",
+    label: "text-xs",
+    sample: "PRESSURE · FLOW · WEIGHT",
     className: "lbl",
     weight: 500,
     lineHeight: 1.1,
@@ -90,6 +90,7 @@ function TypeSampleRow({
 
   return (
     <div className="ks__type-row">
+      <span className="lbl">{label}</span>
       <p
         ref={ref}
         className={className}
@@ -102,10 +103,7 @@ function TypeSampleRow({
       >
         {sample}
       </p>
-      <div className="ks__type-meta num">
-        <div>{label}</div>
-        <div>{measured}</div>
-      </div>
+      <div className="ks__type-meta num">{measured}</div>
     </div>
   );
 }
@@ -129,28 +127,27 @@ export function TypeSection({ themeKey }: { themeKey: string }) {
   return (
     <section id="type" className="ks__sec">
       <div className="ks__sec-head">
-        <h2>2. Type</h2>
-        <p className="ks__sub">
-          Loaded fonts:{" "}
-          {loadedFonts.length > 0 ? loadedFonts.join(", ") : "checking document.fonts…"}
-        </p>
+        <h2>Typography</h2>
+        <span className="ks__meta">
+          Loaded: {loadedFonts.length > 0 ? loadedFonts.join(", ") : "checking…"}
+        </span>
       </div>
 
-      <div className="ks__stack">
+      <div>
         {TYPE_ROWS.map((row) => (
           <TypeSampleRow key={row.token} {...row} themeKey={themeKey} />
         ))}
       </div>
 
-      <div className="ks__grid">
-        <div className="ks__cell">
-          <div className="ks__cell-label">Title face (Allo via shared .detail__h selector)</div>
+      <div className="ks__split">
+        <div className="ks__stack">
+          <span className="lbl">Allo — names &amp; headings (.detail__h)</span>
           <h3 className="detail__h" style={{ margin: 0 }}>
             La Cabra — Kenya Nyeri Washed
           </h3>
         </div>
-        <div className="ks__cell">
-          <div className="ks__cell-label">Tabular digits (.num column)</div>
+        <div className="ks__stack">
+          <span className="lbl">Geist tabular digits (.num)</span>
           <div className="ks__num-col num">
             <span>18.0 g → 36.2 g (1:2.0)</span>
             <span>11.1 g → 44.8 g (1:4.0)</span>

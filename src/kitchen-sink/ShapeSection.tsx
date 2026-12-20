@@ -16,7 +16,7 @@ function RadiusSample({ token, label, job }: (typeof RADII)[number]) {
   }, []);
 
   return (
-    <div className="ks__stack">
+    <div className="ks__stack" style={{ gap: "var(--space-2)" }}>
       <div
         ref={ref}
         className="ks__radius-box num"
@@ -25,7 +25,7 @@ function RadiusSample({ token, label, job }: (typeof RADII)[number]) {
         {px}
       </div>
       <span className="lbl">{label}</span>
-      <span className="ks__sub">{job}</span>
+      <span className="ks__meta">{job}</span>
     </div>
   );
 }
@@ -34,31 +34,28 @@ export function ShapeSection() {
   return (
     <section id="shape" className="ks__sec">
       <div className="ks__sec-head">
-        <h2>3. Shape</h2>
-        <p className="ks__sub">Radii on equal boxes, nested corners, and shadows/edges on their real surfaces.</p>
+        <h2>Shape &amp; Elevation</h2>
       </div>
 
-      <div className="ks__grid">
-        <div className="ks__cell">
-          <div className="ks__cell-label">Radii</div>
+      <div className="ks__split">
+        <div className="ks__stack">
+          <span className="lbl">Radii</span>
           <div className="ks__row">
             {RADII.map((r) => (
               <RadiusSample key={r.token} {...r} />
             ))}
           </div>
-        </div>
 
-        <div className="ks__cell">
-          <div className="ks__cell-label">Nested corners (as in Cubby)</div>
-          <div className="ks__stack">
-            <div className="ks__radius-nest-outer">
-              <div className="ks__radius-nest-inner">
-                Input (radius-sm) inside card (radius-lg, 16px padding)
-              </div>
+          <span className="lbl">Nested corners</span>
+          <div className="ks__radius-nest-outer">
+            <div className="ks__radius-nest-inner">
+              radius-sm inside radius-lg (16px padding)
             </div>
+          </div>
+          <div>
             <div className="seg" role="group" aria-label="Nested segmented control">
               <button type="button" className="seg__b seg__b--on" aria-pressed="true">
-                On (radius-sm inside radius-md, 2px pad)
+                radius-sm in radius-md (2px pad)
               </button>
               <button type="button" className="seg__b" aria-pressed="false">
                 Off
@@ -67,31 +64,29 @@ export function ShapeSection() {
           </div>
         </div>
 
-        <div className="ks__cell">
-          <div className="ks__cell-label">Shadows &amp; dark elevation edge</div>
-          <div className="ks__stack">
-            <div
-              className="ks__shadow-tile"
-              style={{
-                backgroundColor: "hsl(var(--accent-fill))",
-                color: "hsl(var(--content-on-accent))",
-                boxShadow: "var(--shadow-active)",
-              }}
-            >
-              <strong>shadow-active</strong>
-              <span className="ks__ratio">Running .mode--on control only</span>
-            </div>
-            <div
-              className="ks__shadow-tile"
-              style={{
-                backgroundColor: "hsl(var(--surface-selected))",
-                boxShadow: "var(--elevation-edge, none)",
-                border: "var(--rule-w) solid hsl(var(--border-default))",
-              }}
-            >
-              <strong>elevation-edge</strong>
-              <span className="ks__sub">Dark-mode 1px inset hairline on selected tabs/segments</span>
-            </div>
+        <div className="ks__stack">
+          <span className="lbl">Shadows &amp; dark edge</span>
+          <div
+            className="ks__shadow-tile"
+            style={{
+              backgroundColor: "hsl(var(--accent-fill))",
+              color: "hsl(var(--content-on-accent))",
+              boxShadow: "var(--shadow-active)",
+            }}
+          >
+            <strong>shadow-active</strong>
+            <span className="ks__ratio">Running .mode--on only</span>
+          </div>
+          <div
+            className="ks__shadow-tile"
+            style={{
+              backgroundColor: "hsl(var(--surface-selected))",
+              boxShadow: "var(--elevation-edge, none)",
+              border: "var(--rule-w) solid hsl(var(--border-default))",
+            }}
+          >
+            <strong>elevation-edge</strong>
+            <span className="ks__meta">Dark-mode 1px inset hairline</span>
           </div>
         </div>
       </div>

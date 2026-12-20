@@ -94,25 +94,22 @@ button, input, textarea, select { touch-action: manipulation; }
 .tag--quiet { background: transparent; color: hsl(var(--muted)); border: 1px solid hsl(var(--rule)); }
 .tag--urgent { background: hsl(var(--danger)); color: hsl(var(--accent-fg)); }
 
-/* In use on a list row or dialog: an accent-tinted pill. A favorite or preset
-   that is applied is a button, so it uses the cobalt fill instead (.fav--on,
-   .preset--on). Marked: a flag such as pinned, preferred, frozen, or an
-   enabled schedule — accent text, no pill and no fill. */
+/* In use on a list row or dialog: quiet accent label (no pill, no fill).
+   An applied favorite or preset is a button and uses the cobalt fill instead
+   (.fav--on, .preset--on). */
 .inuse-badge {
   display: inline-flex;
   align-items: center;
   flex: none;
-  height: 18px;
-  padding: 0 6px;
-  border: 1px solid hsl(var(--accent-text));
-  border-radius: var(--radius-sm);
+  padding: 0;
+  border: 0;
   background: transparent;
   color: hsl(var(--accent-text));
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: var(--text-sm);
   font-weight: 500;
-  line-height: 1;
-  letter-spacing: 0.02em;
+  line-height: 1.25;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 .marked { color: hsl(var(--accent-text)); }
@@ -2160,8 +2157,7 @@ button, input, textarea, select { touch-action: manipulation; }
   .lbl, .groupbar, .deck__bean-meta { font: 500 13px/1.2 var(--font-sans); letter-spacing: 0; }
   .row__title, .bag__name, .grinder__model { font-size: 16px; letter-spacing: -0.015em; }
   .row__sub, .shot__date, .grinder__detail, .field__unit { font-size: 13px; }
-  .inuse-badge { border: 0; padding: 0; }
-  .tag, .inuse-badge { font: 500 12px/1.25 var(--font-sans); letter-spacing: 0; }
+  .tag { font: 500 12px/1.25 var(--font-sans); letter-spacing: 0; }
   .btn, .seg__b, .pill { font-size: 14px; }
   .settings .row__title { font-size: 15px; }
   .settings .field > .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }

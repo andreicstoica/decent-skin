@@ -31,15 +31,18 @@ export function KitchenSinkPage() {
   return (
     <div className="ks">
       <header className="ks__bar">
-        <h1 className="ks__title">Cubby Design System — Kitchen Sink (Dev)</h1>
-        <nav className="ks__nav" aria-label="Kitchen sink sections">
+        <div className="ks__brand">
+          <h1 className="ks__title">Cubby</h1>
+          <span className="ks__tag">System specimen</span>
+        </div>
+        <nav className="ks__nav" aria-label="Specimen sections">
           <a href="#color">Color</a>
-          <a href="#type">Type</a>
+          <a href="#type">Typography</a>
           <a href="#shape">Shape</a>
           <a href="#motion">Motion</a>
           <a href="#icons">Icons</a>
           <a href="#components">Components</a>
-          <a href="#together">Together</a>
+          <a href="#together">In Context</a>
         </nav>
         <div className="seg" role="group" aria-label="Theme">
           <button

@@ -34,113 +34,108 @@ export function ComponentsSection() {
   return (
     <section id="components" className="ks__sec">
       <div className="ks__sec-head">
-        <h2>6. Components</h2>
-        <p className="ks__sub">Every component in src/components/ui, imported directly in real states.</p>
+        <h2>Components</h2>
+        <span className="ks__meta">src/components/ui</span>
       </div>
 
-      <div className="ks__grid">
-        <div className="ks__cell">
-          <div className="ks__cell-label">
-            <span>BackButton</span>
-            <span>maxLabelChars: 24</span>
+      <div className="ks__ledger">
+        <div className="ks__ledger-row">
+          <div className="ks__ledger-key">
+            <span className="ks__ledger-name">BackButton</span>
+            <span className="ks__meta">maxLabelChars: 24</span>
           </div>
-          <div className="ks__row">
-            <BackButton onClick={() => {}}>All Shots</BackButton>
-            <BackButton disabled onClick={() => {}}>
-              All Saved Shot History
-            </BackButton>
-          </div>
-        </div>
-
-        <div className="ks__cell">
-          <div className="ks__cell-label">
-            <span>InUseBadge</span>
-            <span>Row + dialog state</span>
-          </div>
-          <div className="ks__row">
-            <span className="row__title">Blooming Espresso</span>
-            <InUseBadge />
-          </div>
-          <div className="ks__row">
-            <span className="row__sub">Paired with .btn--quiet</span>
-            <button type="button" className="btn btn--quiet btn--compact">
-              Details
-            </button>
+          <div className="ks__ledger-stage">
+            <div className="ks__row">
+              <BackButton onClick={() => {}}>All Shots</BackButton>
+              <BackButton disabled onClick={() => {}}>
+                All Saved Shot History
+              </BackButton>
+            </div>
           </div>
         </div>
 
-        <div className="ks__cell">
-          <div className="ks__cell-label">
-            <span>Stepper &amp; NumberStepper</span>
-            <span>Enabled · Disabled · Tap to pad</span>
+        <div className="ks__ledger-row">
+          <div className="ks__ledger-key">
+            <span className="ks__ledger-name">InUseBadge</span>
+            <span className="ks__meta">Loaded state label</span>
           </div>
-          <div className="ks__row">
-            <Stepper
-              label="Dose"
-              value={`${dose.toFixed(1)} g`}
-              less="Lower dose"
-              more="Raise dose"
-              onLess={() => setDose((v) => Math.max(5, Number((v - 0.5).toFixed(1))))}
-              onMore={() => setDose((v) => Math.min(30, Number((v + 0.5).toFixed(1))))}
-              onTapValue={() => setPadOpen(true)}
-            />
-            <NumberStepper
-              label="Grind"
-              value={grind}
-              range={{ min: 0, max: 10, step: 0.1, places: 1 }}
-              onCommit={(n, settled) => {
-                setGrind(n);
-                settled();
-              }}
-              ruled
-            />
-            <NumberStepper
-              label="Disabled"
-              value={undefined}
-              range={{ min: 80, max: 98, step: 1, places: 0 }}
-              disabled
-              onCommit={(_, settled) => settled()}
-            />
+          <div className="ks__ledger-stage">
+            <div className="ks__row">
+              <span className="row__title">Blooming Espresso</span>
+              <InUseBadge />
+              <button type="button" className="btn btn--quiet btn--compact">
+                Details
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="ks__cell">
-          <div className="ks__cell-label">
-            <span>NumberPadModal</span>
-            <span>Interactive trigger (not pinned open)</span>
+        <div className="ks__ledger-row">
+          <div className="ks__ledger-key">
+            <span className="ks__ledger-name">Stepper &amp; NumberPadModal</span>
+            <span className="ks__meta">Tap dose value or trigger</span>
           </div>
-          <div className="ks__row">
-            <button type="button" className="btn btn--quiet" onClick={() => setPadOpen(true)}>
-              Open keypad ({dose.toFixed(1)} g)
-            </button>
+          <div className="ks__ledger-stage">
+            <div className="ks__row">
+              <Stepper
+                label="Dose"
+                value={`${dose.toFixed(1)} g`}
+                less="Lower dose"
+                more="Raise dose"
+                onLess={() => setDose((v) => Math.max(5, Number((v - 0.5).toFixed(1))))}
+                onMore={() => setDose((v) => Math.min(30, Number((v + 0.5).toFixed(1))))}
+                onTapValue={() => setPadOpen(true)}
+              />
+              <NumberStepper
+                label="Grind"
+                value={grind}
+                range={{ min: 0, max: 10, step: 0.1, places: 1 }}
+                onCommit={(n, settled) => {
+                  setGrind(n);
+                  settled();
+                }}
+                ruled
+              />
+              <NumberStepper
+                label="Disabled"
+                value={undefined}
+                range={{ min: 80, max: 98, step: 1, places: 0 }}
+                disabled
+                onCommit={(_, settled) => settled()}
+                ruled
+              />
+              <button type="button" className="btn btn--quiet" onClick={() => setPadOpen(true)}>
+                Open keypad ({dose.toFixed(1)} g)
+              </button>
+            </div>
+            {padOpen && (
+              <NumberPadModal
+                title="Dose"
+                unit="g"
+                initial={dose}
+                min={5}
+                max={30}
+                presets={[
+                  { label: "18g", value: 18 },
+                  { label: "20g", value: 20 },
+                  { label: "+0.5", delta: 0.5 },
+                ]}
+                onApply={(v) => {
+                  setDose(v);
+                  setPadOpen(false);
+                }}
+                onClose={() => setPadOpen(false)}
+              />
+            )}
           </div>
-          {padOpen && (
-            <NumberPadModal
-              title="Dose"
-              unit="g"
-              initial={dose}
-              min={5}
-              max={30}
-              presets={[
-                { label: "18g", value: 18 },
-                { label: "20g", value: 20 },
-                { label: "+0.5", delta: 0.5 },
-              ]}
-              onApply={(v) => {
-                setDose(v);
-                setPadOpen(false);
-              }}
-              onClose={() => setPadOpen(false)}
-            />
-          )}
         </div>
 
-        <div className="ks__cell">
-          <div className="ks__cell-label">
-            <span>NumberSlider</span>
-            <span>Field · Zero label · Unknown/Disabled</span>
+        <div className="ks__ledger-row">
+          <div className="ks__ledger-key">
+            <span className="ks__ledger-name">NumberSlider</span>
+            <span className="ks__meta">Field · Zero label · Disabled</span>
           </div>
-          <div className="ks__stack">
+          <div className="ks__ledger-stage">
             <NumberSlider
               label="Steam temperature"
               unit="°C"
@@ -176,12 +171,12 @@ export function ComponentsSection() {
           </div>
         </div>
 
-        <div className="ks__cell">
-          <div className="ks__cell-label">
-            <span>UpdateRow</span>
-            <span>Idle · Checking · Error</span>
+        <div className="ks__ledger-row">
+          <div className="ks__ledger-key">
+            <span className="ks__ledger-name">UpdateRow</span>
+            <span className="ks__meta">Idle · Checking · Error</span>
           </div>
-          <div className="ks__stack">
+          <div className="ks__ledger-stage">
             <UpdateRow
               title="Cubby skin"
               description="Checks for and installs available skin updates."
@@ -214,29 +209,38 @@ export function ComponentsSection() {
           </div>
         </div>
 
-        <div className="ks__cell">
-          <div className="ks__cell-label">
-            <span>ProfileSpark &amp; ProfileGraph</span>
-            <span>Populated · Empty</span>
+        <div className="ks__ledger-row">
+          <div className="ks__ledger-key">
+            <span className="ks__ledger-name">ProfileSpark &amp; ProfileGraph</span>
+            <span className="ks__meta">Populated · Empty · Full graph</span>
           </div>
-          <div className="ks__row">
-            <ProfileSpark steps={SAMPLE_STEPS} />
-            <ProfileSpark steps={[]} />
+          <div className="ks__ledger-stage">
+            <div className="ks__split--wide ks__split">
+              <ProfileGraph steps={SAMPLE_STEPS} label="Blooming Espresso targets" />
+              <div className="ks__stack">
+                <span className="lbl">List sparklines</span>
+                <div className="ks__row">
+                  <ProfileSpark steps={SAMPLE_STEPS} />
+                  <ProfileSpark steps={[]} />
+                </div>
+              </div>
+            </div>
           </div>
-          <ProfileGraph steps={SAMPLE_STEPS} label="Blooming Espresso targets" />
         </div>
 
-        <div className="ks__cell">
-          <div className="ks__cell-label">
-            <span>ShotChart</span>
-            <span>Measured trace + legend</span>
+        <div className="ks__ledger-row">
+          <div className="ks__ledger-key">
+            <span className="ks__ledger-name">ShotChart</span>
+            <span className="ks__meta">Live / saved telemetry</span>
           </div>
-          <div className="ks__chart-frame">
-            <ShotChart
-              trace={SAMPLE_TRACE}
-              label="Sample shot trace"
-              showLegend
-            />
+          <div className="ks__ledger-stage">
+            <div className="ks__chart-frame">
+              <ShotChart
+                trace={SAMPLE_TRACE}
+                label="Sample shot trace"
+                showLegend
+              />
+            </div>
           </div>
         </div>
       </div>

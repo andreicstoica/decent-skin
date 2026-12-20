@@ -9,29 +9,29 @@ import {
 } from "../components/ui/icons";
 
 const ICON_ITEMS = [
-  { name: "ChevronLeftIcon", node: <ChevronLeftIcon /> },
-  { name: "MoonIcon", node: <MoonIcon /> },
-  { name: "SlidersIcon", node: <SlidersIcon /> },
-  { name: "ConnectScaleIcon", node: <ConnectScaleIcon /> },
-  { name: "StarIcon", node: <StarIcon /> },
-  { name: "StarIcon (filled)", node: <StarIcon filled /> },
-  { name: "CameraIcon", node: <CameraIcon /> },
-  { name: "PhotoLibraryIcon", node: <PhotoLibraryIcon /> },
+  { name: "ChevronLeft", node: <ChevronLeftIcon /> },
+  { name: "Moon", node: <MoonIcon /> },
+  { name: "Sliders", node: <SlidersIcon /> },
+  { name: "ConnectScale", node: <ConnectScaleIcon /> },
+  { name: "Star", node: <StarIcon /> },
+  { name: "Star (filled)", node: <StarIcon filled /> },
+  { name: "Camera", node: <CameraIcon /> },
+  { name: "PhotoLibrary", node: <PhotoLibraryIcon /> },
 ] as const;
 
 export function IconsSection() {
   return (
     <section id="icons" className="ks__sec">
       <div className="ks__sec-head">
-        <h2>5. Icons</h2>
-        <p className="ks__sub">All icons from src/components/ui/icons.tsx at product size (1.75px stroke).</p>
+        <h2>Icons</h2>
+        <span className="ks__meta">20px · 1.75px stroke · src/components/ui/icons.tsx</span>
       </div>
 
-      <div className="ks__grid ks__grid--icons">
+      <div className="ks__icon-strip">
         {ICON_ITEMS.map((item) => (
-          <div key={item.name} className="ks__cell ks__icon-cell">
+          <div key={item.name} className="ks__icon-cell">
             {item.node}
-            <span className="lbl">{item.name}</span>
+            <span className="ks__meta">{item.name}</span>
           </div>
         ))}
       </div>

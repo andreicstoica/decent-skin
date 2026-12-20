@@ -4,28 +4,28 @@ const MOTIONS = [
   {
     id: "press",
     label: "Press feedback",
-    detail: "duration-press (80ms) · ease-out — buttons, steppers, presets",
+    detail: "duration-press (80ms) · ease-out",
     duration: "var(--duration-press)",
     easing: "var(--ease-out)",
   },
   {
     id: "ui",
     label: "Control state",
-    detail: "duration-ui (160ms) · ease-out — tabs, borders, color shifts",
+    detail: "duration-ui (160ms) · ease-out",
     duration: "var(--duration-ui)",
     easing: "var(--ease-out)",
   },
   {
     id: "overlay",
     label: "Overlay entrance",
-    detail: "duration-overlay (180ms) · ease-out — cleaning wizard, dialogs",
+    detail: "duration-overlay (180ms) · ease-out",
     duration: "var(--duration-overlay)",
     easing: "var(--ease-out)",
   },
   {
     id: "move",
     label: "Spatial move",
-    detail: "duration-ui (160ms) · ease-in-out — moving indicators",
+    detail: "duration-ui (160ms) · ease-in-out",
     duration: "var(--duration-ui)",
     easing: "var(--ease-in-out)",
   },
@@ -41,33 +41,32 @@ export function MotionSection() {
   return (
     <section id="motion" className="ks__sec">
       <div className="ks__sec-head">
-        <h2>4. Motion</h2>
-        <p className="ks__sub">Press any tile to play its duration and easing pair once (no looping).</p>
+        <h2>Motion</h2>
+        <span className="ks__meta">Press a tile to play once</span>
       </div>
 
-      <div className="ks__grid">
+      <div className="ks__motion-list">
         {MOTIONS.map((m) => {
           const active = !!toggled[m.id];
           return (
-            <div key={m.id} className="ks__cell">
-              <button
-                type="button"
-                className="ks__motion-btn"
-                onClick={() => play(m.id)}
-              >
-                <span className="row__title">{m.label}</span>
-                <span className="row__sub">{m.detail}</span>
-                <div className="ks__motion-track" aria-hidden="true">
-                  <div
-                    className="ks__motion-dot"
-                    style={{
-                      transform: active ? "translateX(160px)" : "translateX(0)",
-                      transition: `transform ${m.duration} ${m.easing}`,
-                    }}
-                  />
-                </div>
-              </button>
-            </div>
+            <button
+              key={m.id}
+              type="button"
+              className="ks__motion-btn"
+              onClick={() => play(m.id)}
+            >
+              <span className="row__title">{m.label}</span>
+              <span className="ks__meta num">{m.detail}</span>
+              <div className="ks__motion-track" aria-hidden="true">
+                <div
+                  className="ks__motion-dot"
+                  style={{
+                    transform: active ? "translateX(180px)" : "translateX(0)",
+                    transition: `transform ${m.duration} ${m.easing}`,
+                  }}
+                />
+              </div>
+            </button>
           );
         })}
       </div>

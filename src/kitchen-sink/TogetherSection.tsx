@@ -23,10 +23,8 @@ export function TogetherSection() {
   return (
     <section id="together" className="ks__sec">
       <div className="ks__sec-head">
-        <h2>7. Together</h2>
-        <p className="ks__sub">
-          One real Cubby screen (Shot review &amp; dial-in) built only from system primitives and shared classes.
-        </p>
+        <h2>In Context</h2>
+        <span className="ks__meta">Shot review &amp; dial-in</span>
       </div>
 
       <div className="ks__together">
@@ -83,7 +81,6 @@ export function TogetherSection() {
           <div className="field field--stack">
             <label className="field__label" htmlFor="ks-together-note">
               <span className="row__title">Tasting notes</span>
-              <span className="row__sub">Stored with this shot (plain .notes textarea — no Textarea primitive yet).</span>
             </label>
             <textarea
               id="ks-together-note"
