@@ -575,6 +575,13 @@ function ShotBeanEditor({
   const batches = selected?.batches ?? [];
   const editor = useRef<HTMLElement>(null);
 
+  const close = () => {
+    setDraftBeanId(null);
+    setDraftBatchId(null);
+    save.reset();
+    onClose();
+  };
+
   useEffect(() => {
     if (!editing) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -589,12 +596,6 @@ function ShotBeanEditor({
       editor.current?.focus({ preventScroll: true });
     }
   }, [editing]);
-  const close = () => {
-    setDraftBeanId(null);
-    setDraftBatchId(null);
-    save.reset();
-    onClose();
-  };
   return <>
     {ratingActions && (
       <div className="actions detail__footer">
