@@ -9,6 +9,7 @@ import { Stepper } from "../components/ui/Stepper";
 import { clamp, round, useNudge } from "../components/nudge";
 import { FlushPanel, SteamPanel, UtilityReadout, WaterPanel } from "../components/DrinkPanels";
 import { useBeanBatch, useGrinder, useUpdateWorkflow, type Workflow } from "../api/useWorkflow";
+import { useBeans } from "../api/useBeans";
 import { useProfiles, type ProfileRecord } from "../api/useProfiles";
 import { useFavorites, useSelectProfile } from "../api/useFavorites";
 import { useConnectScale, useTareScale } from "../api/useScaleActions";
@@ -407,7 +408,12 @@ const BrewDeck = memo(function BrewDeck({
 }) {
   const ctx = workflow?.context;
   const { data: batch } = useBeanBatch(ctx?.beanBatchId);
-  const roast = batch?.roastDate ? daysAgo(batch.roastDate) : null;
+  const { data: allBeans } = useBeans();
+  const cachedBatch = ctx?.beanBatchId
+    ? allBeans?.flatMap((item) => item.batches).find((b) => b.id === ctx.beanBatchId)
+    : undefined;
+  const roastDate = batch?.roastDate ?? cachedBatch?.roastDate;
+  const roast = roastDate ? daysAgo(roastDate) : null;
   const beanMeta = [ctx?.coffeeRoaster, roast].filter(Boolean).join(" • ");
 
   return (

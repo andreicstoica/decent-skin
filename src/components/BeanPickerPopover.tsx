@@ -33,13 +33,8 @@ export function BeanPickerPopover({
   const selectBean = useSelectBean();
 
   const activeBeans = useMemo(() => {
-    const unfrozen = (items ?? []).filter((item) => !item.batches[0]?.frozen);
-    return unfrozen.sort((a, b) => {
-      const aLoaded = isLoaded(a, activeBatchId, coffeeName) ? 1 : 0;
-      const bLoaded = isLoaded(b, activeBatchId, coffeeName) ? 1 : 0;
-      return bLoaded - aLoaded;
-    });
-  }, [items, activeBatchId, coffeeName]);
+    return (items ?? []).filter((item) => !item.batches[0]?.frozen);
+  }, [items]);
 
   useEffect(() => {
     if (!open) return;

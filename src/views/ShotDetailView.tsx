@@ -423,7 +423,7 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
           }}
         >
           <div className="modal detail-rate-modal" role="dialog" aria-modal="true" aria-labelledby={`${uid}-rate-modal-h`}>
-            <header className="modal__head">
+            <header className="detail-modal__head">
               <div>
                 <h2 className="modal__h" id={`${uid}-rate-modal-h`}>Edit shot rating</h2>
                 <span className="row__sub">
@@ -575,10 +575,18 @@ function ShotBeanEditor({
   const batches = selected?.batches ?? [];
   const editor = useRef<HTMLElement>(null);
 
+  useEffect(() => {
+    if (!editing) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  });
+
   useLayoutEffect(() => {
     if (editing) {
       editor.current?.focus({ preventScroll: true });
-      editor.current?.scrollIntoView({ block: "nearest" });
     }
   }, [editing]);
   const close = () => {
@@ -594,56 +602,78 @@ function ShotBeanEditor({
       </div>
     )}
     {saved && <p role="status" className="detail__bean-status">Bean updated in shot history.</p>}
-    {editing && <section ref={editor} tabIndex={-1} id={`${uid}-editor`} className="detail__bean" aria-labelledby={`${uid}-heading`}>
-      <h3 className="lbl detail__section" id={`${uid}-heading`}>Correct this shot’s bean</h3>
-      <p className="row__sub">Pick the coffee actually used, even if this shot was labelled testing. This changes only this saved shot, not your next brew or bag stock.</p>
-      {isLoading && <p role="status">Loading beans…</p>}
-      {isError && <p role="alert">Could not load beans. <button type="button" className="btn" onClick={() => void refetch()}>Retry</button></p>}
-      {!isLoading && !isError && !beans?.length && <p>Add a bean in Beans first, then return here.</p>}
-      <div className="field">
-        <label htmlFor={`${uid}-bean`}>Bean</label>
-        <span className="select-wrap">
-          <select id={`${uid}-bean`} className="field__in" value={beanId} disabled={save.isPending || isLoading || isError} onChange={e => {
-            setDraftBeanId(e.target.value);
-            const next = beans?.find(({ bean }) => bean.id === e.target.value);
-            const only = next?.batches.length === 1 ? next.batches[0] : undefined;
-            setDraftBatchId(only?.id ?? "");
-            setSaved(false);
-            save.reset();
-          }}>
-            <option value="">Choose a bean…</option>
-            {beans?.map(({ bean }) => <option key={bean.id} value={bean.id}>{bean.roaster} • {bean.name}</option>)}
-          </select>
-          <span className="select-wrap__icon" aria-hidden="true">
-            <ChevronDownIcon />
-          </span>
-        </span>
+    {editing && (
+      <div
+        className="scrim"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) close();
+        }}
+      >
+        <section
+          ref={editor}
+          tabIndex={-1}
+          id={`${uid}-editor`}
+          className="modal detail-bean-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={`${uid}-heading`}
+        >
+          <header className="detail-modal__head">
+            <div>
+              <h2 className="modal__h" id={`${uid}-heading`}>Correct this shot’s bean</h2>
+              <p className="row__sub">Pick the coffee actually used. Changes only this saved shot.</p>
+            </div>
+            <button type="button" className="modal__close" aria-label="Close" onClick={close}>×</button>
+          </header>
+          {isLoading && <p role="status">Loading beans…</p>}
+          {isError && <p role="alert">Could not load beans. <button type="button" className="btn" onClick={() => void refetch()}>Retry</button></p>}
+          {!isLoading && !isError && !beans?.length && <p>Add a bean in Beans first, then return here.</p>}
+          <div className="field">
+            <label htmlFor={`${uid}-bean`}>Bean</label>
+            <span className="select-wrap">
+              <select id={`${uid}-bean`} className="field__in" value={beanId} disabled={save.isPending || isLoading || isError} onChange={e => {
+                setDraftBeanId(e.target.value);
+                const next = beans?.find(({ bean }) => bean.id === e.target.value);
+                const only = next?.batches.length === 1 ? next.batches[0] : undefined;
+                setDraftBatchId(only?.id ?? "");
+                setSaved(false);
+                save.reset();
+              }}>
+                <option value="">Choose a bean…</option>
+                {beans?.map(({ bean }) => <option key={bean.id} value={bean.id}>{bean.roaster} • {bean.name}</option>)}
+              </select>
+              <span className="select-wrap__icon" aria-hidden="true">
+                <ChevronDownIcon />
+              </span>
+            </span>
+          </div>
+          {selected && <div className="field">
+            <label htmlFor={`${uid}-batch`}>Bag / roast</label>
+            <span className="select-wrap">
+              <select id={`${uid}-batch`} className="field__in" value={batchId} disabled={save.isPending || selected.batchesUnavailable} onChange={e => { setDraftBatchId(e.target.value); setSaved(false); }}>
+                <option value="">No specific bag</option>
+                {batches.map((batch, index) => <option key={batch.id} value={batch.id}>
+                  Bag {index + 1}{batch.roastDate ? ` • roasted ${batch.roastDate.slice(0, 10)}` : " • roast date unknown"}
+                </option>)}
+              </select>
+              <span className="select-wrap__icon" aria-hidden="true">
+                <ChevronDownIcon />
+              </span>
+            </span>
+          </div>}
+          {selected?.batchesUnavailable && <p className="err" role="alert">Bag data is unavailable. Retry loading beans before saving. <button type="button" className="btn" onClick={() => void refetch()}>Retry</button></p>}
+          <div className="actions detail-rate-modal__foot">
+            <button type="button" className="btn" disabled={!selected || selected.batchesUnavailable || save.isPending} onClick={() => {
+              if (!selected) return;
+              save.mutate({ beanBatchId: batchId || null, coffeeName: selected.bean.name, coffeeRoaster: selected.bean.roaster }, {
+                onSuccess: () => { close(); setSaved(true); },
+              });
+            }}>{save.isPending ? "Saving bean…" : "Save bean"}</button>
+            <button type="button" className="btn btn--quiet" disabled={save.isPending} onClick={close}>Cancel</button>
+          </div>
+          {save.isError && <p className="err" role="alert">{save.error.message}</p>}
+        </section>
       </div>
-      {selected && <div className="field">
-        <label htmlFor={`${uid}-batch`}>Bag / roast</label>
-        <span className="select-wrap">
-          <select id={`${uid}-batch`} className="field__in" value={batchId} disabled={save.isPending || selected.batchesUnavailable} onChange={e => { setDraftBatchId(e.target.value); setSaved(false); }}>
-            <option value="">No specific bag</option>
-            {batches.map((batch, index) => <option key={batch.id} value={batch.id}>
-              Bag {index + 1}{batch.roastDate ? ` • roasted ${batch.roastDate.slice(0, 10)}` : " • roast date unknown"}
-            </option>)}
-          </select>
-          <span className="select-wrap__icon" aria-hidden="true">
-            <ChevronDownIcon />
-          </span>
-        </span>
-      </div>}
-      {selected?.batchesUnavailable && <p className="err" role="alert">Bag data is unavailable. Retry loading beans before saving. <button type="button" className="btn" onClick={() => void refetch()}>Retry</button></p>}
-      <div className="actions">
-        <button type="button" className="btn" disabled={!selected || selected.batchesUnavailable || save.isPending} onClick={() => {
-          if (!selected) return;
-          save.mutate({ beanBatchId: batchId || null, coffeeName: selected.bean.name, coffeeRoaster: selected.bean.roaster }, {
-            onSuccess: () => { close(); setSaved(true); },
-          });
-        }}>{save.isPending ? "Saving bean…" : "Save bean"}</button>
-        <button type="button" className="btn btn--quiet" disabled={save.isPending} onClick={() => { close(); save.reset(); }}>Cancel</button>
-      </div>
-      {save.isError && <p className="err" role="alert">{save.error.message}</p>}
-    </section>}
+    )}
   </>;
 }
