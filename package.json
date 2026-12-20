@@ -8,6 +8,7 @@
     "dev": "vite",
     "dev:mock": "vite --mode mock --port 5193",
     "build": "tsc -b && vite build",
+    "ds:theme": "node scripts/ds-theme.ts",
     "check:design": "node scripts/check-design.mjs",
     "lint": "oxlint && node scripts/check-design.mjs",
     "test": "vitest run",

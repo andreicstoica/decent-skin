@@ -35,7 +35,7 @@ export function stripJsComments(source) {
 }
 
 function isAllowedColorSelector(selector, relPath) {
-  if (relPath !== "src/index.css") return false;
+  if (relPath !== "src/index.css" && relPath !== "src/styles/tokens.css") return false;
   const trimmed = selector.trim();
   if (!trimmed) return false;
   const parts = trimmed.split(",").map((part) => part.trim());
@@ -46,9 +46,8 @@ function isAllowedColorSelector(selector, relPath) {
       part.startsWith(":root[") ||
       part === '[data-theme="dark"]' ||
       part.startsWith('[data-theme="dark"]') ||
-      part === ".scrim" ||
-      /^\.sleep\b/.test(part) ||
-      /^\.sleep__/.test(part),
+      (relPath === "src/index.css" &&
+        (part === ".scrim" || /^\.sleep\b/.test(part) || /^\.sleep__/.test(part))),
   );
 }
 
@@ -68,14 +67,15 @@ export function checkCssSource(source, relPath) {
 
   const root = postcss.parse(cleaned, { from: relPath });
   const shared = relPath === "src/index.css";
+  const tokensFile = relPath === "src/styles/tokens.css";
   const issue = (node, message) => issues.push(`${relPath}:${node.source.start.line}: ${message}`);
   const darkThemes = [];
   root.walkAtRules("media", (node) => {
-    if (!shared && node.params.includes("prefers-color-scheme")) issue(node, "use shared theme tokens");
+    if (!tokensFile && node.params.includes("prefers-color-scheme")) issue(node, "use shared theme tokens");
   });
   root.walkRules((rule) => {
     if (rule.parent.type === "rule" || rule.selector.includes("&")) issue(rule, "banned CSS nesting");
-    const theme = shared && [":root", ':root:not([data-theme="light"])', ':root[data-theme="dark"]'].includes(rule.selector);
+    const theme = tokensFile && [":root", ':root:not([data-theme="light"])', ':root[data-theme="dark"]'].includes(rule.selector);
     if (!theme && rule.selector.includes("data-theme")) issue(rule, "use shared theme tokens");
     if (theme && rule.selector !== ":root") {
       const tokens = new Map();
@@ -88,7 +88,7 @@ export function checkCssSource(source, relPath) {
       if (!isAllowedColorSelector(rule.selector, relPath) && RAW_COLOR_REGEX.test(value)) {
         issue(decl, `raw color outside token/allowed block ("${rule.selector}")`);
       }
-      if (!theme && /^--(?:font-.*|bg|fg|muted|surface|panel|control|selected|selected-text|edge|rule|rule-strong|ch-.*|accent|accent-text|accent-fg)$/.test(prop)) {
+      if (!theme && /^--(?:font-.*|bg|fg|muted|surface(?:-[a-z-]+)?|content-[a-z-]+|border-[a-z-]+|status-[a-z-]+|chart-[a-z-]+|wash-[a-z-]+|shadow-[a-z-]+|elevation-[a-z-]+|panel|control|selected|selected-text|edge|rule|rule-strong|ch-.*|accent|accent-fill|accent-hover|accent-text|accent-fg)$/.test(prop)) {
         issue(decl, `define ${prop} in the shared theme`);
       }
       if (prop === "font-variant-numeric" && value !== "tabular-nums") issue(decl, "readouts use tabular-nums");
@@ -99,16 +99,24 @@ export function checkCssSource(source, relPath) {
       issue(decl, "use --font-sans for UI and numbers, reserve --font-title for shared names and headings");
     }
   });
-  if (shared) {
+  if (tokensFile) {
     const [system, explicit] = darkThemes;
     if (darkThemes.length !== 2 || system.size !== explicit.size ||
-        ["--bg", "--panel", "--control", "--selected", "--edge", "--surface"].some((token) => !system.has(token)) ||
+        ["--surface-page", "--surface-panel", "--surface-control", "--surface-selected", "--elevation-edge", "--surface-sunken"].some((token) => !system.has(token)) ||
         [...system].some(([key, value]) => explicit.get(key) !== value)) {
       issues.push(`${relPath}: system and explicit dark tokens must match`);
     }
     for (const [selector, prop, value] of [
       [":root", "--font-sans", '"Geist",'],
       [":root", "--font-title", "Allo, var(--font-sans)"],
+    ]) {
+      const found = root.nodes.some((rule) => rule.type === "rule" && rule.selector === selector &&
+        rule.nodes.some((d) => d.prop === prop && d.value.startsWith(value)));
+      if (!found) issues.push(`${relPath}: ${selector} requires ${prop}: ${value}`);
+    }
+  }
+  if (shared) {
+    for (const [selector, prop, value] of [
       [".num", "font-family", "var(--font-sans)"],
       [".num", "font-variant-numeric", "tabular-nums"],
       [".lbl", "font-family", "var(--font-sans)"],

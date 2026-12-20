@@ -7,6 +7,8 @@
  * :focus-visible (86), flex gap (84) and inset (87) are in; oklch, color-mix,
  * :has(), nesting and text-wrap are out.
  */
+@import "./styles/tokens.css";
+
 @font-face {
   font-family: Geist;
   src: url("/fonts/GeistExt.woff2") format("woff2");
@@ -26,118 +28,6 @@
   src: url("/fonts/Allo.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
-}
-
-:root {
-  --bg: 0 0% 100%;          /* #fefefe */
-  --surface: 0 0% 96%;      /* #f5f5f5 sunken */
-  --fg: 0 0% 15%;           /* #272727 */
-  --muted: 0 0% 40%;        /* #666666 */
-  --faint: 0 0% 96%;        /* #f5f5f5 */
-  --rule: 0 0% 85%;         /* crisp light hairline */
-  --rule-strong: 0 0% 77%;  /* #c4c4c4 */
-  --accent: 235 100% 61%;   /* #3848ff cobalt primary */
-  --accent-hover: 235 66% 48%; /* #2a37cc */
-  --accent-text: 235 100% 61%;
-  --accent-fg: 0 0% 100%;   /* #fefefe */
-  --danger: 9 69% 45%;      /* #c23b23 vermilion */
-  --warn: 47 98% 50%;       /* #fcc605 */
-  --ok: 146 100% 33%;       /* #00a647 */
-
-  /* Chart channels using personal-site palette. */
-  --ch-pressure: 9 69% 45%; /* #c23b23 vermilion */
-  --ch-flow: 235 100% 61%;  /* #3848ff cobalt */
-  --ch-weight: 146 100% 33%;/* #00a647 emerald */
-
-  --rule-w: 1px;
-  --gutter: 16px;
-  --band: 16px;
-  --hit: 44px;
-  --sheet: 100%;
-
-  --z-modal: 200;
-
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --duration-ui: 160ms;
-
-  --veil: rgba(0, 0, 0, 0.04);
-  --veil-strong: rgba(0, 0, 0, 0.07);
-  --shadow-btn: 0 2px 8px rgba(0, 0, 0, 0.12);
-
-  --font-sans: "Geist", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-  --font-title: Allo, var(--font-sans);
-  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  color-scheme: light;
-}
-
-@media only screen and (-webkit-min-device-pixel-ratio: 2), only screen and (min-resolution: 192dpi) {
-  :root { --rule-w: 0.5px; }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: 225 10% 6%;
-    --panel: 225 9% 8%;
-    --control: 225 8% 14%;
-    --selected: 225 7% 17%;
-    --selected-text: var(--fg);
-    --edge: inset 0 0 0 1px rgb(255 255 255 / 0.085);
-    --surface: 225 9% 10%;
-    --fg: 220 10% 95%;
-    --muted: 220 6% 70%;
-    --faint: 225 8% 14%;
-    --rule: 225 6% 19%;
-    --rule-strong: 225 6% 28%;
-    --accent: 235 100% 61%; /* #3848ff fill */
-    --accent-hover: 235 100% 67%;
-    --accent-text: 234 100% 74%; /* #7b88ff lifted for 4.5:1 on dark */
-    --accent-fg: 0 0% 100%;
-    --danger: 9 76% 62%;
-    --warn: 47 95% 58%;
-    --ok: 146 72% 48%;
-    --ch-pressure: 9 76% 62%;
-    --ch-flow: 234 100% 74%;
-    --ch-weight: 146 72% 48%;
-    --veil: rgba(255, 255, 255, 0.05);
-    --veil-strong: rgba(255, 255, 255, 0.09);
-    --shadow-btn: 0 2px 10px rgba(0, 0, 0, 0.35);
-    color-scheme: dark;
-  }
-}
-
-:root[data-theme="dark"] {
-  --bg: 225 10% 6%;
-  --panel: 225 9% 8%;
-  --control: 225 8% 14%;
-  --selected: 225 7% 17%;
-  --selected-text: var(--fg);
-  --edge: inset 0 0 0 1px rgb(255 255 255 / 0.085);
-  --surface: 225 9% 10%;
-  --fg: 220 10% 95%;
-  --muted: 220 6% 70%;
-  --faint: 225 8% 14%;
-  --rule: 225 6% 19%;
-  --rule-strong: 225 6% 28%;
-  --accent: 235 100% 61%;
-  --accent-hover: 235 100% 67%;
-  --accent-text: 234 100% 74%;
-  --accent-fg: 0 0% 100%;
-  --danger: 9 76% 62%;
-  --warn: 47 95% 58%;
-  --ok: 146 72% 48%;
-  --ch-pressure: 9 76% 62%;
-  --ch-flow: 234 100% 74%;
-  --ch-weight: 146 72% 48%;
-  --veil: rgba(255, 255, 255, 0.05);
-  --veil-strong: rgba(255, 255, 255, 0.09);
-  --shadow-btn: 0 2px 10px rgba(0, 0, 0, 0.35);
-  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
