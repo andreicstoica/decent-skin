@@ -76,7 +76,7 @@ export function ComponentsSection() {
             <span className="ks__meta">Tap dose value or trigger</span>
           </div>
           <div className="ks__ledger-stage">
-            <div className="ks__row">
+            <div className="ks__row ks__row--end">
               <Stepper
                 label="Dose"
                 value={`${dose.toFixed(1)} g`}

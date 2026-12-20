@@ -199,6 +199,10 @@
   gap: var(--space-5);
 }
 
+.ks__row--end {
+  align-items: flex-end;
+}
+
 .ks__nest {
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-md);
