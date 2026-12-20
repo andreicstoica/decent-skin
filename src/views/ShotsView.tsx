@@ -97,7 +97,6 @@ export function ShotsView() {
       {byRoaster.size > 0 && (
         <div className="shots__filters">
           <div className="shots__filter" role="group" aria-label="Filter by roaster">
-            <span className="lbl shots__filter-label">Roaster</span>
             {Array.from(byRoaster, ([name, coffees]) => (
               <button
                 type="button"
