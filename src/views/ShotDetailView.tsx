@@ -329,7 +329,7 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
 
       <div className="detail__rating">
         <section className="detail__measures-row" aria-labelledby={`${uid}-measurements`}>
-          <h3 className="lbl detail__measures-h" id={`${uid}-measurements`}>Measurements</h3>
+          <h3 className="detail__section detail__measures-h" id={`${uid}-measurements`}>Measurements</h3>
           <div className="detail__measurements detail__measurements--line">
             {MEASURES.map(([key, label, unit]) => (
               <div className="measure" key={key}>
