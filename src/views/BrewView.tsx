@@ -93,9 +93,9 @@ function DoseYield({ dose, yieldTarget }: { dose?: number; yieldTarget?: number 
   const stepYield = (dir: number) => nudgeYield(clamp(Math.round(yieldBase + dir * YIELD.step), YIELD.min, YIELD.max));
 
   const dosePresets: QuickPreset[] = [
-    { label: "16g", value: 16 },
-    { label: "18g", value: 18 },
-    { label: "20g", value: 20 },
+    { label: "15g", value: 15 },
+    { label: "16.5g", value: 16.5 },
+    { label: "17.5g", value: 17.5 },
   ];
   const yieldPresets: QuickPreset[] = [
     { label: `1:2 (${Math.round(doseBase * 2)}g)`, value: Math.round(doseBase * 2) },

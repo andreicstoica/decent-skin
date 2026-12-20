@@ -171,10 +171,8 @@ export function CubbyUpdates() {
       )}
       <UpdateRow title="Skin updates" description="Checks for and installs available skin updates."
         actions={<button type="button" className="btn btn--quiet btn--compact" aria-disabled={check.isPending}
-          aria-busy={check.isPending || undefined}
-          onClick={() => { if (!check.isPending) check.mutate(); }}>
-          {check.isPending ? <span className="status-shimmer">Checking…</span> : "Check for updates"}
-        </button>}>
+          onClick={() => { if (!check.isPending) check.mutate(); }}>Check for updates</button>}>
+        {check.isPending && <p className="row__sub status-shimmer">Checking…</p>}
         {check.isError && (
           <p className="err">
             {check.error instanceof TypeError
@@ -246,6 +244,7 @@ export function DecaidUpdates() {
     ? "Allow Decaid to install apps on the tablet, then press Install update again."
     : commandError?.error ?? (phase === "error" ? update?.error : null);
   const url = commandError?.url ?? notice?.url;
+  const inFlight = pending === "check" || pending === "install" || phase === "checking" || phase === "downloading";
   return (
     <Group title="Decaid updates">
       <UpdateRow title="Decaid app" description={update?.currentVersion ? `Version ${update.currentVersion}` : "Check for a newer version of Decaid."}
@@ -255,7 +254,7 @@ export function DecaidUpdates() {
           {update?.installable && (phase === "available" || phase === "downloading" || phase === "installing") && <button type="button" className="btn btn--compact"
             aria-disabled={!connected || busy} onClick={() => { if (connected && !busy) command("install"); }}>Install update</button>}
         </>}>
-        {status && <p className="row__sub">{status}</p>}
+        {status && <p className={`row__sub ${inFlight ? "status-shimmer" : ""}`}>{status}</p>}
         {error && <p className={commandError?.reason === "local_approval_required" ? "row__sub" : "err"}>{error}</p>}
         {!connected && <p className="row__sub">Connect to Decaid to use its updater.</p>}
         {url && <a className="update-link" href={url} rel="noreferrer">View release</a>}

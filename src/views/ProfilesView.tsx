@@ -130,7 +130,10 @@ export function ProfilesView({ onOneOffLoaded }: ProfilesViewProps) {
                     aria-haspopup="dialog"
                     onClick={() => setOpenId(record.id)}
                   >
-                    <span className="row__title truncate">{name}</span>
+                    <span className="pick__head">
+                      <span className="row__title truncate">{name}</span>
+                      {on && <InUseBadge />}
+                    </span>
                     {record.profile.notes && (
                       <span className="row__sub pick__notes truncate">{record.profile.notes}</span>
                     )}
@@ -146,7 +149,6 @@ export function ProfilesView({ onOneOffLoaded }: ProfilesViewProps) {
                     <ProfileSpark steps={record.profile.steps ?? []} />
                   </span>
                   <span className="pick__acts">
-                    {on && <InUseBadge />}
                     <button
                       type="button"
                       className={`pin ${pinned ? "pin--on" : ""}`}

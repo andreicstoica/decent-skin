@@ -26,7 +26,12 @@
   line-height: 1;
   white-space: nowrap;
 }
-.utility-readout__unit { margin-inline-start: 2px; font-size: 22px; color: hsl(var(--muted)); }
+.utility-readout__unit {
+  margin-inline-start: 0.06em;
+  font-size: 0.42em;
+  font-weight: 400;
+  color: hsl(var(--content-secondary));
+}
 .utility-readout__actions {
   flex: none;
   padding: var(--band) var(--gutter);
@@ -40,8 +45,8 @@
   margin-inline: auto;
   border: 0;
   border-radius: var(--radius-md);
-  background: hsl(var(--danger));
-  color: hsl(var(--accent-fg));
+  background: hsl(var(--status-danger-fill));
+  color: hsl(var(--content-on-accent));
   font: inherit;
   font-size: 20px;
   font-weight: 650;
