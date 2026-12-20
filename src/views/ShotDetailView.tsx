@@ -247,7 +247,9 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((was) => !was)}
           >
-            <DotsIcon />
+            <span className="detail__menu-well" aria-hidden="true">
+              <DotsIcon />
+            </span>
           </button>
           <div
             className={`detail__menu-pop ${menuOpen ? "detail__menu-pop--open" : ""}`}

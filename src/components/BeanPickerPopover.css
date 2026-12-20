@@ -65,7 +65,8 @@
   place-items: center;
   flex: none;
   background: hsl(var(--surface-control));
-  color: hsl(var(--content-secondary));
+  box-shadow: var(--elevation-edge, none);
+  color: hsl(var(--content-primary));
   transition: color var(--duration-ui) var(--ease-out),
     box-shadow var(--duration-ui) var(--ease-out),
     transform var(--duration-press) var(--ease-out);
