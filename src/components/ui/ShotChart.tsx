@@ -116,7 +116,7 @@ export const ShotChart = memo(function ShotChart({ trace, label = "Live shot tra
               "Solid lines are measured. Dashed colored lines are pump targets. Faded solid lines, when enabled, are the previous matching completed shot." :
               planned.length ? "Dashed lines show planned pressure or flow; exits can shorten steps. Planned smooth transitions show only goal markers, not predicted ramps." :
               "Solid lines are measured. Dashed colored lines are pump targets."}</desc>
-            <defs><clipPath id={clipId}><rect x={PAD.left} y={PAD.top - 3} width={plotW + 1} height={plotH + 6} /></clipPath></defs>
+            <defs><clipPath id={clipId}><rect x={PAD.left} y={PAD.top - 3} width={plotW + 6} height={plotH + 6} /></clipPath></defs>
             {Array.from({ length: Math.floor((max - min) / yStep) + 1 }, (_, i) => min + i * yStep).map((v, _i, ticks) => v === ticks[ticks.length - 1] && v !== max && max - v < yStep ? max : v).map((v) => (
               <g key={v}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(v)} y2={y(v)} stroke="hsl(var(--border-default))" strokeWidth={1} />

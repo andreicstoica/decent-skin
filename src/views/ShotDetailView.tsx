@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import "./RateShotView.css";
 import "./ShotDetailView.css";
 import { useQueryClient } from "@tanstack/react-query";
 import { graphProfile } from "../components/shotGraph";
@@ -159,7 +160,6 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
   const client = useQueryClient();
   const draftKey = ["shot-draft", ratingEditorKey(shot.id, shot.annotations)];
   const [draft, setDraft] = useState<Annotations>(() => client.getQueryData<Annotations>(draftKey) ?? shot.annotations ?? {});
-  const [ratingOpen, setRatingOpen] = useState(false);
   const ratingButton = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState<(typeof MEASURES)[number][0]>();
   const originalValue = useRef<number | null | undefined>(undefined);
@@ -175,11 +175,20 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
   const coffeeName = liveBean?.name ?? ctx?.coffeeName;
   const coffeeRoaster = liveBean?.roaster ?? ctx?.coffeeRoaster;
   const trace = useMemo(() => toTrace(shot.measurements), [shot.measurements]);
-  const [tasteOpen, setTasteOpen] = useState(false);
+  const [ratingModalOpen, setRatingModalOpen] = useState(false);
   const [beanEditing, setBeanEditing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!ratingModalOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setRatingModalOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [ratingModalOpen]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -251,11 +260,11 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
               className="detail__menu-item"
               tabIndex={menuOpen ? 0 : -1}
               onClick={() => {
-                setTasteOpen((was) => !was);
+                setRatingModalOpen(true);
                 setMenuOpen(false);
               }}
             >
-              {tasteOpen ? "Close taste editor" : "Edit taste"}
+              Edit shot rating
             </button>
             <button
               type="button"
@@ -306,9 +315,9 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
       {trace.length > 1 && (
         <>
           <div className="detail__channels lbl">
-            <span className="key"><i className="key__sw key__sw--pressure" />Pressure bar</span>
-            <span className="key"><i className="key__sw key__sw--flow" />Flow mL/s</span>
-            {trace.some((p) => p.weightFlow != null) && <span className="key"><i className="key__sw key__sw--weight" />Weight flow g/s</span>}
+            <span className="key"><i className="key__sw key__sw--pressure" />Pressure (bar)</span>
+            <span className="key"><i className="key__sw key__sw--flow" />Flow (mL/s)</span>
+            {trace.some((p) => p.weightFlow != null) && <span className="key"><i className="key__sw key__sw--weight" />Weight flow (g/s)</span>}
           </div>
           <div className="detail__chart">
             <ShotChart trace={trace} profile={graphProfile(shot.workflow?.profile)} label="Shot trace" showLegend />
@@ -317,112 +326,71 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
       )}
 
       <div className="detail__rating">
-        <div className="detail__rating-grid">
-          <section aria-labelledby={`${uid}-rating`}>
-            <div className="detail__section-bar">
-              <h3 className="detail__section" id={`${uid}-rating`}>
-                Rating <button type="button" ref={ratingButton} className="detail__score num" aria-expanded={ratingOpen || tasteOpen}
-                  onClick={() => setRatingOpen(!ratingOpen)}>{stars == null ? "Rate shot" : `${stars} / 10`}</button>
-              </h3>
-            </div>
-            {(ratingOpen || tasteOpen) && (
-              <div className="detail__scores" role="group" aria-label="Enjoyment">
-                {ENJOYMENT.map((n) => (
-                  <button
-                    type="button"
-                    key={n}
-                    className={`detail__score-btn num ${n === 0 ? "detail__score-btn--zero" : ""}`}
-                    aria-pressed={stars === n}
-                    onClick={() => {
-                      set({ enjoyment: stars === n ? null : toDecaidEnjoyment(n) });
-                      if (!tasteOpen) {
-                        setRatingOpen(false);
-                        ratingButton.current?.focus();
-                      }
+        <section className="detail__measures-row" aria-labelledby={`${uid}-measurements`}>
+          <h3 className="lbl detail__measures-h" id={`${uid}-measurements`}>Measurements</h3>
+          <div className="detail__measurements detail__measurements--line">
+            {MEASURES.map(([key, label, unit]) => (
+              <div className="measure" key={key}>
+                <span className="lbl">{label}</span>
+                {editing === key ? (
+                  <input
+                    autoFocus
+                    className="fact__in num"
+                    aria-label={`${label} ${unit}`}
+                    type="number"
+                    inputMode="decimal"
+                    step="any"
+                    value={num(draft[key])}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onChange={(e) => set({ [key]: e.currentTarget.value === "" ? null : e.currentTarget.valueAsNumber })}
+                    onBlur={() => setEditing(undefined)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") set({ [key]: originalValue.current });
+                      if (e.key === "Escape" || e.key === "Enter") e.currentTarget.blur();
                     }}
-                  >
-                    {n}
+                  />
+                ) : (
+                  <button type="button" className="measure__value num" aria-label={`Edit ${label} ${unit}, ${num(draft[key]) || "unset"}`}
+                    onClick={() => { originalValue.current = draft[key]; setEditing(key); }}>
+                    {num(draft[key]) || "—"} <span className="measure__unit">{unit}</span>
                   </button>
-                ))}
+                )}
               </div>
-            )}
+            ))}
+          </div>
+        </section>
 
-            {tasteOpen ? (["extraction", "taste"] as const).map((section) => (
-              <div key={section} className="detail__taste">
-                <h3 className="lbl detail__heading">{section === "extraction" ? "Extraction" : "Taste"}</h3>
-                {TASTE.filter((group) => group.section === section).map(({ key, label, options }) => (
-                  <div className="rate__row" key={key}>
-                    <span className="row__title rate__label">{label}</span>
-                    <div className="chips" role="group" aria-label={label}>
-                      {options.map((option) => (
-                        <button key={option} type="button" aria-pressed={selected[key] === option}
-                          className={`chip ${selected[key] === option ? "chip--on" : ""}`}
-                          onClick={() => set({ extras: toggleTaste(draft, shot.annotations, key, option).extras })}>
-                          {option}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )) : taste.length > 0 && (
-              <dl className="taste" aria-label="Taste">
-                {taste.map((t) => (
-                  <div className="taste__i" key={t.key}>
-                    <dt className="lbl">{t.label}</dt>
-                    <dd>{t.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-            <div className="field field--stack">
-              <div className="field__label">
-                <label className="row__title" htmlFor={`${uid}-notes`}>Notes</label>
-              </div>
-              <textarea
-                id={`${uid}-notes`}
-                className="notes"
-                rows={3}
-                value={draft.espressoNotes ?? ""}
-                placeholder="What did it taste like?"
-                onChange={(e) => set({ espressoNotes: e.target.value || null })}
-              />
-            </div>
-          </section>
-          <section aria-labelledby={`${uid}-measurements`}>
-            <h3 className="detail__section" id={`${uid}-measurements`}>Measurements</h3>
-            <div className="detail__measurements">
-              {MEASURES.map(([key, label, unit]) => (
-                <div className="measure" key={key}>
-                  <span className="lbl">{label}</span>
-                  {editing === key ? (
-                    <input
-                      autoFocus
-                      className="fact__in num"
-                      aria-label={`${label} ${unit}`}
-                      type="number"
-                      inputMode="decimal"
-                      step="any"
-                      value={num(draft[key])}
-                      onFocus={(e) => e.currentTarget.select()}
-                      onChange={(e) => set({ [key]: e.currentTarget.value === "" ? null : e.currentTarget.valueAsNumber })}
-                      onBlur={() => setEditing(undefined)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Escape") set({ [key]: originalValue.current });
-                        if (e.key === "Escape" || e.key === "Enter") e.currentTarget.blur();
-                      }}
-                    />
-                  ) : (
-                    <button type="button" className="measure__value num" aria-label={`Edit ${label} ${unit}, ${num(draft[key]) || "unset"}`}
-                      onClick={() => { originalValue.current = draft[key]; setEditing(key); }}>
-                      {num(draft[key]) || "—"} <span className="measure__unit">{unit}</span>
-                    </button>
-                  )}
+        <section aria-labelledby={`${uid}-rating`}>
+          <div className="detail__section-bar">
+            <h3 className="detail__section" id={`${uid}-rating`}>
+              Rating <button type="button" ref={ratingButton} className="detail__score num" aria-haspopup="dialog" aria-expanded={ratingModalOpen}
+                onClick={() => setRatingModalOpen(true)}>{stars == null ? "Rate shot" : `${stars} / 10`}</button>
+            </h3>
+          </div>
+          {taste.length > 0 && (
+            <dl className="taste" aria-label="Taste">
+              {taste.map((t) => (
+                <div className="taste__i" key={t.key}>
+                  <dt className="lbl">{t.label}</dt>
+                  <dd>{t.value}</dd>
                 </div>
               ))}
+            </dl>
+          )}
+          <div className="field field--stack">
+            <div className="field__label">
+              <label className="row__title" htmlFor={`${uid}-notes`}>Notes</label>
             </div>
-          </section>
-        </div>
+            <textarea
+              id={`${uid}-notes`}
+              className="notes"
+              rows={2}
+              value={draft.espressoNotes ?? ""}
+              placeholder="What did it taste like?"
+              onChange={(e) => set({ espressoNotes: e.target.value || null })}
+            />
+          </div>
+        </section>
 
         <ShotBeanEditor
           shot={shot}
@@ -446,6 +414,137 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
           <p className="err" role="alert">Could not save. Check that Decaid is reachable.</p>
         )}
       </div>
+
+      {ratingModalOpen && (
+        <div
+          className="scrim"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setRatingModalOpen(false);
+          }}
+        >
+          <div className="modal detail-rate-modal" role="dialog" aria-modal="true" aria-labelledby={`${uid}-rate-modal-h`}>
+            <header className="modal__head">
+              <div>
+                <h2 className="modal__h" id={`${uid}-rate-modal-h`}>Edit shot rating</h2>
+                <span className="row__sub">
+                  {[coffeeName, ctx?.grinderSetting && `grind ${ctx.grinderSetting}`].filter(Boolean).join(" • ")}
+                </span>
+              </div>
+              <button type="button" className="modal__close" aria-label="Close" onClick={() => setRatingModalOpen(false)}>×</button>
+            </header>
+
+            <div className="detail-rate-modal__body">
+              <div className="rate-sheet__left">
+                <h3 className="rate-sheet__section">Extraction</h3>
+                {TASTE.filter((group) => group.section === "extraction").map(({ key, label, options }) => (
+                  <div className="rate-sheet__group" key={key}>
+                    <span className="rate-sheet__label">{label}</span>
+                    <div className="rate-sheet__seg" role="group" aria-label={label}>
+                      {options.map((option) => (
+                        <button
+                          key={option}
+                          type="button"
+                          className="rate-sheet__seg-btn"
+                          aria-pressed={selected[key] === option}
+                          onClick={() => set({ extras: toggleTaste(draft, shot.annotations, key, option).extras })}
+                        >
+                          {option}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+
+                <h3 className="rate-sheet__section">Taste</h3>
+                <div className="rate-sheet__taste-grid">
+                  {TASTE.filter((group) => group.section === "taste").map(({ key, label, options }) => (
+                    <div className="rate-sheet__group" key={key}>
+                      <span className="rate-sheet__label">{label}</span>
+                      <div className="rate-sheet__seg" role="group" aria-label={label}>
+                        {options.map((option) => (
+                          <button
+                            key={option}
+                            type="button"
+                            className="rate-sheet__seg-btn"
+                            aria-pressed={selected[key] === option}
+                            onClick={() => set({ extras: toggleTaste(draft, shot.annotations, key, option).extras })}
+                          >
+                            {option}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rate-sheet__right">
+                <div className="rate-sheet__group">
+                  <span className="rate-sheet__label">Enjoyment</span>
+                  <div className="rate-sheet__scores" role="group" aria-label="Enjoyment">
+                    {ENJOYMENT.map((n) => (
+                      <button
+                        type="button"
+                        key={n}
+                        className={`rate-sheet__score num ${n === 0 ? "rate-sheet__score--zero" : ""}`}
+                        aria-pressed={stars === n}
+                        onClick={() => set({ enjoyment: stars === n ? null : toDecaidEnjoyment(n) })}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rate-sheet__group rate-sheet__notes">
+                  <label className="rate-sheet__label" htmlFor={`${uid}-modal-notes`}>Notes</label>
+                  <textarea
+                    id={`${uid}-modal-notes`}
+                    className="rate-sheet__textarea"
+                    placeholder="What did it taste like?"
+                    value={draft.espressoNotes ?? ""}
+                    onChange={(e) => set({ espressoNotes: e.target.value || null })}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <footer className="actions detail-rate-modal__foot">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  if (!dirty) {
+                    setRatingModalOpen(false);
+                    return;
+                  }
+                  annotate.mutate(buildAnnotationsPayload(draft, shot.annotations), {
+                    onSuccess: () => {
+                      clearDraft();
+                      setRatingModalOpen(false);
+                    },
+                  });
+                }}
+                disabled={annotate.isPending}
+              >
+                {dirty ? (annotate.isPending ? "Saving…" : "Save rating") : "Done"}
+              </button>
+              {dirty && (
+                <button
+                  type="button"
+                  className="btn btn--quiet"
+                  onClick={() => {
+                    clearDraft();
+                    setDraft(shot.annotations ?? {});
+                  }}
+                >
+                  Discard
+                </button>
+              )}
+            </footer>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

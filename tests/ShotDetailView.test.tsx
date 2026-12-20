@@ -43,6 +43,7 @@ describe("Shot detail rating actions", () => {
     renderDetail();
     fireEvent.click(await screen.findByRole("button", { name: "Rate shot" }));
     fireEvent.click(screen.getByRole("button", { name: "0" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("group", { name: "Enjoyment" })).toBeNull();
     expect(screen.getByRole("button", { name: "0 / 10" })).toBeTruthy();
   });
@@ -91,39 +92,39 @@ describe("Shot detail rating actions", () => {
     await waitFor(() => expect(screen.getByRole("heading", { name: "Neon Sorbet" })).toBeTruthy());
 
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Edit taste" }));
-    expect(screen.getByRole("heading", { name: "Extraction" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Taste" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit shot rating" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Edit shot rating" }));
+    expect(dialog.getByRole("heading", { name: "Extraction" })).toBeTruthy();
+    expect(dialog.getByRole("heading", { name: "Taste" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Measurements" })).toBeTruthy();
 
     for (const label of ["Flow looked", "Acidity", "Bitterness", "Body", "Clarity"]) {
-      expect(screen.getByRole("group", { name: label })).toBeTruthy();
+      expect(dialog.getByRole("group", { name: label })).toBeTruthy();
     }
 
-    const flowGroup = screen.getByRole("group", { name: "Flow looked" });
-    const acidityGroup = screen.getByRole("group", { name: "Acidity" });
+    const flowGroup = dialog.getByRole("group", { name: "Flow looked" });
+    const acidityGroup = dialog.getByRole("group", { name: "Acidity" });
     expect(flowGroup.compareDocumentPosition(acidityGroup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     const acidity = within(acidityGroup);
     fireEvent.click(acidity.getByRole("button", { name: "High" }));
-    expect(screen.getByRole("button", { name: "Save rating" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Discard" })).toBeTruthy();
+    expect(dialog.getByRole("button", { name: "Save rating" })).toBeTruthy();
+    expect(dialog.getByRole("button", { name: "Discard" })).toBeTruthy();
 
     fireEvent.click(acidity.getByRole("button", { name: "High" }));
-    expect(screen.queryByRole("button", { name: "Save rating" })).toBeNull();
+    expect(dialog.queryByRole("button", { name: "Save rating" })).toBeNull();
 
     fireEvent.click(acidity.getByRole("button", { name: "Right" }));
-    fireEvent.click(within(screen.getByRole("group", { name: "Clarity" })).getByRole("button", { name: "Clear" }));
-    fireEvent.click(screen.getByRole("button", { name: "Rate shot" }));
-    fireEvent.click(within(screen.getByRole("group", { name: "Enjoyment" })).getByRole("button", { name: "8" }));
-    fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "bright" } });
+    fireEvent.click(within(dialog.getByRole("group", { name: "Clarity" })).getByRole("button", { name: "Clear" }));
+    fireEvent.click(within(dialog.getByRole("group", { name: "Enjoyment" })).getByRole("button", { name: "8" }));
+    fireEvent.change(dialog.getByLabelText("Notes"), { target: { value: "bright" } });
 
     let body: unknown;
     gw.on("PUT /shots/shot-1", (sent) => {
       body = sent;
       return { status: 204 };
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save rating" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save rating" }));
     await waitFor(() =>
       expect(body).toEqual({
         annotations: {
@@ -146,8 +147,9 @@ describe("Shot detail rating actions", () => {
 
     expect(screen.getByText("floral")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Edit taste" }));
-    const acidity = within(screen.getByRole("group", { name: "Acidity" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit shot rating" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Edit shot rating" }));
+    const acidity = within(dialog.getByRole("group", { name: "Acidity" }));
     const high = acidity.getByRole("button", { name: "High" });
     expect(high.getAttribute("aria-pressed")).toBe("true");
 
@@ -159,7 +161,7 @@ describe("Shot detail rating actions", () => {
       body = sent;
       return { status: 204 };
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save rating" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save rating" }));
     await waitFor(() =>
       expect(body).toEqual({
         annotations: {
