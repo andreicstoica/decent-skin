@@ -39,6 +39,18 @@
 .detail__taste { padding: 0; }
 .detail__taste .rate__row { padding: 6px 0; }
 .detail__rating .field--stack { border-bottom: 0; padding: 14px 0 0; }
-.detail__taste-toggle { float: right; margin-block: -10px; }
+.detail__section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: var(--rule-w) solid hsl(var(--border-default));
+}
+.detail__section-bar .detail__section {
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+}
 .detail__grind-status { flex: 1 0 100%; margin: 0; color: hsl(var(--muted)); font-size: 12px; }
 .detail__grind-status.err { margin: 0; }

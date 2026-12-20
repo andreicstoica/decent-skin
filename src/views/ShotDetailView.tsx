@@ -252,12 +252,14 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
       <div className="detail__rating">
         <div className="detail__rating-grid">
           <section aria-labelledby={`${uid}-rating`}>
-            <button type="button" className="btn btn--quiet detail__taste-toggle" aria-expanded={tasteOpen}
-              onClick={() => setTasteOpen(!tasteOpen)}>{tasteOpen ? "Close taste editor" : "Edit taste"}</button>
-            <h3 className="detail__section" id={`${uid}-rating`}>
-              Rating <button type="button" ref={ratingButton} className="detail__score num" aria-expanded={ratingOpen}
-                onClick={() => setRatingOpen(!ratingOpen)}>{stars == null ? "Rate shot" : `${stars} / 10`}</button>
-            </h3>
+            <div className="detail__section-bar">
+              <h3 className="detail__section" id={`${uid}-rating`}>
+                Rating <button type="button" ref={ratingButton} className="detail__score num" aria-expanded={ratingOpen}
+                  onClick={() => setRatingOpen(!ratingOpen)}>{stars == null ? "Rate shot" : `${stars} / 10`}</button>
+              </h3>
+              <button type="button" className="btn btn--quiet btn--compact" aria-expanded={tasteOpen}
+                onClick={() => setTasteOpen(!tasteOpen)}>{tasteOpen ? "Close taste editor" : "Edit taste"}</button>
+            </div>
             {ratingOpen && <div className="field field--stack">
               <div className="seg detail__scale" role="group" aria-label="Enjoyment">
                 {ENJOYMENT.map((n) => (
