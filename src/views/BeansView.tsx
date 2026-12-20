@@ -219,7 +219,7 @@ export function BeansView({
             {left ? (
               <>
                 {Math.round(left)}
-                <small>g</small>
+                <span className="unit"> g</span>
               </>
             ) : (
               "—"

@@ -694,10 +694,14 @@ button, input, textarea, select { touch-action: manipulation; }
   font-weight: 600;
   color: hsl(var(--content-primary));
 }
+.unit,
 .scale-setup__unit,
-.stepper__unit {
+.stepper__unit,
+.measure__unit {
+  font-size: inherit;
   font-weight: 400;
   color: hsl(var(--content-secondary));
+  letter-spacing: 0;
 }
 .scale-setup .tare { min-height: var(--hit); gap: var(--space-4); }
 .scale-setup [role="status"] { color: hsl(var(--status-danger)); }
@@ -1925,7 +1929,6 @@ button, input, textarea, select { touch-action: manipulation; }
 .bag__title { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .bag__name { font-weight: 600; min-width: 0; }
 .bag__left { flex: none; width: 64px; text-align: right; font-weight: 500; }
-.bag__left small { font-size: 11px; font-weight: 400; color: hsl(var(--muted)); margin-left: 1px; }
 .bag__acts { flex: none; display: flex; align-items: center; gap: 6px; }
 .bagedit {
   margin: 0 4px 12px 12px;
@@ -2187,7 +2190,6 @@ button, input, textarea, select { touch-action: manipulation; }
   min-height: 44px; font-variant-numeric: tabular-nums;
 }
 .detail__score { margin: -10px 0 -10px 6px; font-size: 18px; }
-.measure__unit { color: hsl(var(--muted)); font-size: 15px; }
 .measure .fact__in { max-width: 100%; width: 11ch; font-size: 20px; }
 .taste { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 16px 0 4px; }
 .taste__i { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }

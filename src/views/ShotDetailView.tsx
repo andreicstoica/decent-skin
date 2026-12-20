@@ -39,7 +39,7 @@ function toTrace(measurements: Shot["measurements"]): TracePoint[] {
   });
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="fact">
       <span className="lbl">{label}</span>
@@ -288,9 +288,9 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
           <h2 className="detail__h">{coffeeName ?? "Unlabelled shot"}</h2>
           {coffeeRoaster && <span className="lbl">{coffeeRoaster}</span>}
         </div>
-        <Fact label="Dose in" value={dose != null ? `${dose.toFixed(1)} g` : "—"} />
-        <Fact label="Yield out" value={out != null ? `${out.toFixed(1)} g` : "—"} />
-        <Fact label="Time" value={elapsed && elapsed > 0 ? `${elapsed.toFixed(1)} s` : "—"} />
+        <Fact label="Dose in" value={dose != null ? <>{dose.toFixed(1)}<span className="unit"> g</span></> : "—"} />
+        <Fact label="Yield out" value={out != null ? <>{out.toFixed(1)}<span className="unit"> g</span></> : "—"} />
+        <Fact label="Time" value={elapsed && elapsed > 0 ? <>{elapsed.toFixed(1)}<span className="unit"> s</span></> : "—"} />
         <Fact label="Ratio" value={dose && dose > 0 && out != null ? `1:${(out / dose).toFixed(2)}` : "—"} />
       </div>
       <div className="facts">

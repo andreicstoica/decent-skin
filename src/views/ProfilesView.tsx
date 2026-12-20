@@ -141,9 +141,11 @@ export function ProfilesView({ onOneOffLoaded }: ProfilesViewProps) {
                   <span className="num pick__n">
                     {facts.peakBar === null ? "—" : facts.peakBar.toFixed(1)}
                   </span>
-                  <span className="num pick__n">{facts.seconds ? `${facts.seconds}s` : "—"}</span>
                   <span className="num pick__n">
-                    {facts.outGrams === null ? "—" : `${facts.outGrams}g`}
+                    {facts.seconds ? <>{facts.seconds}<span className="unit"> s</span></> : "—"}
+                  </span>
+                  <span className="num pick__n">
+                    {facts.outGrams === null ? "—" : <>{facts.outGrams}<span className="unit"> g</span></>}
                   </span>
                   <span className="pick__shape">
                     <ProfileSpark steps={record.profile.steps ?? []} />

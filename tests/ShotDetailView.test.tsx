@@ -34,7 +34,7 @@ describe("Shot detail rating actions", () => {
     expect(screen.getByRole("button", { name: /Edit Extraction yield %/ })).toBeTruthy();
     fireEvent.change(dose, { target: { value: "18.5" } });
     fireEvent.blur(dose);
-    expect(screen.getByText("18.5 g")).toBeTruthy();
+    expect(screen.getByText((_, el) => el?.classList.contains("fact__v") === true && el.textContent === "18.5 g")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(screen.getByRole("button", { name: "Edit Dose in g, unset" })).toBeTruthy();
   });
