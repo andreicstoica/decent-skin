@@ -887,26 +887,46 @@ button, input, textarea, select { touch-action: manipulation; }
 }
 .drink__live .lbl { line-height: 12px; }
 
-.presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  width: 100%;
+  padding: var(--space-2);
+  background: hsl(var(--surface-control));
+  border-radius: var(--radius-md);
+}
 .presets--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .preset {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
   min-width: 0;
-  min-height: 68px;
-  padding: var(--space-5) 14px;
+  min-height: 64px;
+  padding: var(--space-5) var(--space-4);
   font: inherit;
-  text-align: left;
-  background: hsl(var(--surface-control));
+  text-align: center;
+  background: transparent;
   color: hsl(var(--content-primary));
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color var(--duration-ui) var(--ease-out),
     color var(--duration-ui) var(--ease-out),
     transform var(--duration-press) var(--ease-out);
+}
+.preset:not(.preset--on) + .preset:not(.preset--on)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 25%;
+  bottom: 25%;
+  width: 1px;
+  background: hsl(var(--border-default));
+  pointer-events: none;
 }
 .preset__l { font-size: var(--text-md); font-weight: 600; line-height: 1.2; }
 .preset__s {
@@ -917,7 +937,12 @@ button, input, textarea, select { touch-action: manipulation; }
   overflow-wrap: anywhere;
   max-width: 100%;
 }
-.preset--on { background: hsl(var(--accent-fill)); color: hsl(var(--content-on-accent)); cursor: default; }
+.preset--on {
+  background: hsl(var(--accent-fill));
+  color: hsl(var(--content-on-accent));
+  box-shadow: var(--shadow-active);
+  cursor: default;
+}
 .preset--on .preset__s { color: hsl(var(--content-on-accent)); opacity: 0.85; }
 .preset[disabled]:not(.preset--on) { opacity: 0.45; cursor: default; }
 .preset:active:not([disabled]):not(.preset--on) { transform: scale(0.97); }
