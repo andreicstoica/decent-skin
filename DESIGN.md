@@ -31,7 +31,7 @@ primitives:
   status:
     danger-light: "9 69% 45%"
     danger-dark: "9 76% 62%"
-    warn-light: "30 96% 46%"
+    warn-light: "42 96% 52%"
     warn-dark: "47 95% 58%"
     ok-light: "146 100% 33%"
     ok-dark: "146 72% 48%"
