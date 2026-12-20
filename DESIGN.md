@@ -286,6 +286,14 @@ All color roles store bare HSL triples; wrap them with `hsl(var(--role))`. Never
 - **Radii**: `--radius-sm` (6px, tags/inputs), `--radius-md` (8px, buttons/presets), `--radius-lg` (12px, cards/modals).
 - **Motion**: `--duration-press` (80ms), `--duration-ui` (160ms), `--duration-overlay` (180ms) with `--ease-out` or `--ease-in-out`. Animate only `transform` and `opacity`; never `transition: all`.
 
+## Components
+
+Reusable design-system primitives live in:
+
+- `src/components/ui`
+
+Every component in this folder has a sibling `<name>.meta.ts` file describing when not to use it, numeric limits, and canonical examples.
+
 ## Core Constraints
 
 1. **Browser floor is Chrome 90 / Safari 14.** No `oklch()`, `color-mix()`, `:has()`, CSS nesting, `text-wrap`, `@container`, `@starting-style`, or `light-dark()`.

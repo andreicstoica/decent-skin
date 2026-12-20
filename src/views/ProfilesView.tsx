@@ -8,10 +8,10 @@ import {
   useSelectProfile,
   useToggleFavorite,
 } from "../api/useFavorites";
-import { ProfileSpark } from "../components/ProfileSpark";
+import { ProfileSpark } from "../components/ui/ProfileSpark";
 import { ProfileModal } from "../components/ProfileModal";
-import { StarIcon } from "../components/icons";
-import { InUseBadge } from "../components/InUseBadge";
+import { StarIcon } from "../components/ui/icons";
+import { InUseBadge } from "../components/ui/InUseBadge";
 import { factsOf, shortName, styleOf, styleRank } from "../api/profileStyle";
 
 interface ProfilesViewProps {

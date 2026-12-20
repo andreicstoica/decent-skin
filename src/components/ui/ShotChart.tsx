@@ -1,6 +1,6 @@
 import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import type { TracePoint } from "../api/useShotTrace";
-import { finite, profilePlan, targetBars, targetTrace, timeSpan, yDomain, type GraphProfile } from "./shotGraph";
+import type { TracePoint } from "../../api/useShotTrace";
+import { finite, profilePlan, targetBars, targetTrace, timeSpan, yDomain, type GraphProfile } from "../shotGraph";
 
 const PAD = { top: 14, right: 16, bottom: 22, left: 30 };
 const SERIES = [

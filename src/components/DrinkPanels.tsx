@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import type { SteamPreset, WaterPreset } from "../api/useDrinkPresets";
 import { useUpdateWorkflow, useWorkflow } from "../api/useWorkflow";
-import { NumberSlider } from "./NumberSlider";
+import { NumberSlider } from "./ui/NumberSlider";
 import { useCountdown } from "../api/useCountdown";
 import { useFlushPresets } from "../api/useFlushPresets";
 import "./FlushPanel.css";

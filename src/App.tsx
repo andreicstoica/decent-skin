@@ -18,7 +18,7 @@ import { SettingsView } from "./views/SettingsView";
 import { ProfilesView } from "./views/ProfilesView";
 import { RateShotView } from "./views/RateShotView";
 import { SleepScreen } from "./components/SleepScreen";
-import { MoonIcon } from "./components/icons";
+import { MoonIcon } from "./components/ui/icons";
 import { EXTRACTING, isBrewMode, stateLabel, type MachineState } from "./api/types";
 
 const TABS = ["Brew", "Shots", "Beans", "Profiles", "Settings"] as const;

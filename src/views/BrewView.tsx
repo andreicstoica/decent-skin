@@ -3,8 +3,8 @@ import { useBrewStop } from "../api/useBrewStop";
 import { useDeviceConnectionError } from "../api/useDevices";
 import { BrewGraph } from "../components/BrewGraph";
 import { isCurrentProfile } from "../api/currentProfile";
-import { NumberPadModal, type QuickPreset } from "../components/NumberPadModal";
-import { Stepper } from "../components/Stepper";
+import { NumberPadModal, type QuickPreset } from "../components/ui/NumberPadModal";
+import { Stepper } from "../components/ui/Stepper";
 import { clamp, round, useNudge } from "../components/nudge";
 import { FlushPanel, SteamPanel, UtilityReadout, WaterPanel } from "../components/DrinkPanels";
 import { useBeanBatch, useGrinder, useUpdateWorkflow, type Workflow } from "../api/useWorkflow";
@@ -16,7 +16,7 @@ import type { TracePoint } from "../api/useShotTrace";
 import { BREW_MODES, isBrewMode, type BrewMode, type MachineSnapshot, type MachineSubstate } from "../api/types";
 import { useMachineSettings } from "../api/useDecaidSettings";
 import { useCountdown } from "../api/useCountdown";
-import { ConnectScaleIcon } from "../components/icons";
+import { ConnectScaleIcon } from "../components/ui/icons";
 
 const PHASE: Partial<Record<MachineSubstate, string>> = {
   preparingForShot: "Preparing",

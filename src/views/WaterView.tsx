@@ -9,7 +9,7 @@ import {
 } from "../api/useMaintenance";
 import type { MachineState } from "../api/types";
 import { CleaningWizard } from "../components/CleaningWizard";
-import { NumberSlider } from "../components/NumberSlider";
+import { NumberSlider } from "../components/ui/NumberSlider";
 import { useCleaning, usePendingCleaningRestore } from "../api/useCleaning";
 import { isCleaningProfile } from "../api/cleaningPlan";
 import { useWorkflow } from "../api/useWorkflow";

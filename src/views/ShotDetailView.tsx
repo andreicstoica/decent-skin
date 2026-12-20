@@ -8,8 +8,8 @@ import { grindStatusText } from "../api/shotVisualizer";
 import { useBeans } from "../api/useBeans";
 import { ENJOYMENT, TASTE, fromDecaidEnjoyment, toDecaidEnjoyment } from "../api/tasteVocab";
 import { buildAnnotationsPayload, isAnnotationsDirty, otherTasteExtras, readTasteSelection, ratingEditorKey, toggleTaste } from "../api/shotAnnotations";
-import { BackButton } from "../components/BackButton";
-import { ShotChart } from "../components/ShotChart";
+import { BackButton } from "../components/ui/BackButton";
+import { ShotChart } from "../components/ui/ShotChart";
 import type { TracePoint } from "../api/useShotTrace";
 import { EXTRACTING } from "../api/types";
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { clamp, round, useNudge, type Range } from "./nudge";
+import { clamp, round, useNudge, type Range } from "../nudge";
 
 const HOLD_DELAY_MS = 400;
 const HOLD_INTERVAL_MS = 60;

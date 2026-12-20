@@ -11,7 +11,7 @@ import { useShots, type ShotSummary } from "../api/useShots";
 import { useWorkflow } from "../api/useWorkflow";
 import { listRoasters, matchesRoaster } from "../api/beanFilters";
 import { BagModal } from "../components/BagModal";
-import { InUseBadge } from "../components/InUseBadge";
+import { InUseBadge } from "../components/ui/InUseBadge";
 import { QrModal } from "../components/QrModal";
 
 function daysSince(iso?: string | null) {

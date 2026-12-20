@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, act } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { NumberSlider } from "../src/components/NumberSlider";
+import { NumberSlider } from "../src/components/ui/NumberSlider";
 import { STEAM_RANGE } from "../src/components/drinkControls";
 
 const props = { label: "Flow mL/s", value: 1.5, range: STEAM_RANGE.flow };
