@@ -62,6 +62,9 @@ roles:
     content-on-accent:
       light: gray.white
       dark: gray.white
+    content-on-warn:
+      light: gray.ink-light
+      dark: gray.ink-light
     border-default:
       light: gray.line-light
       dark: gray.line-dark

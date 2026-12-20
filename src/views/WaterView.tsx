@@ -10,22 +10,12 @@ import {
 import type { MachineState } from "../api/types";
 import { CleaningWizard } from "../components/CleaningWizard";
 import { NumberSlider } from "../components/ui/NumberSlider";
+import { ProgressBar } from "../components/ui/ProgressBar";
 import { useCleaning, usePendingCleaningRestore } from "../api/useCleaning";
 import { isCleaningProfile } from "../api/cleaningPlan";
 import { useWorkflow } from "../api/useWorkflow";
 
 type Water = ReturnType<typeof useWater>;
-
-function Meter({ fraction, marker, tone }: { fraction: number; marker?: number; tone?: "low" | "urgent" }) {
-  return (
-    <div className={`meter ${tone ? `meter--${tone}` : ""}`} aria-hidden="true">
-      <div className="meter__fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, fraction))})` }} />
-      {marker !== undefined && (
-        <div className="meter__mark" style={{ left: `${Math.max(0, Math.min(1, marker)) * 100}%` }} />
-      )}
-    </div>
-  );
-}
 
 export function Tank({ water, tankFullMm }: { water: Water; tankFullMm: number }) {
   const setRefill = useSetRefillLevel();
@@ -40,7 +30,7 @@ export function Tank({ water, tankFullMm }: { water: Water; tankFullMm: number }
     );
   }
 
-  const tone = water.status === "refill" ? "urgent" : water.status === "low" ? "low" : undefined;
+  const tone = water.status === "refill" ? "urgent" : water.status === "low" ? "low" : "default";
 
   return (
     <section className="group">
@@ -54,16 +44,13 @@ export function Tank({ water, tankFullMm }: { water: Water; tankFullMm: number }
       </div>
 
       <div className="gauge">
-        <div className="gauge__nums">
-          <span className="gauge__v num">
-            {Math.round(water.fraction * 100)}
-            <small>%</small>
-          </span>
-          <span className="row__sub num">
-            {water.currentLevel.toFixed(0)} / {tankFullMm} mm
-          </span>
-        </div>
-        <Meter fraction={water.fraction} marker={(previewRefill ?? water.refillLevel) / tankFullMm} tone={tone} />
+        <ProgressBar
+          label={`${Math.round(water.fraction * 100)}% full`}
+          value={`${water.currentLevel.toFixed(0)} / ${tankFullMm} mm`}
+          fraction={water.fraction}
+          marker={(previewRefill ?? water.refillLevel) / tankFullMm}
+          tone={tone}
+        />
       </div>
 
       <NumberSlider
@@ -125,14 +112,13 @@ export function Cleaning({
       </div>
 
       <div className="gauge">
+        <ProgressBar
+          label={countUnavailable ? "Shot count unavailable" : last ? `Last ${last}` : "Shots since clean"}
+          value={isLoading || countUnavailable ? "—" : `${shotsSinceClean}${capped ? "+" : ""} / ${shownInterval}`}
+          fraction={shownInterval > 0 ? shotsSinceClean / shownInterval : 0}
+          tone={due ? "urgent" : "default"}
+        />
         <div className="gauge__nums">
-          <span className="gauge__v num">
-            {isLoading || countUnavailable ? "—" : `${shotsSinceClean}${capped ? "+" : ""}`}
-            <small>/{shownInterval}</small>
-          </span>
-          <span className="row__sub">
-            {countUnavailable ? "Shot count unavailable" : last ? `Last ${last}` : "Shots since clean"}
-          </span>
           <span className="actions__end" />
           <button
             type="button"
@@ -143,10 +129,6 @@ export function Cleaning({
             {markCleaned.isPending ? "Saving…" : "Mark cleaned"}
           </button>
         </div>
-        <Meter
-          fraction={shownInterval > 0 ? shotsSinceClean / shownInterval : 0}
-          tone={due ? "urgent" : undefined}
-        />
       </div>
 
       <NumberSlider

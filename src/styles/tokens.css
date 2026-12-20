@@ -10,6 +10,7 @@
   --content-primary: 0 0% 15%;
   --content-secondary: 0 0% 40%;
   --content-on-accent: 0 0% 100%;
+  --content-on-warn: 0 0% 15%;
   --border-default: 0 0% 85%;
   --border-strong: 0 0% 77%;
   --accent-fill: 235 100% 61%;
@@ -110,6 +111,7 @@
     --content-primary: 220 10% 95%;
     --content-secondary: 220 6% 70%;
     --content-on-accent: 0 0% 100%;
+    --content-on-warn: 0 0% 15%;
     --border-default: 225 6% 19%;
     --border-strong: 225 6% 28%;
     --accent-fill: 235 100% 61%;
@@ -163,6 +165,7 @@
   --content-primary: 220 10% 95%;
   --content-secondary: 220 6% 70%;
   --content-on-accent: 0 0% 100%;
+  --content-on-warn: 0 0% 15%;
   --border-default: 225 6% 19%;
   --border-strong: 225 6% 28%;
   --accent-fill: 235 100% 61%;

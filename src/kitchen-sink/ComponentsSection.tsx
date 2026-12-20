@@ -4,6 +4,7 @@ import { BackButton } from "../components/ui/BackButton";
 import { InUseBadge } from "../components/ui/InUseBadge";
 import { NumberPadModal } from "../components/ui/NumberPadModal";
 import { NumberSlider } from "../components/ui/NumberSlider";
+import { ProgressBar } from "../components/ui/ProgressBar";
 import { ProfileGraph, ProfileSpark, type Step } from "../components/ui/ProfileSpark";
 import { ShotChart } from "../components/ui/ShotChart";
 import { NumberStepper, Stepper } from "../components/ui/Stepper";
@@ -169,6 +170,18 @@ export function ComponentsSection() {
               disabled
               onCommit={(_, settled) => settled()}
             />
+          </div>
+        </div>
+
+        <div className="ks__ledger-row">
+          <div className="ks__ledger-key">
+            <span className="ks__ledger-name">ProgressBar</span>
+            <span className="ks__meta">Goal · Low · Urgent · Marker</span>
+          </div>
+          <div className="ks__ledger-stage">
+            <ProgressBar label="Shots since clean" value="32 / 50" fraction={32 / 50} />
+            <ProgressBar label="13% full" value="9 / 70 mm" fraction={9 / 70} marker={5 / 70} tone="low" />
+            <ProgressBar label="Cleaning due" value="50 / 50" fraction={1} tone="urgent" />
           </div>
         </div>
 

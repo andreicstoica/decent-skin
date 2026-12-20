@@ -1,0 +1,68 @@
+.progress {
+  position: relative;
+  min-height: var(--hit);
+  border-radius: var(--radius-md);
+  background: hsl(var(--surface-sunken));
+  box-shadow: var(--elevation-edge, inset 0 0 0 1px hsl(var(--border-default)));
+  overflow: hidden;
+  color: hsl(var(--content-primary));
+}
+
+.progress__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--hit);
+  padding: 0 var(--space-5);
+  font-size: var(--text-md);
+}
+
+.progress__label {
+  min-width: 0;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress__value {
+  flex: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.progress__overlay {
+  position: absolute;
+  inset: 0;
+  background: hsl(var(--accent-fill));
+  color: hsl(var(--content-on-accent));
+  pointer-events: none;
+  transition: clip-path var(--duration-ui) var(--ease-out);
+}
+
+.progress--low .progress__overlay {
+  background: hsl(var(--status-warn));
+  color: hsl(var(--content-on-warn));
+}
+
+.progress--urgent .progress__overlay {
+  background: hsl(var(--status-danger-fill));
+  color: hsl(var(--content-on-accent));
+}
+
+.progress__mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: hsl(var(--status-danger));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress__overlay {
+    transition: none;
+  }
+}
