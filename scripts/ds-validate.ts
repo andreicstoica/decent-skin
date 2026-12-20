@@ -309,8 +309,8 @@ export function validateCssFile(
     if (
       (prop === "border" || prop === "border-color") &&
       decl.parent?.type === "rule" &&
-      /(?:^|[\s,>])(?:\.(?:btn|tare|chip|pill|tab|seg|modebar|back))\b/.test(decl.parent.selector) &&
-      !/(?:^|[\s,])\.(?:btn|tare|chip|pill|tab|seg|modebar|back)__/.test(decl.parent.selector) &&
+      /(?:^|[\s,>])(?:\.(?:btn|tare|chip|pill|tab|seg|modebar|back|preset|mode))\b/.test(decl.parent.selector) &&
+      !/(?:^|[\s,])\.(?:btn|tare|chip|pill|tab|seg|modebar|back|preset|mode)__/.test(decl.parent.selector) &&
       !/^(?:0|none|transparent|0px|1px\s+solid\s+transparent)$/i.test(value.trim())
     ) {
       diagnostics.push({

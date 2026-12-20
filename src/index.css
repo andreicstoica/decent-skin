@@ -307,24 +307,22 @@ button, input, textarea, select { touch-action: manipulation; }
 .alerts:empty { display: none; }
 .alert {
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: var(--text-sm);
   font-weight: 500;
   white-space: nowrap;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  background: hsl(var(--faint));
-  color: hsl(var(--fg));
-  border: 1px solid hsl(var(--rule));
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-xs);
+  background: hsl(var(--surface-control));
+  color: hsl(var(--content-primary));
+  border: 0;
 }
 .alert--urgent {
   background: hsl(var(--status-danger-fill));
   color: hsl(var(--content-on-accent));
-  border-color: transparent;
 }
 .alert--warn {
-  background: hsl(var(--surface-control));
-  color: hsl(var(--content-primary));
-  border-color: hsl(var(--status-warn));
+  background: hsl(var(--status-warn));
+  color: hsl(var(--content-on-warn));
 }
 /* A pill that leads somewhere. The pseudo-element lifts it to a 44px target. */
 .alert--tap,
@@ -336,9 +334,8 @@ button, input, textarea, select { touch-action: manipulation; }
   transition: background-color var(--duration-ui) var(--ease-out);
 }
 .alert--tap {
-  border-color: hsl(var(--danger));
-  color: hsl(var(--danger));
-  background: transparent;
+  background: hsl(var(--status-danger-fill));
+  color: hsl(var(--content-on-accent));
 }
 .alert--tap::before,
 .alert--tap-fill::before,
@@ -833,26 +830,24 @@ button, input, textarea, select { touch-action: manipulation; }
   flex: 1;
   min-height: 52px;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 500;
-  background: hsl(var(--bg));
-  color: hsl(var(--fg));
-  border: 1px solid hsl(var(--rule));
+  background: hsl(var(--surface-control));
+  color: hsl(var(--content-primary));
+  border: 0;
   border-radius: var(--radius-md);
   cursor: pointer;
   transition: background-color var(--duration-ui) var(--ease-out),
-    border-color var(--duration-ui) var(--ease-out),
     color var(--duration-ui) var(--ease-out),
-    transform 80ms var(--ease-out);
+    transform var(--duration-press) var(--ease-out);
 }
 .mode--on {
-  background: hsl(var(--accent));
-  color: hsl(var(--accent-fg));
-  border-color: transparent;
-  box-shadow: var(--shadow-btn);
+  background: hsl(var(--accent-fill));
+  color: hsl(var(--content-on-accent));
+  box-shadow: var(--shadow-active);
 }
 /* Showing this mode's settings, not running it. */
-.mode--shown { color: hsl(var(--accent-text)); border-color: hsl(var(--accent-text)); }
+.mode--shown { background: var(--accent-tint); color: hsl(var(--accent-text)); }
 .mode:active:not([disabled]) { transform: scale(0.97); }
 .mode[disabled] {
   color: hsl(var(--muted));
@@ -898,33 +893,32 @@ button, input, textarea, select { touch-action: manipulation; }
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-3);
   min-width: 0;
   min-height: 68px;
-  padding: 12px 14px;
+  padding: var(--space-5) 14px;
   font: inherit;
   text-align: left;
-  background: hsl(var(--bg));
-  color: hsl(var(--fg));
-  border: 1px solid hsl(var(--rule));
+  background: hsl(var(--surface-control));
+  color: hsl(var(--content-primary));
+  border: 0;
   border-radius: var(--radius-md);
   cursor: pointer;
   transition: background-color var(--duration-ui) var(--ease-out),
-    border-color var(--duration-ui) var(--ease-out),
     color var(--duration-ui) var(--ease-out),
-    transform 80ms var(--ease-out);
+    transform var(--duration-press) var(--ease-out);
 }
-.preset__l { font-size: 15px; font-weight: 600; line-height: 1.2; }
+.preset__l { font-size: var(--text-md); font-weight: 600; line-height: 1.2; }
 .preset__s {
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: var(--text-sm);
   line-height: 1.2;
-  color: hsl(var(--muted));
+  color: hsl(var(--content-secondary));
   overflow-wrap: anywhere;
   max-width: 100%;
 }
-.preset--on { background: hsl(var(--accent)); color: hsl(var(--accent-fg)); border-color: transparent; cursor: default; }
-.preset--on .preset__s { color: hsl(var(--accent-fg)); opacity: 0.8; }
+.preset--on { background: hsl(var(--accent-fill)); color: hsl(var(--content-on-accent)); cursor: default; }
+.preset--on .preset__s { color: hsl(var(--content-on-accent)); opacity: 0.85; }
 .preset[disabled]:not(.preset--on) { opacity: 0.45; cursor: default; }
 .preset:active:not([disabled]):not(.preset--on) { transform: scale(0.97); }
 .preset[disabled] { cursor: default; }
@@ -998,8 +992,8 @@ button, input, textarea, select { touch-action: manipulation; }
   border-color: transparent;
 }
 .btn.btn--quiet.marked {
-  background: var(--accent-tint);
-  color: hsl(var(--accent-text));
+  background: hsl(var(--accent-fill));
+  color: hsl(var(--content-on-accent));
   border-color: transparent;
   box-shadow: none;
 }
@@ -1995,16 +1989,18 @@ button, input, textarea, select { touch-action: manipulation; }
 .grinder {
   display: flex;
   align-items: center;
-  gap: 16px;
-  width: 100%;
+  gap: var(--space-6);
+  width: calc(100% + 2 * var(--space-4));
   min-height: 60px;
-  padding: 10px 0;
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-4);
   font: inherit;
   text-align: left;
-  color: hsl(var(--fg));
+  color: hsl(var(--content-primary));
   background: transparent;
   border: 0;
-  border-bottom: var(--rule-w) solid hsl(var(--rule));
+  border-bottom: var(--rule-w) solid hsl(var(--border-default));
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: color var(--duration-ui) var(--ease-out), background-color var(--duration-ui) var(--ease-out);
 }

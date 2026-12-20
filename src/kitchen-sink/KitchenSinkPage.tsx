@@ -5,8 +5,10 @@ import { ComponentsSection } from "./ComponentsSection";
 import { IconsSection } from "./IconsSection";
 import "./KitchenSink.css";
 import { MotionSection } from "./MotionSection";
+import { PresetCardPrototypesSection } from "./PresetCardPrototypesSection";
 import { RateShotPrototypesSection } from "./RateShotPrototypesSection";
 import { ShapeSection } from "./ShapeSection";
+import { TabNavPrototypesSection } from "./TabNavPrototypesSection";
 import { TogetherSection } from "./TogetherSection";
 import { TypeSection } from "./TypeSection";
 
@@ -47,7 +49,9 @@ export function KitchenSinkPage() {
           <a href="#icons">Icons</a>
           <a href="#components">Components</a>
           <a href="#bean-trigger-prototypes">Coffee selector</a>
+          <a href="#preset-card-prototypes">Preset cards</a>
           <a href="#rate-shot-prototypes">Rate shot</a>
+          <a href="#tab-nav-prototypes">Tab nav</a>
           <a href="#together">In Context</a>
         </nav>
         <div className="seg" role="group" aria-label="Theme">
@@ -78,7 +82,9 @@ export function KitchenSinkPage() {
         <IconsSection />
         <ComponentsSection />
         <BeanTriggerPrototypesSection />
+        <PresetCardPrototypesSection />
         <RateShotPrototypesSection />
+        <TabNavPrototypesSection />
         <TogetherSection />
       </main>
     </div>
