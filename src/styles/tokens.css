@@ -1,0 +1,200 @@
+/* Generated from DESIGN.md by scripts/ds-theme.ts — do not edit by hand. */
+
+:root {
+  /* Semantic color roles (bare HSL triples; wrap with hsl(var(--token))) */
+  --surface-page: 0 0% 100%;
+  --surface-sunken: 0 0% 96%;
+  --surface-panel: 0 0% 100%;
+  --surface-control: 0 0% 96%;
+  --surface-selected: 0 0% 100%;
+  --content-primary: 0 0% 15%;
+  --content-secondary: 0 0% 40%;
+  --content-on-accent: 0 0% 100%;
+  --border-default: 0 0% 85%;
+  --border-strong: 0 0% 77%;
+  --accent-fill: 235 100% 61%;
+  --accent-hover: 235 66% 48%;
+  --accent-text: 235 100% 61%;
+  --status-danger: 9 69% 45%;
+  --status-warn: 47 98% 50%;
+  --status-ok: 146 100% 33%;
+  --chart-pressure: 9 69% 45%;
+  --chart-flow: 235 100% 61%;
+  --chart-weight: 146 100% 33%;
+
+  /* Effects */
+  --wash-hover: rgba(0, 0, 0, 0.04);
+  --wash-press: rgba(0, 0, 0, 0.07);
+  --shadow-active: 0 2px 8px rgba(0, 0, 0, 0.12);
+
+  /* Deprecated aliases (kept for existing selectors; use semantic roles in new code) */
+  --bg: var(--surface-page);
+  --surface: var(--surface-sunken);
+  --faint: var(--surface-control);
+  --fg: var(--content-primary);
+  --muted: var(--content-secondary);
+  --rule: var(--border-default);
+  --rule-strong: var(--border-strong);
+  --accent: var(--accent-fill);
+  --accent-fg: var(--content-on-accent);
+  --danger: var(--status-danger);
+  --warn: var(--status-warn);
+  --ok: var(--status-ok);
+  --ch-pressure: var(--chart-pressure);
+  --ch-flow: var(--chart-flow);
+  --ch-weight: var(--chart-weight);
+  --veil: var(--wash-hover);
+  --veil-strong: var(--wash-press);
+  --shadow-btn: var(--shadow-active);
+
+  /* Typography */
+  --font-sans: "Geist", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-title: Allo, var(--font-sans);
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-ui: 13px;
+  --text-body: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-readout-sm: 22px;
+  --text-readout: 44px;
+
+  /* Spacing */
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 12px;
+  --space-6: 16px;
+  --space-7: 20px;
+  --space-8: 28px;
+
+  /* Layout & layers */
+  --rule-w: 1px;
+  --gutter: 16px;
+  --band: 16px;
+  --hit: 44px;
+  --sheet: 100%;
+  --z-modal: 200;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* Motion */
+  --duration-press: 80ms;
+  --duration-ui: 160ms;
+  --duration-overlay: 180ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  color-scheme: light;
+}
+
+@media only screen and (-webkit-min-device-pixel-ratio: 2), only screen and (min-resolution: 192dpi) {
+  :root { --rule-w: 0.5px; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface-page: 225 10% 6%;
+    --surface-sunken: 225 9% 10%;
+    --surface-panel: 225 9% 8%;
+    --surface-control: 225 8% 14%;
+    --surface-selected: 225 7% 17%;
+    --content-primary: 220 10% 95%;
+    --content-secondary: 220 6% 70%;
+    --content-on-accent: 0 0% 100%;
+    --border-default: 225 6% 19%;
+    --border-strong: 225 6% 28%;
+    --accent-fill: 235 100% 61%;
+    --accent-hover: 235 100% 67%;
+    --accent-text: 234 100% 74%;
+    --status-danger: 9 76% 62%;
+    --status-warn: 47 95% 58%;
+    --status-ok: 146 72% 48%;
+    --chart-pressure: 9 76% 62%;
+    --chart-flow: 234 100% 74%;
+    --chart-weight: 146 72% 48%;
+    --wash-hover: rgba(255, 255, 255, 0.05);
+    --wash-press: rgba(255, 255, 255, 0.09);
+    --shadow-active: 0 2px 10px rgba(0, 0, 0, 0.35);
+    --elevation-edge: inset 0 0 0 1px rgb(255 255 255 / 0.085);
+    --bg: var(--surface-page);
+    --surface: var(--surface-sunken);
+    --faint: var(--surface-control);
+    --panel: var(--surface-panel);
+    --control: var(--surface-control);
+    --selected: var(--surface-selected);
+    --selected-text: var(--content-primary);
+    --edge: var(--elevation-edge);
+    --fg: var(--content-primary);
+    --muted: var(--content-secondary);
+    --rule: var(--border-default);
+    --rule-strong: var(--border-strong);
+    --accent: var(--accent-fill);
+    --accent-fg: var(--content-on-accent);
+    --danger: var(--status-danger);
+    --warn: var(--status-warn);
+    --ok: var(--status-ok);
+    --ch-pressure: var(--chart-pressure);
+    --ch-flow: var(--chart-flow);
+    --ch-weight: var(--chart-weight);
+    --veil: var(--wash-hover);
+    --veil-strong: var(--wash-press);
+    --shadow-btn: var(--shadow-active);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --surface-page: 225 10% 6%;
+  --surface-sunken: 225 9% 10%;
+  --surface-panel: 225 9% 8%;
+  --surface-control: 225 8% 14%;
+  --surface-selected: 225 7% 17%;
+  --content-primary: 220 10% 95%;
+  --content-secondary: 220 6% 70%;
+  --content-on-accent: 0 0% 100%;
+  --border-default: 225 6% 19%;
+  --border-strong: 225 6% 28%;
+  --accent-fill: 235 100% 61%;
+  --accent-hover: 235 100% 67%;
+  --accent-text: 234 100% 74%;
+  --status-danger: 9 76% 62%;
+  --status-warn: 47 95% 58%;
+  --status-ok: 146 72% 48%;
+  --chart-pressure: 9 76% 62%;
+  --chart-flow: 234 100% 74%;
+  --chart-weight: 146 72% 48%;
+  --wash-hover: rgba(255, 255, 255, 0.05);
+  --wash-press: rgba(255, 255, 255, 0.09);
+  --shadow-active: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --elevation-edge: inset 0 0 0 1px rgb(255 255 255 / 0.085);
+  --bg: var(--surface-page);
+  --surface: var(--surface-sunken);
+  --faint: var(--surface-control);
+  --panel: var(--surface-panel);
+  --control: var(--surface-control);
+  --selected: var(--surface-selected);
+  --selected-text: var(--content-primary);
+  --edge: var(--elevation-edge);
+  --fg: var(--content-primary);
+  --muted: var(--content-secondary);
+  --rule: var(--border-default);
+  --rule-strong: var(--border-strong);
+  --accent: var(--accent-fill);
+  --accent-fg: var(--content-on-accent);
+  --danger: var(--status-danger);
+  --warn: var(--status-warn);
+  --ok: var(--status-ok);
+  --ch-pressure: var(--chart-pressure);
+  --ch-flow: var(--chart-flow);
+  --ch-weight: var(--chart-weight);
+  --veil: var(--wash-hover);
+  --veil-strong: var(--wash-press);
+  --shadow-btn: var(--shadow-active);
+  color-scheme: dark;
+}

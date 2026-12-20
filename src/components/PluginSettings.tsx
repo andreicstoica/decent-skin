@@ -1,4 +1,4 @@
-import { UpdateRow } from "./UpdateRow";
+import { UpdateRow } from "./ui/UpdateRow";
 import { useId, useState, type FormEvent } from "react";
 import { restUrl } from "../api/gateway";
 import {
@@ -14,7 +14,7 @@ import {
   type PluginSettingSchema,
   type PluginSettingsValues,
 } from "../api/usePlugins";
-import { InUseBadge } from "./InUseBadge";
+import { InUseBadge } from "./ui/InUseBadge";
 
 function PluginSettingsForm({ plugin }: { plugin: PluginRecord }) {
   const baseId = useId();

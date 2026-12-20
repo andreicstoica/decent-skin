@@ -1,7 +1,7 @@
 import { memo, useId, useMemo, useState, type ReactNode } from "react";
 import type { Workflow } from "../api/useWorkflow";
 import type { TracePoint } from "../api/useShotTrace";
-import { ShotChart } from "./ShotChart";
+import { ShotChart } from "./ui/ShotChart";
 import { ghostMatch, graphProfile } from "./shotGraph";
 import { useShotHorizon } from "./useShotHorizon";
 import { useGhostShot } from "./useGhostShot";

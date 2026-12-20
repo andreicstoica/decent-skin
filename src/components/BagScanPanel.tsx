@@ -2,7 +2,7 @@ import { restUrl } from "../api/gateway";
 import { safeExternalUrl } from "../api/bagDossier";
 import type { BagCandidate, BagLookupStatus } from "../api/bagLookup";
 import type { PreparedPhoto } from "../api/imagePrep";
-import { CameraIcon, PhotoLibraryIcon } from "./icons";
+import { CameraIcon, PhotoLibraryIcon } from "./ui/icons";
 
 export type ScanPhase = "idle" | "preparing" | "reading" | "searching" | "done";
 

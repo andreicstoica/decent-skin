@@ -1,64 +1,308 @@
-# Cubby design rules
+---
+schema: design.md/v1
+name: Cubby
+modes: [light, dark]
+browser_floor:
+  chrome: 90
+  safari: 14
 
-Cubby is an instrument panel for a Decent espresso machine. It is calm and
-crisp: cobalt accent, hairline rules, 6 to 12px radii, tabular numbers, no
-decoration. It runs on a landscape tablet (1280x800) at arm's length, and on
-a phone (about 402px wide) through the QR link.
+primitives:
+  neutral:
+    "0": "0 0% 100%"
+    "50": "0 0% 96%"
+    "200": "0 0% 85%"
+    "300": "0 0% 77%"
+    "600": "0 0% 40%"
+    "900": "0 0% 15%"
+  slate:
+    "50": "220 10% 95%"
+    "300": "220 6% 70%"
+    "700": "225 6% 28%"
+    "750": "225 6% 19%"
+    "800": "225 7% 17%"
+    "850": "225 8% 14%"
+    "900": "225 9% 10%"
+    "925": "225 9% 8%"
+    "950": "225 10% 6%"
+  cobalt:
+    "400": "234 100% 74%"
+    "450": "235 100% 67%"
+    "500": "235 100% 61%"
+    "600": "235 66% 48%"
+  vermilion:
+    "400": "9 76% 62%"
+    "600": "9 69% 45%"
+  amber:
+    "400": "47 95% 58%"
+    "500": "47 98% 50%"
+  emerald:
+    "400": "146 72% 48%"
+    "600": "146 100% 33%"
 
-Read the topic file for the task you are doing. Each one traces to code.
+roles:
+  color:
+    surface-page:
+      light: neutral.0
+      dark: slate.950
+    surface-sunken:
+      light: neutral.50
+      dark: slate.900
+    surface-panel:
+      light: neutral.0
+      dark: slate.925
+    surface-control:
+      light: neutral.50
+      dark: slate.850
+    surface-selected:
+      light: neutral.0
+      dark: slate.800
+    content-primary:
+      light: neutral.900
+      dark: slate.50
+    content-secondary:
+      light: neutral.600
+      dark: slate.300
+    content-on-accent:
+      light: neutral.0
+      dark: neutral.0
+    border-default:
+      light: neutral.200
+      dark: slate.750
+    border-strong:
+      light: neutral.300
+      dark: slate.700
+    accent-fill:
+      light: cobalt.500
+      dark: cobalt.500
+    accent-hover:
+      light: cobalt.600
+      dark: cobalt.450
+    accent-text:
+      light: cobalt.500
+      dark: cobalt.400
+    status-danger:
+      light: vermilion.600
+      dark: vermilion.400
+    status-warn:
+      light: amber.500
+      dark: amber.400
+    status-ok:
+      light: emerald.600
+      dark: emerald.400
+    chart-pressure:
+      light: vermilion.600
+      dark: vermilion.400
+    chart-flow:
+      light: cobalt.500
+      dark: cobalt.400
+    chart-weight:
+      light: emerald.600
+      dark: emerald.400
 
-| File | Read it when you |
-| --- | --- |
-| [docs/design/tokens.md](docs/design/tokens.md) | pick a color, radius, font, or z-index |
-| [docs/design/layout.md](docs/design/layout.md) | space, align, or size anything, or touch a breakpoint |
-| [docs/design/controls.md](docs/design/controls.md) | add a button, toggle, stepper, preset, tag, or field |
-| [docs/design/motion.md](docs/design/motion.md) | add a transition, press state, or overlay |
+  effects:
+    wash-hover:
+      light: "rgba(0, 0, 0, 0.04)"
+      dark: "rgba(255, 255, 255, 0.05)"
+    wash-press:
+      light: "rgba(0, 0, 0, 0.07)"
+      dark: "rgba(255, 255, 255, 0.09)"
+    shadow-active:
+      light: "0 2px 8px rgba(0, 0, 0, 0.12)"
+      dark: "0 2px 10px rgba(0, 0, 0, 0.35)"
+    elevation-edge:
+      dark: "inset 0 0 0 1px rgb(255 255 255 / 0.085)"
 
-## Rules that apply everywhere
+  deprecated:
+    bg:
+      target: surface-page
+      modes: [light, dark]
+    surface:
+      target: surface-sunken
+      modes: [light, dark]
+    faint:
+      target: surface-control
+      modes: [light, dark]
+    panel:
+      target: surface-panel
+      modes: [dark]
+    control:
+      target: surface-control
+      modes: [dark]
+    selected:
+      target: surface-selected
+      modes: [dark]
+    selected-text:
+      target: content-primary
+      modes: [dark]
+    edge:
+      target: elevation-edge
+      modes: [dark]
+    fg:
+      target: content-primary
+      modes: [light, dark]
+    muted:
+      target: content-secondary
+      modes: [light, dark]
+    rule:
+      target: border-default
+      modes: [light, dark]
+    rule-strong:
+      target: border-strong
+      modes: [light, dark]
+    accent:
+      target: accent-fill
+      modes: [light, dark]
+    accent-fg:
+      target: content-on-accent
+      modes: [light, dark]
+    danger:
+      target: status-danger
+      modes: [light, dark]
+    warn:
+      target: status-warn
+      modes: [light, dark]
+    ok:
+      target: status-ok
+      modes: [light, dark]
+    ch-pressure:
+      target: chart-pressure
+      modes: [light, dark]
+    ch-flow:
+      target: chart-flow
+      modes: [light, dark]
+    ch-weight:
+      target: chart-weight
+      modes: [light, dark]
+    veil:
+      target: wash-hover
+      modes: [light, dark]
+    veil-strong:
+      target: wash-press
+      modes: [light, dark]
+    shadow-btn:
+      target: shadow-active
+      modes: [light, dark]
 
-1. **Tokens only.** Colors come from `hsl(var(--token))` in `src/index.css`.
-   Never write a hex, `rgb()`, or named color in a component. A raw value
-   breaks dark mode, because only the tokens are redefined there.
-2. **Reuse the shared classes.** A new button is `.btn`, not a new
-   `.feature-btn`. If a shared class is one size off, add one scoped rule
-   (see `.clean .btn` in `src/components/CleaningWizard.css`). A duplicated
-   button class drifts within one release.
-3. **Touch targets are at least 44px** (`--hit`). The tablet is used with wet
-   hands, mid-shot. Small text is fine; small targets are not.
-4. **Geist for UI, Allo for names and headings.** Use `.num` for tabular
-   Geist digits and `.lbl` for secondary labels. Keep units with their
-   values. Allo belongs to the shared title selectors in `src/index.css`.
-   Live readings change every 100ms and need stable digit widths.
-5. **Browser floor is Chrome 90 and Safari 14.** No `oklch`, `color-mix`,
-   `:has()`, CSS nesting, `text-wrap`, container queries, or
-   `@starting-style`. The header of `src/index.css` lists what is allowed.
-6. **Machine state wins over decoration.** Anything that controls the pump
-   (Stop, cleaning steps) gets the largest target on screen and stays
-   visible while the machine runs.
-7. **Durations: "5 sec" in sentences, "5s" in tight spots** (labels,
-   buttons, titles, readouts, preset summaries). A space in a narrow pill
-   wraps or truncates the unit away from its number.
-8. **Phone rules live only in the `max-width: 760px` and `640px` blocks** at
-   the end of `src/index.css`. Do not change tablet layout to fix the phone.
+  font:
+    font-sans: '"Geist", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif'
+    font-title: "Allo, var(--font-sans)"
+    font-mono: '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace'
 
-## Tablet hierarchy
+  text:
+    text-xs: "11px"
+    text-sm: "12px"
+    text-ui: "13px"
+    text-body: "14px"
+    text-md: "16px"
+    text-lg: "20px"
+    text-readout-sm: "22px"
+    text-readout: "44px"
 
-- Align the coffee name and muted roaster on one left edge. Put All Shots
-  and the timestamp above the shot summary. Lead with actual dose, yield,
-  time and ratio. Keep targets in the secondary row.
-- Keep controls on `--control`, the deck on `--panel` and neutral selections
-  on `--selected` with the shared `--edge`. System and manual dark mode
-  share the same token values. See [tokens](docs/design/tokens.md) for light fallbacks.
-- Use `ShotChart` for live pulls and saved shots. Label sustained pump
-  targets in bar or mL/s when space permits. Leave measured lines solid
-  and the ghost faint. A scale reading of zero requires a connected scale.
+  space:
+    space-1: "2px"
+    space-2: "4px"
+    space-3: "6px"
+    space-4: "8px"
+    space-5: "12px"
+    space-6: "16px"
+    space-7: "20px"
+    space-8: "28px"
 
-Run `npm run check:design` for the typography and theme checks in
-`scripts/check-design.mjs`. Both lint and the test suite run this check.
-Add a regression case in `tests/checkDesign.test.ts` for each new constraint.
+  layout:
+    rule-w: "1px"
+    rule-w-retina: "0.5px"
+    gutter: "16px"
+    band: "16px"
+    hit: "44px"
+    sheet: "100%"
+    z-modal: "200"
 
-## Before you ship UI
+  radius:
+    radius-sm: "6px"
+    radius-md: "8px"
+    radius-lg: "12px"
 
-- Check 1280x800 and 402x874 with light and dark theme.
-- Check the state with no data ("—"), the long name, and the error line.
+  motion:
+    duration-press: "80ms"
+    duration-ui: "160ms"
+    duration-overlay: "180ms"
+    ease-out: "cubic-bezier(0.23, 1, 0.32, 1)"
+    ease-in-out: "cubic-bezier(0.77, 0, 0.175, 1)"
+---
+
+# Cubby Design System
+
+Cubby is an instrument panel for a Decent espresso machine: calm, crisp, cobalt accent, hairline rules, 6–12px radii, tabular numerals, no decoration. Built for a landscape tablet (1280×800) at arm's length and a phone (~402px) via QR link.
+
+**Generated theme:** `src/styles/tokens.css` (run `npm run ds:theme` after editing front matter).
+**Deep-dive guides:** [tokens](docs/design/tokens.md) · [layout](docs/design/layout.md) · [controls](docs/design/controls.md) · [motion](docs/design/motion.md)
+
+## Color Roles
+
+All color roles store bare HSL triples; wrap them with `hsl(var(--role))`. Never write raw hex, `rgb()`, or `hsl()` literals outside `src/styles/tokens.css` (exceptions: `.scrim`, `.sleep*`, `QrModal.tsx`).
+
+- **surface-page**: Main page, modal body, and light-mode active tab ground.
+  - Use: `body`, `.modal`, `.tab--on` (light).
+- **surface-sunken**: Recessed controls, inputs, tracks, and disabled buttons.
+  - Use: `.field__in`, `.search`, `.seg`, `.modebar`, disabled `.btn`.
+- **surface-panel**: Tablet deck and top bar ground.
+  - Use: `.deck`, `.topbar`.
+- **surface-control**: Borderless control surfaces on the Brew deck and quiet badge fills.
+  - Use: `.brew .fav`, `.brew .step`, `.preset`, `.tag`, `.alert`.
+- **surface-selected**: Neutral selected tab or segment fill.
+  - Use: `.tab--on`, `.modebar__b--on`, `.settings .seg__b--on` (dark).
+- **content-primary**: Primary text, headings, and live measurements.
+  - Use: Body copy, `.row__title`, `.read__v`, headings.
+- **content-secondary**: Secondary labels, units, hints, and metadata.
+  - Use: `.lbl`, `.row__sub`, timestamps, placeholders.
+- **content-on-accent**: Text and icons sitting on `--accent-fill` or `--status-danger`.
+  - Use: `.btn`, `.fav--on`, `.preset--on`, `.btn--danger`, `.alert--urgent`.
+- **border-default**: Hairline dividers, section rules, and resting control borders.
+  - Use: `border-bottom` rules, `.field`, `.fav`, `.preset`, `.modal`.
+- **border-strong**: Higher-contrast quiet button borders and hover borders.
+  - Use: `.btn--quiet`, `.tab--on` ring, `.roaster__h`.
+- **accent-fill** / **accent-hover**: Primary cobalt fill and pointer hover fill.
+  - Use: Single primary `.btn`, applied `.fav--on`/`.preset--on`, running `.mode--on`.
+  - Avoid: Using `--accent-fill` for text. It fails 4.5:1 contrast in dark mode; use `--accent-text`.
+- **accent-text**: Accent text, focus outlines, and in-use/marked flags.
+  - Use: Links, `InUseBadge`, `.marked`, `.pin--on`, `:focus-visible` outlines.
+- **status-danger**: Destructive actions, machine stop controls, and error text.
+  - Use: Stop buttons, `.btn--danger`, `.err`, `.alert--urgent`.
+- **status-warn** / **status-ok**: Machine state indicators only (low water, ready/confirmed).
+  - Use: `.meter--low`, `.status--ready`.
+  - Avoid: Decorative color accents. Use `--content-secondary` or `--accent-text` instead.
+- **chart-pressure** / **chart-flow** / **chart-weight**: Telemetry chart channels.
+  - Use: `ShotChart`, `BrewGraph`, `ProfileSpark`, readout channel values.
+  - Avoid: Using `--status-danger`/`--accent-fill`/`--status-ok` in charts; keep `--chart-*` independent.
+- **wash-hover** / **wash-press**: Subtle hover and `:active` press washes.
+- **elevation-edge** / **shadow-active**: Dark-mode 1px inset hairline (`--elevation-edge`) and running `.mode--on` shadow (`--shadow-active`).
+  - Avoid: Drop shadows on cards, modals, or resting buttons; use hairline `--border-default`.
+
+## Type, Space, Radius & Motion
+
+- **Fonts**: `--font-sans` (Geist) for UI, labels, and `.num` tabular digits; `--font-title` (Allo) only on shared title selectors in `src/index.css`; `--font-mono` for `.qr__url`.
+- **Type scale**: `--text-xs` (11px), `--text-sm` (12px), `--text-ui` (13px), `--text-body` (14px), `--text-md` (16px, iOS input floor), `--text-lg` (20px), `--text-readout-sm` (22px), `--text-readout` (44px).
+- **Spacing**: `--space-1` (2px) through `--space-8` (28px), plus `--gutter` (16px), `--band` (16px), and minimum touch target `--hit` (44px).
+- **Radii**: `--radius-sm` (6px, tags/inputs), `--radius-md` (8px, buttons/presets), `--radius-lg` (12px, cards/modals).
+- **Motion**: `--duration-press` (80ms), `--duration-ui` (160ms), `--duration-overlay` (180ms) with `--ease-out` or `--ease-in-out`. Animate only `transform` and `opacity`; never `transition: all`.
+
+## Components
+
+Reusable design-system primitives live in:
+
+- `src/components/ui`
+
+Every component in this folder has a sibling `<name>.meta.ts` file describing when not to use it, numeric limits, and canonical examples.
+
+## Core Constraints
+
+1. **Browser floor is Chrome 90 / Safari 14.** No `oklch()`, `color-mix()`, `:has()`, CSS nesting, `text-wrap`, `@container`, `@starting-style`, or `light-dark()`.
+2. **Touch targets ≥ 44px (`--hit`)** for wet-hand tablet use.
+3. **Machine state wins over decoration.** Pump stop controls stay largest and visible while running.
+4. **Durations:** `"5 sec"` in sentences, `"5s"` in tight labels/pills/readouts.
+5. **Phone overrides** live only in the `max-width: 760px` and `640px` blocks at the end of `src/index.css`.
+
+## Before Shipping UI
+
+- Check 1280×800 and 402×874 in both light and dark themes, plus empty (`"—"`), long-name, and error states.
 - Run `npm run lint && npm run build && npm test`.

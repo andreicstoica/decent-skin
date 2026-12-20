@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { clamp, round, type Range } from "./nudge";
+import { clamp, round, type Range } from "../nudge";
 import "./NumberSlider.css";
 
 const MAX_STRETCH_PX = 28;

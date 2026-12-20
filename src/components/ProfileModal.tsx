@@ -2,9 +2,9 @@ import { useEffect, useId, useRef } from "react";
 import type { ProfileRecord } from "../api/useProfiles";
 import { factsOf, shortName, styleOf } from "../api/profileStyle";
 import { MAX_FAVORITES } from "../api/useFavorites";
-import { ProfileGraph } from "./ProfileSpark";
-import { StarIcon } from "./icons";
-import { InUseBadge } from "./InUseBadge";
+import { ProfileGraph } from "./ui/ProfileSpark";
+import { StarIcon } from "./ui/icons";
+import { InUseBadge } from "./ui/InUseBadge";
 
 const fmt = (n: number | undefined, places = 1) => (n === undefined ? "—" : n.toFixed(places));
 

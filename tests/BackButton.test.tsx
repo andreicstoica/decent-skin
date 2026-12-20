@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { BackButton } from "../src/components/BackButton.tsx";
+import { BackButton } from "../src/components/ui/BackButton.tsx";
 import { ShotDetailView } from "../src/views/ShotDetailView.tsx";
 import { fakeGateway, queryWrapper } from "./support/gateway.ts";
 

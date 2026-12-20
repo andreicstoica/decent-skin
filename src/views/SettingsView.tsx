@@ -20,9 +20,9 @@ import { DeviceSettings } from "../components/DeviceSettings";
 import { PluginSettings } from "../components/PluginSettings";
 import { CUBBY_VERSION, installedVersionNote } from "../api/skinVersion";
 import { WakeSchedules } from "../components/WakeSchedules";
-import { UpdateRow } from "../components/UpdateRow";
-import { InUseBadge } from "../components/InUseBadge";
-import { NumberSlider } from "../components/NumberSlider";
+import { UpdateRow } from "../components/ui/UpdateRow";
+import { InUseBadge } from "../components/ui/InUseBadge";
+import { NumberSlider } from "../components/ui/NumberSlider";
 
 declare global {
   interface Window {
