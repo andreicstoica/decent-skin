@@ -126,7 +126,7 @@ function asModeMap(value: YamlNode | undefined, label: string): Record<string, M
 }
 
 function parseComponentDirs(markdownBody: string): string[] {
-  const match = markdownBody.match(/^##\s+Components\s*\r?\n([\s\S]*?)(?=\r?\n##\s+|$)/m);
+  const match = markdownBody.match(/(?:^|\r?\n)##\s+Components\s*\r?\n([\s\S]*?)(?=\r?\n##\s+|$)/);
   if (!match) return [];
   const section = match[1] ?? "";
   const dirs: string[] = [];

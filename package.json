@@ -9,8 +9,10 @@
     "dev:mock": "vite --mode mock --port 5193",
     "build": "tsc -b && vite build",
     "ds:theme": "node scripts/ds-theme.ts",
+    "ds:validate": "node scripts/ds-validate.ts",
+    "ds:validate:ci": "node scripts/ds-validate.ts --ci",
     "check:design": "node scripts/check-design.mjs",
-    "lint": "oxlint && node scripts/check-design.mjs",
+    "lint": "oxlint && node scripts/check-design.mjs && node scripts/ds-validate.ts",
     "test": "vitest run",
     "preview": "vite preview"
   },
