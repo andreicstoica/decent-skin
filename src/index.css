@@ -683,7 +683,8 @@ button, input, textarea, select { touch-action: manipulation; }
   font-weight: 600;
   color: hsl(var(--content-primary));
 }
-.scale-setup__unit {
+.scale-setup__unit,
+.stepper__unit {
   font-weight: 400;
   color: hsl(var(--content-secondary));
 }

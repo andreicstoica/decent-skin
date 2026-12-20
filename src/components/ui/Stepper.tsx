@@ -76,6 +76,7 @@ function useHoldRepeat(action: (() => void) | undefined) {
 export function Stepper({
   label,
   value,
+  unit,
   less,
   more,
   onLess,
@@ -85,6 +86,7 @@ export function Stepper({
 }: {
   label: React.ReactNode;
   value: string;
+  unit?: string;
   less: string;
   more: string;
   onLess?: () => void;
@@ -94,6 +96,12 @@ export function Stepper({
 }) {
   const lessHold = useHoldRepeat(onLess);
   const moreHold = useHoldRepeat(onMore);
+  const content = (
+    <>
+      {value}
+      {unit && <span className="stepper__unit"> {unit}</span>}
+    </>
+  );
 
   return (
     <div className={`dial ${ruled ? "dial--ruled" : ""}`}>
@@ -110,10 +118,10 @@ export function Stepper({
         </button>
         {onTapValue ? (
           <button type="button" className="dial__v num stepper__v stepper__v--tap" onClick={onTapValue}>
-            {value}
+            {content}
           </button>
         ) : (
-          <span className="dial__v num stepper__v">{value}</span>
+          <span className="dial__v num stepper__v">{content}</span>
         )}
         <button
           type="button"
