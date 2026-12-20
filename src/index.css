@@ -184,8 +184,8 @@ button, input, textarea, select { touch-action: manipulation; }
   max-height: 72px;
   padding: 4px var(--gutter);
   padding-top: max(4px, env(safe-area-inset-top));
-  background: hsl(var(--surface));
-  border-bottom: var(--rule-w) solid hsl(var(--rule));
+  background: hsl(var(--surface-panel));
+  border-bottom: var(--rule-w) solid hsl(var(--border-default));
   /* The takeover snaps the layout and fades only: animating height here would
      relayout every frame just as the live chart starts streaming. */
   opacity: 1;
