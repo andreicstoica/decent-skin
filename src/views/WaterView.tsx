@@ -126,7 +126,12 @@ export function Cleaning({
             onClick={() => markCleaned.mutate()}
             disabled={markCleaned.isPending || shotsSinceClean === 0}
           >
-            {markCleaned.isPending ? "Saving…" : "Mark cleaned"}
+            <span className="btn__stack">
+              <span className={markCleaned.isPending ? "btn__slot--hidden" : undefined}>Mark cleaned</span>
+              <span className={markCleaned.isPending ? undefined : "btn__slot--hidden"} aria-hidden={!markCleaned.isPending}>
+                Saving…
+              </span>
+            </span>
           </button>
         </div>
       </div>

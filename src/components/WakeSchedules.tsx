@@ -116,7 +116,17 @@ export function WakeSchedules() {
               </span>
             </span>
             <button type="submit" className="btn btn--compact" disabled={!time || change.isPending}>
-              {change.isPending && change.variables.kind === "add" ? "Adding…" : "Add schedule"}
+              <span className="btn__stack">
+                <span className={change.isPending && change.variables.kind === "add" ? "btn__slot--hidden" : undefined}>
+                  Add schedule
+                </span>
+                <span
+                  className={change.isPending && change.variables.kind === "add" ? undefined : "btn__slot--hidden"}
+                  aria-hidden={!(change.isPending && change.variables.kind === "add")}
+                >
+                  Adding…
+                </span>
+              </span>
             </button>
           </form>
           <p className="row__sub">Uses the Decaid device’s local time.</p>

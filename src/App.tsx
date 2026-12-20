@@ -219,6 +219,7 @@ export default function App() {
               type="button"
               key={t}
               className={`tab ${t === tab ? "tab--on" : ""}`}
+              data-label={t}
               aria-current={t === tab ? "page" : undefined}
               onClick={() => go(t)}
             >

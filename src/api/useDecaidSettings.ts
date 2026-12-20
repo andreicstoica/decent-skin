@@ -65,6 +65,10 @@ function resource<TRead, TWrite = Partial<TRead>>(key: string, path: string) {
             body: JSON.stringify(patch),
           });
           if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
+          // Server confirmed the write; update cached value before onSettled clears slider drafts.
+          client.setQueryData<TRead | null>([key], (prev) =>
+            prev ? ({ ...prev, ...(patch as Partial<TRead>) } as TRead) : prev,
+          );
         },
         onSuccess: () => client.invalidateQueries({ queryKey: [key] }),
       });

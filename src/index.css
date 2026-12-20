@@ -211,7 +211,8 @@ button, input, textarea, select { touch-action: manipulation; }
 
 .tab {
   position: relative;
-  display: flex;
+  display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   font: inherit;
@@ -228,6 +229,16 @@ button, input, textarea, select { touch-action: manipulation; }
   transition: color var(--duration-ui) var(--ease-out),
     background-color var(--duration-ui) var(--ease-out),
     transform var(--duration-press) var(--ease-out);
+}
+/* Reserve bold width so switching tabs never shifts sibling positions. */
+.tab::after {
+  content: attr(data-label);
+  font-weight: 600;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
 }
 /* Current page: quiet grey pill with no outer track wrapper. */
 .tab--on { color: hsl(var(--content-primary)); font-weight: 600; background: hsl(var(--surface-control)); }
@@ -1022,6 +1033,9 @@ button, input, textarea, select { touch-action: manipulation; }
   box-shadow: none;
 }
 .btn--compact { min-height: var(--hit); padding: 0 12px; font-size: 12px; }
+.btn__stack { display: inline-grid; place-items: center; }
+.btn__stack > * { grid-area: 1 / 1; }
+.btn__slot--hidden { visibility: hidden; }
 .btn:is([disabled], [aria-disabled="true"]) {
   background: hsl(var(--surface-sunken));
   color: hsl(var(--content-secondary));
@@ -1983,6 +1997,7 @@ button, input, textarea, select { touch-action: manipulation; }
 .settings .field:last-child { border-bottom: 0; }
 .settings .group > p { margin: 10px 0 2px; }
 .setting-switch {
+  -webkit-appearance: none;
   appearance: none;
   flex: none;
   display: grid;
@@ -1997,15 +2012,25 @@ button, input, textarea, select { touch-action: manipulation; }
   grid-area: 1 / 1;
   border-radius: 14px;
 }
-.setting-switch::before { height: 26px; background: hsl(var(--rule-strong)); }
+.setting-switch::before { height: 26px; background-color: hsl(var(--surface-control)); }
 .setting-switch::after {
   width: 20px;
   height: 20px;
   margin-inline: 3px;
-  background: hsl(var(--accent-fg));
+  background-color: hsl(var(--content-on-accent));
+  transform: translateX(0);
 }
-.setting-switch:checked::before { background: hsl(var(--accent)); }
-.setting-switch:checked::after { justify-self: end; }
+.setting-switch:checked::before { background-color: hsl(var(--accent-fill)); }
+.setting-switch:checked::after { transform: translateX(20px); }
+@media (prefers-reduced-motion: no-preference) {
+  .setting-switch::before { transition: background-color var(--duration-overlay) var(--ease-out); }
+  .setting-switch::after { transition: transform var(--duration-overlay) var(--ease-out); }
+  .setting-switch:enabled:active::after {
+    transition-duration: var(--duration-press);
+    transform: translateX(2px) scaleX(1.2);
+  }
+  .setting-switch:enabled:checked:active::after { transform: translateX(18px) scaleX(1.2); }
+}
 .setting-switch:disabled { opacity: 0.5; cursor: default; }
 .setting-switch:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
 .settings .field > .seg { background: hsl(var(--surface)); border-color: transparent; }

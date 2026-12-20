@@ -42,7 +42,10 @@ export function useSaveSettings() {
     mutationFn: async (next: Partial<SkinSettings>) => {
       // Read fresh so a failed earlier read cannot write defaults over saved values.
       const current = await settingsQuery.queryFn();
-      await writeSkinStoreKey("settings", { ...current, ...next });
+      const merged = { ...current, ...next };
+      await writeSkinStoreKey("settings", merged);
+      // Server confirmed the write; update the cache before onSettled clears any slider draft.
+      client.setQueryData(["skin-settings"], merged);
     },
     onSuccess: () => client.invalidateQueries({ queryKey: ["skin-settings"] }),
   });

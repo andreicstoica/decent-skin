@@ -54,6 +54,7 @@ export function NumberSlider({
   const resetGesture = useRef(false);
   const [draft, setDraft] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const clearTapTimer = () => {
@@ -137,6 +138,7 @@ export function NumberSlider({
       range.min,
       range.max,
     );
+    setResetting(next !== shown && !prefersReducedMotion());
     pending.current = next;
     setDraft(next);
     onPreview?.(next);
@@ -151,6 +153,7 @@ export function NumberSlider({
     downAt.current = { x: event.clientX, y: event.clientY };
     moved.current = false;
     resetGesture.current = false;
+    setResetting(false);
     setDragging(true);
     if (visualRef.current) {
       visualRef.current.style.transition = "none";
@@ -232,7 +235,7 @@ export function NumberSlider({
         <label className={isField ? "row__title" : "lbl"} htmlFor={id}>
           {label}
         </label>
-        <output className="dial__v num" htmlFor={id}>
+        <output className={`dial__v num${dragging ? " slider__value--drag" : ""}`} htmlFor={id}>
           {display}
           {unit && shown !== undefined && !showLabel && <span className="slider__unit"> {unit}</span>}
         </output>
@@ -254,6 +257,7 @@ export function NumberSlider({
           disabled={locked}
           onChange={(event) => {
             if (locked) return;
+            setResetting(false);
             const raw = Number(event.currentTarget.value);
             const next = clamp(
               round(range.min + Math.round((raw - range.min) / range.step) * range.step, range.places),
@@ -290,9 +294,10 @@ export function NumberSlider({
         />
         <div
           ref={visualRef}
-          className="slider__visual"
+          className={`slider__visual${resetting ? " slider__visual--reset" : ""}`}
           aria-hidden="true"
           onTransitionEnd={(event) => {
+            if (event.propertyName === "left") setResetting(false);
             if (event.target === visualRef.current && !stretched.current) {
               clearStretchStyles();
             }
