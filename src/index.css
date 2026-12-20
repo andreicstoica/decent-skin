@@ -465,18 +465,17 @@ button, input, textarea, select { touch-action: manipulation; }
   color: hsl(var(--accent-fg));
 }
 
-/* Four equal segments in a sunken hardware bank. Active pane lights a subtle
-   top LED bar; a running mode takes the cobalt fill. */
+/* Four discrete soft mode pills (Vercel style). Active pane uses --accent-tint;
+   a running mode takes solid cobalt --accent-fill. */
 .modebar {
   flex: none;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 3px;
+  gap: var(--space-3);
   margin: 12px var(--gutter) 0;
-  padding: 3px;
-  background: hsl(var(--surface-sunken));
+  padding: 0;
+  background: transparent;
   border: 0;
-  border-radius: var(--radius-md);
 }
 .modebar__b {
   position: relative;
@@ -489,36 +488,20 @@ button, input, textarea, select { touch-action: manipulation; }
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  background: transparent;
+  background: hsl(var(--surface-control));
   color: hsl(var(--content-secondary));
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: background-color var(--duration-ui) var(--ease-out),
     color var(--duration-ui) var(--ease-out),
     transform var(--duration-press) var(--ease-out);
 }
-/* Current pane: elevated keycap with top LED indicator strip. Running: cobalt fill. */
+/* Current pane: soft accent-tinted pill. Running: solid cobalt fill. */
 .modebar__b--on {
-  background: hsl(var(--surface-selected));
-  color: hsl(var(--content-primary));
-  box-shadow: var(--shadow-active);
-}
-.modebar__b--on::after,
-.modebar__b--run::after {
-  content: "";
-  position: absolute;
-  top: 5px;
-  left: 50%;
-  width: 16px;
-  height: 3px;
-  transform: translateX(-50%);
-  border-radius: 2px;
-  background: hsl(var(--content-primary));
-  pointer-events: none;
-}
-.modebar__b--run::after {
-  background: hsl(var(--content-on-accent));
+  background: var(--accent-tint);
+  color: hsl(var(--accent-text));
+  font-weight: 600;
 }
 .modebar__b--run { background: hsl(var(--accent)); color: hsl(var(--accent-fg)); font-weight: 600; }
 .modebar__b:active { transform: scale(0.97); }

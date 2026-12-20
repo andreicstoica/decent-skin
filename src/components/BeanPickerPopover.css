@@ -72,8 +72,14 @@
 }
 
 .bean-picker__chev {
-  display: block;
+  display: grid;
+  place-items: center;
+  line-height: 0;
   transition: transform var(--duration-ui) var(--ease-out);
+}
+
+.bean-picker__chev svg {
+  display: block;
 }
 
 .bean-picker__trigger[aria-expanded="true"] .bean-picker__chev {
