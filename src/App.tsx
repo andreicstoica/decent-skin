@@ -14,7 +14,7 @@ import { useMaintenance } from "./api/useMaintenance";
 import { BrewView } from "./views/BrewView";
 import { ShotsView } from "./views/ShotsView";
 import { BeansView } from "./views/BeansView";
-import { SettingsView } from "./views/SettingsView";
+import { SettingsView, type SettingsSection } from "./views/SettingsView";
 import { ProfilesView } from "./views/ProfilesView";
 import { RateShotView } from "./views/RateShotView";
 import { SleepScreen } from "./components/SleepScreen";
@@ -144,6 +144,7 @@ export default function App() {
   useWorkflowEvents();
   const [launch] = useState(readLaunch);
   const [tab, setTab] = useState<Tab>(launch.tab);
+  const [settingsSection, setSettingsSection] = useState<SettingsSection | null>(null);
   const [powerRequest, setPowerRequest] = useState<"sleeping" | "idle" | null>(null);
   const [powerError, setPowerError] = useState<string | null>(null);
   // The deep-linked add form opens once; keep ?add=1 until it closes so a
@@ -152,7 +153,8 @@ export default function App() {
   const clearLaunchSearch = () => {
     if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
   };
-  const go = (t: Tab) => {
+  const go = (t: Tab, section: SettingsSection | null = null) => {
+    setSettingsSection(section);
     setAddPending(false);
     clearLaunchSearch();
     setTab(t);
@@ -216,7 +218,7 @@ export default function App() {
   useHeartbeat(resting);
   const pickProfiles = useMemo(() => () => go("Profiles"), []);
   const pickBeans = useMemo(() => () => go("Beans"), []);
-  const openSettings = useMemo(() => () => go("Settings"), []);
+  const openSettings = useMemo(() => () => go("Settings", "Maintenance"), []);
   const refillRequired = isRefillRequired(waterStatus, state);
 
   return (
@@ -258,7 +260,7 @@ export default function App() {
               </button>
             )}
             {maintenance.due && (
-              <button type="button" className="alert alert--tap" onClick={() => go("Settings")}>
+              <button type="button" className="alert alert--tap" onClick={openSettings}>
                 Clean due
               </button>
             )}
@@ -292,7 +294,8 @@ export default function App() {
       ) : tab === "Profiles" ? (
         <ProfilesView onOneOffLoaded={() => go("Brew")} />
       ) : tab === "Settings" ? (
-        <SettingsView state={state} tankFullMm={settings.tankFullMm} onCleaned={() => go("Brew")} />
+        <SettingsView state={state} tankFullMm={settings.tankFullMm} onCleaned={() => go("Brew")}
+          section={settingsSection} onSection={setSettingsSection} />
       ) : !hasSnapshot ? (
         <div className="panel">
           <div className="empty">

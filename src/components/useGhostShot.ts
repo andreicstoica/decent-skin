@@ -5,11 +5,11 @@ import { findGhostShot, type GhostMatch } from "./shotGraph";
 
 /** All requests are reads. Server filters reduce traffic, client checks remain
  * authoritative (including when an older gateway ignores a filter). */
-export function useGhostShot(match: GhostMatch | null, enabled: boolean, before: number) {
+export function useGhostShot(match: GhostMatch | null, before: number) {
   return useQuery({
     queryKey: ["shots", "ghost", match?.profile, match?.beanBatchId, before],
-    enabled: enabled && !!match,
-    staleTime: Infinity,
+    enabled: !!match,
+    staleTime: Number.isFinite(before) ? Infinity : 60_000,
     retry: 1,
     refetchOnWindowFocus: false,
     queryFn: ({ signal }) => findGhostShot(match!, before,

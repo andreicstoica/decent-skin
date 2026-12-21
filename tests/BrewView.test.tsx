@@ -29,6 +29,12 @@ function renderBrew(scaleWeight: number | null = null) {
 const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
 
 describe("BrewView pane after a group-head run", () => {
+  test("opening Flush does not select Custom while presets load", () => {
+    renderBrew();
+    fireEvent.click(screen.getByRole("button", { name: "Flush" }));
+    expect(pressed("Custom")).toBe("false");
+  });
+
   test("returns to Espresso after a flush started at the group head", () => {
     const { runs } = renderBrew();
     expect(pressed("Espresso")).toBe("true");
@@ -155,9 +161,10 @@ test("idle shows scale setup and planned channels, then restores live shot readi
   expect(screen.getByText("Pressure (bar)")).toBeTruthy();
   expect(screen.queryByText("Time s")).toBeNull();
   expect(screen.queryByText("Weight flow g/s")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Ghost comparison" })).toBeNull();
   runs("espresso", "pouring");
   expect(screen.getByText("Weight flow g/s")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Ghost comparison" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Ghost comparison" })).toBeNull();
   runs("idle");
   expect(screen.queryByText("Weight flow g/s")).toBeNull();
 });

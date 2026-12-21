@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "../api/gateway";
-import { useSaveSettings, useSettings } from "../api/useSettings";
+import { DEFAULTS, useSaveSettings, useSettings } from "../api/useSettings";
 import {
   useDecaidSettings,
   useMachineSettings,
@@ -23,6 +23,8 @@ import { WakeSchedules } from "../components/WakeSchedules";
 import { UpdateRow } from "../components/ui/UpdateRow";
 import { InUseBadge } from "../components/ui/InUseBadge";
 import { NumberSlider } from "../components/ui/NumberSlider";
+import { BackButton } from "../components/ui/BackButton";
+import { ChevronRightIcon, DevicesIcon, GaugeIcon, MaintenanceIcon, MoonIcon, PluginsIcon, SettingsIcon } from "../components/ui/icons";
 
 declare global {
   interface Window {
@@ -197,12 +199,13 @@ function PresenceSettings() {
   const save = useSavePresenceSettings();
   if (!data) return null;
   return (
-    <Group title="Presence">
+    <Group title="Sleep">
       <NumberSlider
         variant="field"
         label="Auto-sleep after"
         unit="min"
         value={data.sleepTimeoutMinutes}
+        defaultValue={30}
         range={{ min: 0, max: 240, step: 5, places: 0 }}
         zeroLabel="Off"
         disabled={save.isPending}
@@ -213,6 +216,7 @@ function PresenceSettings() {
           )
         }
       />
+      <p className="row__sub">Set auto-sleep to Off to keep the machine awake.</p>
       <Row
         label="Detect presence"
         control={({ id }) => (
@@ -224,7 +228,6 @@ function PresenceSettings() {
           />
         )}
       />
-      <p className="row__sub">Choose Off to keep the machine awake.</p>
       {save.isError && <p className="err" role="alert">Could not save presence settings.</p>}
     </Group>
   );
@@ -236,7 +239,7 @@ export function DecaidUpdates() {
   const phase = update?.phase;
   const status = pending === "check" || phase === "checking" ? "Checking for updates…"
     : pending === "install" ? "Requesting installation…"
-    : phase === "downloading" ? `Downloading${typeof update?.progress === "number" ? ` · ${Math.round(update.progress * 100)}%` : "…"}`
+    : phase === "downloading" ? `Downloading${typeof update?.progress === "number" ? ` • ${Math.round(update.progress * 100)}%` : "…"}`
     : phase === "installing" ? "Follow the installer on your tablet."
     : phase === "idle" ? "No update available from the last check."
     : notice?.text;
@@ -318,7 +321,7 @@ function SkinSwitcher() {
 
 function grinderDetail(g: GrinderRecord) {
   const step = g.settingSmallStep ? `${g.settingSmallStep} step` : null;
-  return [g.burrs, step].filter(Boolean).join(" · ");
+  return [g.burrs, step].filter(Boolean).join(" • ");
 }
 
 function AddGrinderForm({ onDone }: { onDone: () => void }) {
@@ -453,12 +456,26 @@ function GrinderSetup() {
   );
 }
 
+const sections = [
+  ["System & updates", SettingsIcon],
+  ["Devices", DevicesIcon],
+  ["Brewing", GaugeIcon],
+  ["Maintenance", MaintenanceIcon],
+  ["Sleep & wake", MoonIcon],
+  ["Plugins", PluginsIcon],
+] as const;
+export type SettingsSection = typeof sections[number][0];
+
 export function SettingsView({
+  section,
+  onSection,
   state,
   water,
   tankFullMm,
   onCleaned,
 }: {
+  section: SettingsSection | null;
+  onSection: (section: SettingsSection | null) => void;
   state?: MachineState;
   water?: ReturnType<typeof useWater>;
   tankFullMm: number;
@@ -473,20 +490,24 @@ export function SettingsView({
   const saveApp = useSaveDecaidSettings();
   const { data: machine } = useMachineSettings();
   const saveMachine = useSaveMachineSettings();
+  const current = section ?? sections[0][0];
 
   return (
-    <div className="panel">
-      <div className="settings">
-        <div className="settings__col">
+    <div className={`settings ${section ? "settings--detail" : ""}`}>
+      <nav className="settings__nav" aria-label="Settings sections">
+        {sections.map(([name, Icon]) => (
+          <button key={name} type="button" className="settings__link"
+            aria-current={current === name ? "page" : undefined} onClick={() => onSection(name)}>
+            <Icon />{name}<ChevronRightIcon />
+          </button>
+        ))}
+      </nav>
+      <div className="settings__detail">
+        <div className="settings__back">
+          <BackButton aria-label="Back to settings" onClick={() => onSection(null)}>Settings</BackButton>
+        </div>
+        <div className="settings__page" hidden={current !== "Devices"}>
           <DeviceSettings />
-          <Tank water={effectiveWater} tankFullMm={tankFullMm} />
-          {state && (
-            <Cleaning
-              state={state}
-              refillRequired={isRefillRequired(effectiveWater?.status, state)}
-              onCleaned={onCleaned}
-            />
-          )}
           <GrinderSetup />
           {machine && (
             <Group title="Machine">
@@ -495,25 +516,16 @@ export function SettingsView({
                 label="Fan threshold"
                 unit="°C"
                 value={machine.fan}
+                defaultValue={55}
                 range={{ min: Math.min(30, Math.floor(machine.fan)), max: Math.max(65, Math.ceil(machine.fan)), step: 1, places: 0 }}
                 disabled={saveMachine.isPending}
                 onCommit={(fan, settled) => saveMachine.mutate({ fan }, { onSettled: settled })}
               />
-              <NumberSlider
-                variant="field"
-                label="Full tank depth"
-                unit="mm"
-                value={skin.tankFullMm}
-                range={{ min: Math.min(30, Math.floor(skin.tankFullMm)), max: Math.max(120, Math.ceil(skin.tankFullMm)), step: 1, places: 0 }}
-                disabled={saveSkin.isPending}
-                onCommit={(tankFullMm, settled) => saveSkin.mutate({ tankFullMm }, { onSettled: settled })}
-              />
+              {saveMachine.isError && <p className="err" role="alert">Could not save the fan threshold.</p>}
             </Group>
           )}
-          <PluginSettings />
         </div>
-
-        <div className="settings__col">
+        <div className="settings__page" hidden={current !== "System & updates"}>
           {app && (
             <Group title="Decaid preferences">
               <Row
@@ -552,6 +564,16 @@ export function SettingsView({
                   <Toggle id={id} on={app.keepAwake} onChange={(keepAwake) => saveApp.mutate({ keepAwake })} />
                 )}
               />
+              {saveApp.isError && <p className="err" role="alert">Could not save Decaid settings.</p>}
+            </Group>
+          )}
+          <DecaidUpdates />
+          <CubbyUpdates />
+          <SkinSwitcher />
+        </div>
+        <div className="settings__page" hidden={current !== "Brewing"}>
+          {app && (
+            <Group title="Scale">
               {app.scalePowerMode && (
                 <Row
                   label="Scale when machine sleeps"
@@ -611,6 +633,7 @@ export function SettingsView({
               label="Ignore shots under"
               unit="s"
               value={skin.minShotSeconds}
+              defaultValue={DEFAULTS.minShotSeconds}
               range={{ min: 0, max: 60, step: 1, places: 0 }}
               zeroLabel="Off"
               disabled={saveSkin.isPending}
@@ -622,13 +645,33 @@ export function SettingsView({
               }
             />
             <p className="row__sub">Shorter shots are deleted without a rating. Choose Off to keep every shot.</p>
+            {saveSkin.isError && saveSkin.variables.minShotSeconds !== undefined && <p className="err" role="alert">Could not save the shot duration.</p>}
           </Group>
-
-          <WakeSchedules />
+        </div>
+        <div className="settings__page" hidden={current !== "Maintenance"}>
+          <Tank water={effectiveWater} tankFullMm={tankFullMm}>
+            <NumberSlider
+              variant="field"
+              label="Full tank depth"
+              unit="mm"
+              value={skin.tankFullMm}
+              defaultValue={DEFAULTS.tankFullMm}
+              range={{ min: Math.min(30, Math.floor(skin.tankFullMm)), max: Math.max(120, Math.ceil(skin.tankFullMm)), step: 1, places: 0 }}
+              disabled={saveSkin.isPending}
+              onCommit={(tankFullMm, settled) => saveSkin.mutate({ tankFullMm }, { onSettled: settled })}
+            />
+            {saveSkin.isError && saveSkin.variables.tankFullMm !== undefined && <p className="err" role="alert">Could not save the tank depth.</p>}
+          </Tank>
+          {state && (
+            <Cleaning state={state} refillRequired={isRefillRequired(effectiveWater?.status, state)} onCleaned={onCleaned} />
+          )}
+        </div>
+        <div className="settings__page" hidden={current !== "Sleep & wake"}>
           <PresenceSettings />
-          <DecaidUpdates />
-          <CubbyUpdates />
-          <SkinSwitcher />
+          <WakeSchedules />
+        </div>
+        <div className="settings__page" hidden={current !== "Plugins"}>
+          <PluginSettings />
         </div>
       </div>
     </div>

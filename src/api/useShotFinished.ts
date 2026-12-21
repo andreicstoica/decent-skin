@@ -99,7 +99,10 @@ export function useShotFinishedTracking(
       if (record === "missing") return;
       const duration = record === "unknown" ? null : storedShotSeconds(record.measurements);
       if (duration === null || !shouldDiscardShot(duration, minShotSeconds)) {
-        if (record !== "unknown") void client.invalidateQueries({ queryKey: ["shots", "horizon"] });
+        if (record !== "unknown") {
+          void client.invalidateQueries({ queryKey: ["shots", "horizon"] });
+          void client.invalidateQueries({ queryKey: ["shots", "ghost"] });
+        }
         const next = reduceShotFinished(stateRef.current, { type: "set-finished", shotId: id }).state;
         stateRef.current = next;
         setView(next);

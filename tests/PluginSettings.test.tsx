@@ -83,7 +83,7 @@ describe("PluginSettings", () => {
     const { container } = render(<PluginSettings />, { wrapper: queryWrapper() });
 
     expect(await screen.findByText("Bag Lookup")).toBeTruthy();
-    expect(screen.getByText(/v0\.1\.1 · andreicstoica\/decent-skin@plugin-dist/)).toBeTruthy();
+    expect(screen.getByText(/v0\.1\.1 • andreicstoica\/decent-skin@plugin-dist/)).toBeTruthy();
     expect(screen.getByText("Visualizer")).toBeTruthy();
     expect(screen.getByText("Time to Ready")).toBeTruthy();
 

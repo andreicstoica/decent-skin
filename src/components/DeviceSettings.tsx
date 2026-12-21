@@ -72,7 +72,7 @@ export function DeviceSettings() {
               <span className="row__title">{device.name || (device.type === "machine" ? "Decent machine" : "Scale")}</span>
               <span className="row__sub">
                 {device.type === "machine" ? "Machine" : device.connectionRole === "auxiliary" ? "Auxiliary scale" : "Scale"}
-                {" · "}{connecting ? "Connecting…" : connected ? "Connected" : transitioning ? device.state : device.available ? "Nearby" : "Not nearby"}
+                {" • "}{connecting ? "Connecting…" : connected ? "Connected" : transitioning ? device.state : device.available ? "Nearby" : "Not nearby"}
               </span>
             </div>
             <div className="toolbar__acts">
