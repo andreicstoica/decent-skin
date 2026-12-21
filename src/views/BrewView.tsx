@@ -19,6 +19,7 @@ import { isRefillRequired, type WaterInfo } from "../api/useWater";
 import { BREW_MODES, isBrewMode, type BrewMode, type MachineSnapshot, type MachineSubstate } from "../api/types";
 import { useMachineSettings } from "../api/useDecaidSettings";
 import { useCountdown } from "../api/useCountdown";
+import { useFlushPresets } from "../api/useFlushPresets";
 import { ConnectScaleIcon } from "../components/ui/icons";
 
 const PHASE: Partial<Record<MachineSubstate, string>> = {
@@ -401,6 +402,7 @@ const BrewDeck = memo(function BrewDeck({
   onPickBeans: () => void;
 }) {
   const ctx = workflow?.context;
+  const flush = useFlushPresets(workflow?.rinseData);
   const { data: batch } = useBeanBatch(ctx?.beanBatchId);
   const { data: allBeans } = useBeans();
   const cachedBatch = ctx?.beanBatchId
@@ -470,7 +472,7 @@ const BrewDeck = memo(function BrewDeck({
         ) : pane === "hotWater" ? (
           <WaterPanel />
         ) : (
-          <FlushPanel flushing={flushing} />
+          <FlushPanel flushing={flushing} flush={flush} />
         )}
       </div>
     </div>

@@ -5,6 +5,11 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconDots,
+  IconDevices,
+  IconGauge,
+  IconTool,
+  IconPuzzle,
+  IconSettings,
   IconGhost2,
   IconGhost2Filled,
   IconMoon,
@@ -30,6 +35,11 @@ export const ChevronRightIcon = () => <IconChevronRight {...base} size={16} />;
 export const DotsIcon = () => <IconDots {...base} />;
 
 export const MoonIcon = () => <IconMoon {...base} />;
+export const DevicesIcon = () => <IconDevices {...base} />;
+export const GaugeIcon = () => <IconGauge {...base} />;
+export const MaintenanceIcon = () => <IconTool {...base} />;
+export const PluginsIcon = () => <IconPuzzle {...base} />;
+export const SettingsIcon = () => <IconSettings {...base} />;
 
 export const SlidersIcon = () => <IconAdjustmentsHorizontal {...base} />;
 

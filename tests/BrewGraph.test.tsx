@@ -1,9 +1,9 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { expect, test, vi } from "vitest";
 import { BrewGraph } from "../src/components/BrewGraph";
-import { fakeGateway } from "./support/gateway";
+import { fakeGateway, queryWrapper } from "./support/gateway";
 
 test("a live run reserves the recent recipe horizon, then grows only on overrun", async () => {
   vi.stubGlobal("ResizeObserver", class {
@@ -42,4 +42,32 @@ test("a live run reserves the recent recipe horizon, then grows only on overrun"
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+test("Ghost is offered only for a matching shot with a usable recording", async () => {
+  const gw = fakeGateway();
+  const workflow = { profile: { title: "Lever", steps: [{ seconds: 20 }] }, context: { beanBatchId: "a" } };
+  const shot = { id: "one", timestamp: "2026-01-01T10:00:00Z", workflow, stopReason: "targetWeight" };
+  const history = (batch: string) => `GET /shots?limit=100&offset=0&order=desc&beanBatchId=${batch}&profileTitle=Lever`;
+  gw.on(history("a"), () => ({ json: { items: [shot], total: 1 } }));
+  gw.on(history("b"), () => ({ json: { items: [], total: 0 } }));
+  gw.on("GET /shots/one", () => ({ json: { ...shot, measurements: [0, 8].map(s => ({
+    machine: { timestamp: `2026-01-01T10:00:0${s}Z`, state: { substate: "pouring" }, pressure: 5 },
+  })) } }));
+  const graph = (beanBatchId: string, live = false) => (
+    <BrewGraph workflow={{ ...workflow, context: { beanBatchId } }} trace={[]} live={live} elapsed={0} timestamp="2026-01-02T10:00:00Z">
+      {toggle => toggle}
+    </BrewGraph>
+  );
+  const { rerender } = render(graph("b"), { wrapper: queryWrapper() });
+  const button = () => screen.queryByRole("button", { name: "Ghost comparison" });
+  expect(button()).toBeNull();
+  await waitFor(() => expect(gw.calls).toContain(history("b")));
+  expect(button()).toBeNull();
+  rerender(graph("a"));
+  fireEvent.click(await screen.findByRole("button", { name: "Ghost comparison" }));
+  rerender(graph("a", true));
+  await waitFor(() => expect(button()?.getAttribute("aria-pressed")).toBe("true"));
+  rerender(graph("b"));
+  expect(button()).toBeNull();
 });

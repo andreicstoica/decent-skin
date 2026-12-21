@@ -25,7 +25,7 @@ test("app commands are explicit and permission refusals stay in the app update r
   fireEvent.click(install);
   expect(ws.sent).toHaveLength(2);
   act(() => ws.push("/update", { phase: "downloading", progress: 0.5 }));
-  await row.findByText("Downloading · 50%");
+  await row.findByText("Downloading • 50%");
   expect(row.queryByText(/Allow Decaid/)).toBeNull();
 });
 

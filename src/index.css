@@ -915,8 +915,6 @@ button, input, textarea, select { touch-action: manipulation; }
 .toolbar__acts { display: flex; align-items: center; gap: 8px; }
 
 .group { padding-bottom: 28px; }
-/* Every group header is one height (a 44px action, 8px, the rule), so a
-   header with a button and one without line up across the settings columns. */
 .group__h {
   display: flex;
   align-items: center;
@@ -1437,13 +1435,6 @@ button, input, textarea, select { touch-action: manipulation; }
 
 /* ---- borderless Braun deck surfaces (promoted from prototype C) ---- */
 
-.brew .fav {
-  background: hsl(var(--control, var(--surface)));
-  border-color: transparent;
-}
-.brew .fav--all {
-  background: transparent;
-}
 .brew .step {
   background: hsl(var(--control, var(--surface)));
   border-color: transparent;
@@ -1887,15 +1878,53 @@ button, input, textarea, select { touch-action: manipulation; }
 .cycle { flex: 1 1 0; min-width: 0; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gauge__nums .row__sub { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ---- settings: two generous columns, stacked groups in each ---- */
+/* ---- settings ---- */
 
 .settings {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1100px;
+  margin-inline: auto;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 32px 48px;
-  align-items: start;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 24px;
+  padding-inline: var(--gutter);
 }
-.settings__col { min-width: 0; }
+.settings__nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-7) var(--space-6) var(--space-7) 0;
+  overflow-y: auto;
+  border-right: var(--rule-w) solid hsl(var(--border-default));
+}
+.settings__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: 48px;
+  padding-inline: var(--space-5);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+  font: 500 15px/1.3 var(--font-sans);
+  color: hsl(var(--content-secondary));
+  cursor: pointer;
+}
+.settings__link > svg:last-child, .settings__back { display: none; }
+.settings__link:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: -2px; }
+@media (hover: hover) {
+  .settings__link:hover { background: hsl(var(--surface-control)); color: hsl(var(--content-primary)); }
+}
+@media (min-width: 800px) {
+  .settings__link[aria-current] { background: var(--accent-tint); color: hsl(var(--accent-text)); font-weight: 600; }
+}
+.settings__detail { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.settings__page {
+  overflow-y: auto;
+  padding: var(--space-7) var(--space-5) max(var(--space-8), env(safe-area-inset-bottom));
+}
 .settings .group { padding-bottom: 0; }
 .settings .group + .group { margin-top: 28px; }
 .settings .group__h { min-height: 44px; padding-bottom: 0; border: 0; }
@@ -1945,7 +1974,8 @@ button, input, textarea, select { touch-action: manipulation; }
 .settings .field__label { flex-basis: 158px; }
 .update-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding: 12px 0; }
 .update-row__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; min-width: 0; }
-.update-row__status { grid-column: 1 / -1; min-width: 0; min-height: 3em; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.update-row__status { grid-column: 1 / -1; min-width: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.update-row__status:empty { display: none; }
 .update-row__actions .btn:focus-visible { transition: none; }
 .update-row__actions .btn:focus-visible:active { transform: none; }
 .update-row__status p { margin: 0; line-height: 1.5; }
@@ -2019,8 +2049,14 @@ button, input, textarea, select { touch-action: manipulation; }
 .plugin__secret-row .field__in { flex: 1; min-width: 0; }
 .plugin__form .actions { padding-top: 16px; }
 
-@media (max-width: 859px) {
-  .settings { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 799px) {
+  .settings { grid-template-columns: minmax(0, 1fr); padding: 0; }
+  .settings__nav { padding: var(--band) var(--gutter); gap: 0; border: 0; }
+  .settings__link { min-height: 56px; color: hsl(var(--content-primary)); padding-inline: 0; }
+  .settings__link > svg:last-child { display: block; margin-left: auto; color: hsl(var(--content-secondary)); }
+  .settings__back { display: block; padding: var(--space-4) var(--gutter); }
+  .settings__page { padding: 0 var(--gutter) max(var(--space-8), env(safe-area-inset-bottom)); }
+  .settings--detail .settings__nav, .settings:not(.settings--detail) .settings__detail { display: none; }
 }
 
 /* ---- shots list ---- */

@@ -394,7 +394,7 @@ export function PluginSettings() {
           source || plugin.description || null,
         ]
           .filter(Boolean)
-          .join(" · ");
+          .join(" • ");
         const togglingThis = toggle.isPending && toggle.variables?.id === plugin.id;
 
         return (

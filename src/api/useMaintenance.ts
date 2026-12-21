@@ -15,7 +15,7 @@ export type MachineCommand = Extract<MachineState,
   "descaling" | "steamRinse" | "idle" | "flush" | "steam" | "hotWater" | "sleeping"
 >;
 
-const DEFAULT_MAINTENANCE: MaintenanceSettings = { lastCleanedAt: null, cleanIntervalShots: 50 };
+export const DEFAULT_MAINTENANCE: MaintenanceSettings = { lastCleanedAt: null, cleanIntervalShots: 50 };
 const MIN_CLEAN_INTERVAL = 10;
 const MAX_CLEAN_INTERVAL = 500;
 const maintenanceKey = ["maintenance"] as const;

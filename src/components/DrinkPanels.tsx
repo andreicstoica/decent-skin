@@ -4,7 +4,7 @@ import { DEFAULT_FLUSH_PRESETS } from "../api/flushPresets";
 import { useUpdateWorkflow, useWorkflow } from "../api/useWorkflow";
 import { NumberSlider } from "./ui/NumberSlider";
 import { useCountdown } from "../api/useCountdown";
-import { useFlushPresets } from "../api/useFlushPresets";
+import type { useFlushPresets } from "../api/useFlushPresets";
 import "./FlushPanel.css";
 import "./UtilityReadout.css";
 import {
@@ -191,8 +191,8 @@ export function WaterPanel() {
   );
 }
 
-export function FlushPanel({ flushing }: { flushing: boolean }) {
-  const { presets, applied, activeId, mutation, failed } = useFlushPresets();
+export function FlushPanel({ flushing, flush }: { flushing: boolean; flush: ReturnType<typeof useFlushPresets> }) {
+  const { presets, applied, activeId, mutation, failed } = flush;
   const busy = mutation.isPending || !presets;
   const fields = [
     { field: "targetTemperature", label: "Temp", unit: "°C", range: FLUSH_RANGE.temp },
@@ -221,11 +221,11 @@ export function FlushPanel({ flushing }: { flushing: boolean }) {
             ? DEFAULT_FLUSH_PRESETS[activeId][field]
             : undefined;
           // Commit on release; the countdown continues to use applied workflow values.
-          const editable = !busy && value !== undefined && !(flushing && field === "duration");
+          const editable = activeId && !busy && value !== undefined && !(flushing && field === "duration");
           return (
             <NumberSlider key={field} label={label} unit={unit} value={value} defaultValue={defaultValue} range={range}
               disabled={!editable}
-              onCommit={(next, settled) => mutation.mutate({ id: activeId, patch: { [field]: next } }, { onSettled: settled })}
+              onCommit={(next, settled) => activeId ? mutation.mutate({ id: activeId, patch: { [field]: next } }, { onSettled: settled }) : settled()}
             />
           );
         })}

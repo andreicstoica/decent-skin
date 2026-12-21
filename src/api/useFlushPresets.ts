@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "./gateway";
 import { readSkinStoreKey, writeSkinStoreKey } from "./skinStore";
-import { useWorkflow, writeWorkflow } from "./useWorkflow";
+import { writeWorkflow, type Workflow } from "./useWorkflow";
 import { activeFlushId, editFlushPreset, isFlushValues, parseFlushPresets, type FlushPresetId, type FlushValues } from "./flushPresets";
 
 const key = ["flush-presets"] as const;
@@ -11,11 +11,9 @@ async function read() {
   return parseFlushPresets(saved);
 }
 type Action = { id: FlushPresetId; patch?: Partial<FlushValues> };
-export function useFlushPresets() {
+export function useFlushPresets(applied: Workflow["rinseData"]) {
   const client = useQueryClient();
-  const { data: workflow } = useWorkflow();
   const query = useQuery({ queryKey: key, queryFn: read });
-  const applied = workflow?.rinseData;
   const presets = query.data;
   const mutation = useMutation({
     mutationKey: key,
@@ -44,6 +42,6 @@ export function useFlushPresets() {
   });
   const activeId = mutation.isPending && mutation.variables.patch
     ? mutation.variables.id
-    : presets ? activeFlushId(presets, applied) : "custom";
+    : presets && applied ? activeFlushId(presets, applied) : undefined;
   return { presets, applied, activeId, mutation, failed: query.isError || mutation.isError };
 }

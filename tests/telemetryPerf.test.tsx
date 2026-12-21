@@ -139,6 +139,39 @@ describe("telemetry render isolation benchmark", () => {
   });
 });
 
+test("double-clicking the fan slider saves Decaid's default threshold", async () => {
+  const { gw, ws } = setupGateway();
+  const save = vi.fn(() => ({ json: {} }));
+  gw.on("GET /machine/settings", () => ({ json: { fan: 51 } }));
+  gw.on("POST /machine/settings", save);
+  render(<App />, { wrapper: queryWrapper() });
+  await act(async () => ws.push("/machine/snapshot", makeSnapshot(0)));
+  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+  fireEvent.click(screen.getByRole("button", { name: "Devices" }));
+  fireEvent.doubleClick(await screen.findByRole("slider", { name: /Fan threshold/ }));
+  await waitFor(() => expect(save).toHaveBeenCalledWith({ fan: 55 }));
+});
+
+test("Settings keeps tasks separate and water alerts jump directly to maintenance", async () => {
+  const { ws } = setupGateway();
+  render(<App />, { wrapper: queryWrapper() });
+  await act(async () => ws.push("/machine/snapshot", makeSnapshot(0)));
+  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+  const sections = screen.getByRole("navigation", { name: "Settings sections" });
+  const first = sections.querySelector("button");
+  expect(first?.textContent).toBe("System & updates");
+  expect(first?.getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("heading", { name: "Cubby" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Shot log" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Brewing" }));
+  expect(screen.getByRole("heading", { name: "Shot log" })).toBeTruthy();
+  act(() => ws.push("/machine/snapshot", { ...makeSnapshot(1), state: { state: "needsWater", substate: "idle" } }));
+  fireEvent.click(screen.getByRole("button", { name: "Refill water" }));
+  expect(screen.getByRole("heading", { name: "Tank" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Cleaning" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Shot log" })).toBeNull();
+});
+
 test("idle warm-up preserves the shot graph and waits for readiness even at target", async () => {
   const { ws } = setupGateway();
   const { container } = render(<App />, { wrapper: queryWrapper() });

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { isRefillRequired, useSetRefillLevel, type useWater } from "../api/useWater";
 import {
+  DEFAULT_MAINTENANCE,
   useMachineCommand,
   useMaintenance,
   useMarkCleaned,
@@ -17,7 +18,7 @@ import { useWorkflow } from "../api/useWorkflow";
 
 type Water = ReturnType<typeof useWater>;
 
-export function Tank({ water, tankFullMm }: { water: Water; tankFullMm: number }) {
+export function Tank({ water, tankFullMm, children }: { water: Water; tankFullMm: number; children?: React.ReactNode }) {
   const setRefill = useSetRefillLevel();
   const [previewRefill, setPreviewRefill] = useState<number | null>(null);
 
@@ -26,6 +27,7 @@ export function Tank({ water, tankFullMm }: { water: Water; tankFullMm: number }
       <section className="group">
         <div className="group__h"><h2 className="lbl">Tank</h2></div>
         <p className="row__sub section__empty">Waiting for tank level…</p>
+        {children}
       </section>
     );
   }
@@ -64,6 +66,7 @@ export function Tank({ water, tankFullMm }: { water: Water; tankFullMm: number }
         onCommit={(mm, settled) => setRefill.mutate(mm, { onSettled: settled })}
       />
       {setRefill.isError && <p className="err" role="alert">Could not save refill level.</p>}
+      {children}
     </section>
   );
 }
@@ -132,6 +135,7 @@ export function Cleaning({
         label="Clean interval"
         unit="shots"
         value={cleanIntervalShots}
+        defaultValue={DEFAULT_MAINTENANCE.cleanIntervalShots}
         range={{ min: 10, max: 500, step: 5, places: 0 }}
         disabled={setCleanInterval.isPending}
         onPreview={setPreviewInterval}
