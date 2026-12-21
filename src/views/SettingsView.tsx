@@ -363,7 +363,7 @@ function AddGrinderForm({ onDone }: { onDone: () => void }) {
       </div>
       <div className="field field--text">
         <label className="field__label row__title" htmlFor={burrsId}>
-          Burrs <span className="field__unit">optional</span>
+          Burrs <span className="row__sub">optional</span>
         </label>
         <input
           id={burrsId}
@@ -376,7 +376,7 @@ function AddGrinderForm({ onDone }: { onDone: () => void }) {
       </div>
       <div className="field">
         <label className="field__label row__title" htmlFor={stepId}>
-          Small step <span className="field__unit">optional</span>
+          Small step <span className="row__sub">optional</span>
         </label>
         <input
           id={stepId}
