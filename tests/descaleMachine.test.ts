@@ -9,13 +9,13 @@ describe("descaleMachine", () => {
   test("walks through mix -> position -> running -> rinse -> done", () => {
     let s = initialDescaleWizardState();
     expect(s.phase).toBe("step");
-    if (s.phase === "step") expect(DESCALE_STEPS[s.stepIndex]).toBe("mix");
+    expect(s.phase === "step" && DESCALE_STEPS[s.stepIndex]).toBe("mix");
 
     s = reduceDescaleWizard(s, { type: "advance" });
-    if (s.phase === "step") expect(DESCALE_STEPS[s.stepIndex]).toBe("position");
+    expect(s.phase === "step" && DESCALE_STEPS[s.stepIndex]).toBe("position");
 
     s = reduceDescaleWizard(s, { type: "advance" });
-    if (s.phase === "step") expect(DESCALE_STEPS[s.stepIndex]).toBe("running");
+    expect(s.phase === "step" && DESCALE_STEPS[s.stepIndex]).toBe("running");
 
     // Machine enters descaling, then returns to idle -> auto-advances to rinse
     s = reduceDescaleWizard(s, { type: "machine-state", machineState: "descaling" });
@@ -42,6 +42,7 @@ describe("descaleMachine", () => {
     s = reduceDescaleWizard(s, { type: "advance" });
     s = reduceDescaleWizard(s, { type: "machine-state", machineState: "descaling" });
     s = reduceDescaleWizard(s, { type: "stop-early" });
+    s = reduceDescaleWizard(s, { type: "machine-state", machineState: "descaling" });
     s = reduceDescaleWizard(s, { type: "machine-state", machineState: "idle" });
 
     expect(s.phase).toBe("step");

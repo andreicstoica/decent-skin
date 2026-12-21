@@ -42,6 +42,15 @@ export interface CleaningProfileRecord {
  */
 export const CLEANING_PROFILE_TITLE = "Cleaning/Forward Flush x5";
 
+export function cleaningPulse(steps: CleaningStep[], frame: number | undefined) {
+  if (frame === undefined || !Number.isInteger(frame) || !steps[frame]) return null;
+  const rising = steps.map(step => step.pressure != null
+    ? Number(step.pressure) > 0 : /^pressure rise\b/i.test(step.name ?? ""));
+  if (rising.filter(Boolean).length !== 5) return null;
+  const pulse = rising.slice(0, frame + 1).filter(Boolean).length;
+  return pulse ? { pulse, paused: !rising[frame] } : null;
+}
+
 export function resolveCleaningProfile(
   records: readonly CleaningProfileRecord[],
 ): CleaningProfileRecord | null {

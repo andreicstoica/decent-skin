@@ -2022,7 +2022,6 @@ button, input, textarea, select { touch-action: manipulation; }
 @media (max-width: 859px) {
   .settings { grid-template-columns: minmax(0, 1fr); }
 }
-.cycle--armed { border-color: hsl(var(--danger)); color: hsl(var(--danger)); }
 
 /* ---- shots list ---- */
 

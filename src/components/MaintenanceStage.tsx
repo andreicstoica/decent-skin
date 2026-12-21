@@ -14,149 +14,162 @@ export type MaintenanceScene =
   | "descale-rinse";
 
 const BEAT_DURATIONS_MS = [900, 1100, 1100, 1900] as const;
-const POSTER_BEAT = 3;
+const PREPARE_MS = [1050, 1250, 2450, 1350, 2200, 400, 700] as const;
+const REFIT_MS = [1100, 1100, 600, 1350, 2200, 400, 700] as const;
 
-function prefersReducedMotion(): boolean {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function isPreparation(scene: MaintenanceScene) {
+  return scene === "prepare-cafiza" || scene === "prepare-water" || scene === "refit";
 }
 
-/**
- * Stageshow-style looping beat clock:
- * - 4 beats (setup -> action -> result -> payoff hold)
- * - Locks straight to POSTER_BEAT under prefers-reduced-motion
- */
+// Adapted from Stageshow's reduced-motion hook for the in-app SVG scenes.
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(() => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+  useEffect(() => {
+    const media = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!media) return;
+    const update = () => setReduced(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  return reduced;
+}
+
 function useStageBeat(scene: MaintenanceScene, active: boolean): number {
-  const reduced = prefersReducedMotion();
+  const reduced = useReducedMotion();
+  const timing = scene === "prepare-cafiza" ? PREPARE_MS : isPreparation(scene) ? REFIT_MS : BEAT_DURATIONS_MS;
+  const poster = isPreparation(scene) ? 4 : 3;
+  const still = reduced || scene === "cycle" || (scene === "descale-run" && !active) || (scene === "descale-rinse" && active);
   const key = `${scene}:${active ? "1" : "0"}`;
   const [state, setState] = useState<{ key: string; beat: number }>(() => ({
     key,
-    beat: reduced ? POSTER_BEAT : active ? 2 : 0,
+    beat: active ? 2 : 0,
   }));
 
-  const beat = reduced ? POSTER_BEAT : state.key === key ? state.beat : active ? 2 : 0;
+  const beat = state.key === key ? state.beat : active ? 2 : 0;
 
   useEffect(() => {
-    if (reduced) return;
-    const ms = active ? 850 : BEAT_DURATIONS_MS[beat] ?? 1200;
+    if (still) return;
+    const ms = active ? 850 : timing[beat];
     const id = window.setTimeout(() => {
       setState({
         key,
-        beat: active ? (beat === 2 ? 3 : 2) : (beat + 1) % BEAT_DURATIONS_MS.length,
+        beat: active ? (beat === 2 ? 3 : 2) : (beat + 1) % timing.length,
       });
     }, ms);
     return () => window.clearTimeout(id);
-  }, [beat, active, key, reduced]);
+  }, [beat, active, key, still, timing]);
 
-  return beat;
+  return still ? poster : beat;
 }
 
 interface MaintenanceStageProps {
+  pulse?: number;
   scene: MaintenanceScene;
   /** True while the machine is actively running this step (e.g. espresso/flush/descaling). */
   active?: boolean;
 }
 
-export function MaintenanceStage({ scene, active = false }: MaintenanceStageProps) {
+export function MaintenanceStage({ scene, active = false, pulse }: MaintenanceStageProps) {
   const beat = useStageBeat(scene, active);
 
   const label = sceneLabel(scene, active);
   const callout = sceneCallout(scene, beat, active);
 
   return (
-    <div className="mstage" role="img" aria-label={label}>
+    <div className="mstage ss-stage" role="img" aria-label={label}>
       <svg className="mstage__svg" viewBox="0 0 420 176" aria-hidden="true">
-        {(scene === "prepare-cafiza" || scene === "prepare-water" || scene === "refit") && (
+        {isPreparation(scene) && (
           <PrepareScene beat={beat} withCafiza={scene === "prepare-cafiza"} />
         )}
-        {scene === "cycle" && <CycleScene beat={beat} active={active} />}
+        {scene === "cycle" && <CycleScene active={active} pulse={pulse} />}
         {scene === "dump" && <DumpScene beat={beat} />}
         {scene === "flush" && <FlushScene beat={beat} active={active} />}
         {scene === "descale-mix" && <DescaleMixScene beat={beat} />}
         {(scene === "descale-position" || scene === "descale-run") && (
-          <DescaleRunScene beat={beat} active={active || scene === "descale-run"} />
+          <DescaleRunScene beat={beat} active={active} />
         )}
         {scene === "descale-rinse" && <DescaleRinseScene beat={beat} active={active} />}
       </svg>
 
       <div className={`mstage__callout ${callout.visible ? "mstage__callout--on" : ""}`}>
         <span className={`mstage__callout-dot ${callout.dotClass}`} aria-hidden="true" />
-        <span>{callout.text}</span>
+        <span className="mstage__captions">
+          {[...new Set([0,1,2,3,4].map(index => sceneCallout(scene, index, active).text))].map(text => (
+            <span key={text} style={{ opacity: callout.text === text ? 1 : 0 }}>{text}</span>
+          ))}
+        </span>
       </div>
     </div>
   );
 }
 
 function PrepareScene({ beat, withCafiza }: { beat: number; withCafiza: boolean }) {
-  const basketIn = beat >= 1;
-  const powderIn = withCafiza && beat >= 1;
-  const locked = beat >= 2;
-  const portafilterY = locked ? -30 : 0;
+  const seated = beat >= 1 && beat < 6;
+  const lifted = beat >= 3 && beat < 6;
+  const locked = beat === 4 || beat === 5;
 
   return (
     <g>
-      {/* DE1 group head silhouette */}
-      <rect className="mstage__body" x="148" y="18" width="124" height="36" rx="6" />
-      <rect className="mstage__metal" x="172" y="54" width="76" height="16" rx="2" />
-      <line className="mstage__line" x1="180" y1="62" x2="240" y2="62" />
+      <rect className="mstage__body" x="148" y="10" width="124" height="31" rx="7" />
+      <rect className="mstage__metal" x="172" y="41" width="76" height="16" rx="3" />
+      <path className="mstage__line" d="M180 49H240" />
+      <circle className={locked ? "mstage__ok-fill" : "mstage__muted-fill"} cx="210" cy="26" r="3.5" />
 
-      {/* Portafilter assembly */}
-      <g
-        className="mstage__move"
-        style={{ transform: `translateY(${portafilterY}px)` }}
-      >
-        {/* Handle */}
-        <rect className="mstage__handle" x="242" y="106" width="96" height="14" rx="7" />
-        <rect className="mstage__metal" x="234" y="109" width="12" height="8" rx="2" />
+      <g className="mstage__fade" style={{ opacity: beat < 5 ? 1 : 0 }}>
+      <g className="mstage__move" style={{ transform: lifted ? "translate(0px,-43px)" : "translate(-82px,0px)" }}>
+        <g className="mstage__grip" style={{ transform: locked ? "rotate(19deg) scaleX(.78)" : "rotate(0deg) scaleX(1)" }}>
+          <rect className="mstage__metal" x="231" y="108" width="30" height="10" rx="2" />
+          <path className="mstage__handle" d="M256 105L342 103Q353 103 353 113T342 123L256 121Z" />
+          <path className="mstage__line" d="M263 107V119" />
+        </g>
         {/* Portafilter basket holder */}
         <path className="mstage__metal" d="M174 100 H246 V120 C246 131 236 138 224 138 H196 C184 138 174 131 174 120 Z" />
         {/* Blind basket (solid bottom, no holes) */}
         <g
           className="mstage__move"
           style={{
-            transform: `translateY(${basketIn ? 0 : -18}px)`,
-            opacity: basketIn ? 1 : 0.45,
+            transform: `translateY(${seated ? 0 : -43}px)`,
           }}
         >
           <path className="mstage__body" d="M180 100 H240 V118 C240 124 235 128 228 128 H192 C185 128 180 124 180 118 Z" />
-          <line className="mstage__line" x1="176" y1="100" x2="244" y2="100" />
-          {/* Optional 3 g Cafiza mound */}
+          <path className="mstage__accent-stroke" d="M176 100H244" />
           {withCafiza && (
             <path
-              className="mstage__fade mstage__accent-fill"
-              d="M197 125 Q210 113 223 125 Z"
-              style={{
-                opacity: powderIn ? 0.85 : 0,
-                transform: `translateY(${powderIn ? 0 : -10}px)`,
-              }}
+              className={`mstage__accent-fill${beat >= 2 && beat < 6 ? " mstage__dose" : ""}`}
+              d="M187 125 Q210 106 233 125 Z"
+              style={{ transform: `scale(${beat >= 2 && beat < 6 ? 1 : 0})` }}
             />
           )}
         </g>
       </g>
-
-      {/* Lock indicator arcs on group head when locked */}
-      <g className="mstage__fade" style={{ opacity: locked ? 1 : 0 }}>
-        <path className="mstage__accent-stroke" d="M156 84 A56 14 0 0 0 176 92" />
-        <polygon className="mstage__accent-fill" points="178,92 171,88 172,95" />
+      {withCafiza && beat === 2 && (
+        <g transform="translate(-14 0)">
+          <g className="mstage__scoop">
+            <path className="mstage__metal" d="M54 65H112Q129 54 146 65Q139 86 112 70H54Q49 68 54 65Z" />
+            <path className="mstage__scoop-dose mstage__accent-fill" d="M115 65Q130 53 143 65Z" />
+          </g>
+          {[0,1,2,3,4,5,6,7,8,9,10,11].map(i => (
+            <circle key={i} className="mstage__grain mstage__accent-fill"
+              cx={142 + ((i * 7) % 11) - 5} cy="69" r={i % 2 ? 1.5 : 2}
+              style={{ animationDelay: `${640 + i * 65}ms` }} />
+          ))}
+        </g>
+      )}
       </g>
     </g>
   );
 }
 
-function CycleScene({ beat, active }: { beat: number; active: boolean }) {
-  const pressed = active || beat >= 1;
-  const activeBars = active ? (beat === 2 ? 3 : 5) : beat === 0 ? 0 : beat === 1 ? 2 : beat === 2 ? 4 : 5;
-  const barHeights = [46, 56, 52, 58, 48];
-
+function CycleScene({ active, pulse = 0 }: { active: boolean; pulse?: number }) {
   return (
     <g>
       {/* Left: DE1 group head controller face */}
       <rect className="mstage__body" x="52" y="28" width="136" height="108" rx="12" />
       <line className="mstage__line" x1="52" y1="76" x2="188" y2="76" />
       {/* 5 tactile buttons: Espresso (top-left, highlighted), Steam, Water, Flush, Stop */}
-      <g className="mstage__move" style={{ transform: `scale(${pressed ? 0.94 : 1})` }}>
+      <g className="mstage__move" style={{ transform: `scale(${active ? 0.94 : 1})` }}>
         <rect
-          className={pressed ? "mstage__accent-fill" : "mstage__metal"}
+          className="mstage__accent-fill"
           x="68"
           y="40"
           width="42"
@@ -164,14 +177,7 @@ function CycleScene({ beat, active }: { beat: number; active: boolean }) {
           rx="6"
         />
       </g>
-      {/* Press halo ring */}
-      <circle
-        className="mstage__fade mstage__accent-stroke"
-        cx="89"
-        cy="52"
-        r="17"
-        style={{ opacity: pressed ? 0.45 : 0, transform: `scale(${pressed ? 1.08 : 0.85})` }}
-      />
+      {!active && <rect className="mstage__accent-stroke mstage__cue" x="64" y="36" width="50" height="32" rx="9" />}
       <rect className="mstage__muted-fill" x="122" y="40" width="50" height="24" rx="6" />
       <rect className="mstage__muted-fill" x="68" y="88" width="32" height="24" rx="6" />
       <rect className="mstage__muted-fill" x="106" y="88" width="32" height="24" rx="6" />
@@ -180,8 +186,9 @@ function CycleScene({ beat, active }: { beat: number; active: boolean }) {
       {/* Right: 5 pressure pulse bars (Forward Flush x5) */}
       <g>
         <line className="mstage__line" x1="226" y1="104" x2="366" y2="104" />
-        {barHeights.map((h, i) => {
-          const lit = i < activeBars;
+        {[1,2,3,4,5].map((number, i) => {
+          const h = 52;
+          const lit = number <= pulse;
           const x = 234 + i * 26;
           return (
             <g key={i}>
@@ -331,26 +338,35 @@ function DescaleMixScene({ beat }: { beat: number }) {
 
 function DescaleRunScene({ beat, active }: { beat: number; active: boolean }) {
   const bowlPlaced = active || beat >= 1;
-  const flowing = active || beat >= 2;
+  const flowing = active;
 
   return (
     <g transform="translate(-26 0)">
       {/* DE1 front silhouette: group head (left) + steam wand (right) */}
       <rect className="mstage__body" x="108" y="16" width="196" height="32" rx="6" />
       <rect className="mstage__metal" x="136" y="48" width="66" height="14" rx="2" />
-      {/* Steam wand angled over catch bowl */}
-      <path className="mstage__ink" d="M272 48 L272 72 L252 96" />
+      <path className="mstage__line" d="M143 55H195" />
+      <g className="mstage__wand" style={{ transform: active || beat >= 2 ? "rotate(0deg)" : "rotate(-48deg)" }}>
+        <path className="mstage__wand-tube" d="M272 53V64Q272 70 267 74L250 88V95" />
+        <path className="mstage__wand-highlight" d="M273 53V64Q273 70 268 75L251 89V95" />
+        <rect className="mstage__handle" x="253" y="69" width="11" height="23" rx="4" transform="rotate(50 258.5 80.5)" />
+        <path className="mstage__metal" d="M245 93H255L253 102H247Z" />
+      </g>
+      <circle className="mstage__metal" cx="272" cy="52" r="7" />
+      <circle className="mstage__muted-fill" cx="272" cy="52" r="3" />
 
       {/* Alternating flow streams from group head & steam wand */}
-      <g className="mstage__fade" style={{ opacity: flowing ? 1 : 0 }}>
+      <g className="mstage__fade" style={{ opacity: flowing && beat === 2 ? 1 : 0 }}>
         <line className="mstage__solution-line mstage__stream" x1="164" y1="64" x2="164" y2="122" />
         <line className="mstage__solution-line mstage__stream" x1="174" y1="64" x2="174" y2="122" />
-        <line className="mstage__water-line mstage__stream" x1="250" y1="98" x2="246" y2="122" />
+      </g>
+      <g className="mstage__fade" style={{ opacity: flowing && beat === 3 ? 1 : 0 }}>
+        <line className="mstage__water-line mstage__stream" x1="250" y1="103" x2="250" y2="122" />
       </g>
 
       {/* Wide heat-safe catch bowl spanning under both group head & steam wand */}
       <g
-        className="mstage__move"
+        className="mstage__move mstage__bowl"
         style={{
           transform: `translateX(${bowlPlaced ? 0 : 48}px)`,
           opacity: bowlPlaced ? 1 : 0.35,
@@ -452,20 +468,16 @@ function sceneCallout(
 ): { visible: boolean; text: string; dotClass: string } {
   switch (scene) {
     case "prepare-cafiza":
-      return beat >= 2
-        ? { visible: true, text: "3 g Cafiza • Locked", dotClass: "" }
-        : { visible: beat >= 1, text: "Blind basket + 3 g", dotClass: "" };
     case "prepare-water":
     case "refit":
-      return beat >= 2
-        ? { visible: true, text: "Water only • Locked", dotClass: "" }
-        : { visible: beat >= 1, text: "Clean blind basket", dotClass: "" };
+      return {
+        visible: beat < 5,
+        text: beat === 4 ? "Turn to lock" : beat === 3 ? "Lift into place"
+          : beat === 2 && scene === "prepare-cafiza" ? "Add 3 g Cafiza" : "Fit blind basket",
+        dotClass: "",
+      };
     case "cycle":
-      return active
-        ? { visible: true, text: "Running ×5 pulses", dotClass: "mstage__callout-dot--pressure" }
-        : beat >= 2
-          ? { visible: true, text: "Forward Flush ×5", dotClass: "mstage__callout-dot--pressure" }
-          : { visible: beat >= 1, text: "Press espresso", dotClass: "" };
+      return { visible: !active, text: "Press espresso", dotClass: "" };
     case "dump":
       return beat >= 3
         ? { visible: true, text: "Dumped & rinsed", dotClass: "mstage__callout-dot--ok" }
@@ -484,9 +496,7 @@ function sceneCallout(
     case "descale-run":
       return active
         ? { visible: true, text: "Descaling…", dotClass: "mstage__callout-dot--warn" }
-        : beat >= 1
-          ? { visible: true, text: "Group + steam wand", dotClass: "mstage__callout-dot--warn" }
-          : { visible: false, text: "", dotClass: "" };
+        : { visible: beat >= 1, text: "Group + steam wand", dotClass: "mstage__callout-dot--warn" };
     case "descale-rinse":
       return active
         ? { visible: true, text: "Flushing fresh water…", dotClass: "" }

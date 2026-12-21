@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { isRefillRequired, useSetRefillLevel, type useWater } from "../api/useWater";
 import {
   useMachineCommand,
   useMaintenance,
   useMarkCleaned,
   useSetCleanInterval,
-  type MachineCommand,
 } from "../api/useMaintenance";
 import type { MachineState } from "../api/types";
 import { CleaningWizard } from "../components/CleaningWizard";
@@ -84,7 +83,7 @@ export function Cleaning({
   const command = useMachineCommand();
   const [previewInterval, setPreviewInterval] = useState<number | null>(null);
   const shownInterval = previewInterval ?? cleanIntervalShots;
-  const [armed, setArmed] = useState<MachineCommand | null>(null);
+  const rinsing = state === "steamRinse";
   const [cleaningOpen, setCleaningOpen] = useState(false);
   const [descaleOpen, setDescaleOpen] = useState(false);
   const { data: pendingRestore } = usePendingCleaningRestore();
@@ -94,16 +93,7 @@ export function Cleaning({
   const stranded = !!pendingRestore && isCleaningProfile(workflow?.profile);
   const leftover = useCleaning();
 
-  useEffect(() => {
-    if (!armed) return;
-    const timer = setTimeout(() => setArmed(null), 4000);
-    return () => clearTimeout(timer);
-  }, [armed]);
-
   const last = lastCleanedAt ? new Date(lastCleanedAt).toLocaleDateString() : null;
-  const cycles: { label: string; state: MachineCommand; confirm: boolean }[] = [
-    { label: "Steam rinse", state: "steamRinse", confirm: false },
-  ];
 
   return (
     <section className="group">
@@ -157,26 +147,14 @@ export function Cleaning({
         >
           Start cleaning
         </button>
-        {cycles.map((cycle) => {
-          const running = state === cycle.state;
-          const isArmed = armed === cycle.state;
-          return (
-            <button
-              type="button"
-              key={cycle.state}
-              className={`mode cycle ${running ? "mode--on" : ""} ${isArmed ? "cycle--armed" : ""}`}
-              disabled={command.isPending || (!running && (state !== "idle" || refillRequired))}
-              onClick={() => {
-                if (running) return command.mutate("idle");
-                if (cycle.confirm && !isArmed) return setArmed(cycle.state);
-                setArmed(null);
-                command.mutate(cycle.state);
-              }}
-            >
-              {running ? "Stop" : isArmed ? `Confirm ${cycle.label.toLowerCase()}` : cycle.label}
-            </button>
-          );
-        })}
+        <button
+          type="button"
+          className={`mode cycle ${rinsing ? "mode--on" : ""}`}
+          disabled={command.isPending || (!rinsing && (state !== "idle" || refillRequired))}
+          onClick={() => command.mutate(rinsing ? "idle" : "steamRinse")}
+        >
+          {rinsing ? "Stop" : "Steam rinse"}
+        </button>
         <button
           type="button"
           className={`mode cycle ${state === "descaling" ? "mode--on" : ""}`}
@@ -193,11 +171,6 @@ export function Cleaning({
         </p>
       )}
 
-      {armed && (
-        <p className="row__sub section__hint" aria-live="polite">
-          Tap again to start.
-        </p>
-      )}
       {(command.isError || markCleaned.isError || setCleanInterval.isError) && (
         <p className="err" role="alert">Command failed.</p>
       )}
@@ -218,6 +191,7 @@ export function Cleaning({
       {cleaningOpen && (
         <CleaningWizard
           state={state}
+          refillRequired={refillRequired}
           onClose={() => setCleaningOpen(false)}
           onFinished={() => {
             setCleaningOpen(false);
@@ -228,6 +202,7 @@ export function Cleaning({
       {descaleOpen && (
         <DescaleModal
           state={state}
+          refillRequired={refillRequired}
           onClose={() => setDescaleOpen(false)}
         />
       )}

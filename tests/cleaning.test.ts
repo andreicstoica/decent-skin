@@ -1,6 +1,16 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { cleaningSteps, isCleaningProfile, resolveCleaningProfile, type CleaningProfileRecord } from "../src/api/cleaningPlan.ts";
+import { cleaningPulse, cleaningSteps, isCleaningProfile, resolveCleaningProfile, type CleaningProfileRecord } from "../src/api/cleaningPlan.ts";
+
+test("cleaning follows the uploaded pressure frames through pauses and skips unknown progress", () => {
+  const steps = Array.from({ length: 9 }, (_, i) => ({ pressure: i % 2 === 0 ? 2 : 0 }));
+  assert.deepEqual(cleaningPulse(steps, 0), { pulse: 1, paused: false });
+  assert.deepEqual(cleaningPulse(steps, 3), { pulse: 2, paused: true });
+  assert.deepEqual(cleaningPulse(steps, 8), { pulse: 5, paused: false });
+  assert.equal(cleaningPulse(steps, 9), null);
+  assert.equal(cleaningPulse(steps, undefined), null);
+  assert.equal(cleaningPulse([], 0), null);
+});
 
 const forwardFlush: CleaningProfileRecord = {
   id: "forward-flush",

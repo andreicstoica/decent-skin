@@ -1,7 +1,8 @@
 import { useEffect, useReducer, useRef } from "react";
 import type { MachineState } from "../api/types";
 import { useMachineCommand, useMarkCleaned } from "../api/useMaintenance";
-import { cleaningSteps, type CleaningStepId } from "../api/cleaningPlan";
+import { cleaningPulse, cleaningSteps, type CleaningStepId } from "../api/cleaningPlan";
+import { useTelemetrySelector } from "../api/telemetryStore";
 import {
   CYCLE_STEPS,
   initialCleaningWizardState,
@@ -15,8 +16,8 @@ function stepTitle(step: CleaningStepId): string {
   switch (step) {
     case "prepare": return "Prepare";
     case "cycle": return "Cycle";
-    case "cycle1": return "Cycle 1";
-    case "cycle2": return "Cycle 2";
+    case "cycle1": return "Cycle 1 of 2";
+    case "cycle2": return "Cycle 2 of 2";
     case "dump": return "Dump and rinse";
     case "flush": return "Flush";
     case "refit": return "Refit";
@@ -26,26 +27,29 @@ function stepTitle(step: CleaningStepId): string {
 
 type CycleStatus = "waiting" | "running" | "done";
 
-export function CleaningWizard({ state, onClose, onFinished }: {
+export function CleaningWizard({ state, refillRequired = false, onClose, onFinished }: {
   state: MachineState;
+  refillRequired?: boolean;
   onClose: () => void;
   /** Finish after a completed clean; defaults to onClose. */
   onFinished?: () => void;
 }) {
-  const { load, restore, loading, restoring, loadError, restoreError, noProfile, loaded } = useCleaning();
+  const { load, restore, loading, restoring, loadError, restoreError, noProfile, loaded, steps: profileSteps } = useCleaning();
+  const frame = useTelemetrySelector(({ snapshot }) =>
+    snapshot?.state.state === "espresso" ? snapshot.profileFrame : undefined);
+  const progress = state === "espresso" ? cleaningPulse(profileSteps, frame) : null;
   const command = useMachineCommand();
   const markCleaned = useMarkCleaned();
 
   const [wizard, dispatch] = useReducer(reduceCleaningWizard, undefined, initialCleaningWizardState);
 
-  useEffect(() => {
-    dispatch({ type: "machine-state", machineState: state });
-  }, [state]);
-
   const done = wizard.phase === "done";
   const kind = wizard.phase === "choose" ? null : wizard.kind;
   const steps = kind ? cleaningSteps(kind) : [];
   const current = wizard.phase === "step" ? steps[wizard.stepIndex] : undefined;
+  useEffect(() => {
+    dispatch({ type: "machine-state", machineState: state });
+  }, [state, current, wizard.cancel.kind]);
   const confirming = wizard.cancel.kind !== "none";
   const stopFailed = wizard.cancel.kind === "stop-failed";
   const ran = wizard.phase === "step" && wizard.stepState.kind === "run" && wizard.stepState.ran;
@@ -109,7 +113,7 @@ export function CleaningWizard({ state, onClose, onFinished }: {
 
   // Telemetry can miss a transition, so a step the machine is not running can
   // be skipped by hand.
-  const canSkip = state !== "espresso" && state !== "flush";
+  const canSkip = state === "idle" && !stopping;
 
   const count =
     wizard.phase === "choose"
@@ -238,22 +242,18 @@ export function CleaningWizard({ state, onClose, onFinished }: {
               </>
             ) : CYCLE_STEPS.has(current!) ? (
               <>
-                <MaintenanceStage scene="cycle" active={cycleStatus === "running"} />
-                <p className="clean__sub">Press the espresso button on the group head. The machine runs Decent's Forward Flush x5: five pressure pulses, about 2 min 20 sec.</p>
+                <MaintenanceStage scene="cycle" active={cycleStatus === "running"} pulse={progress?.pulse} />
+                <p className="clean__sub">
+                  {cycleStatus === "running"
+                    ? "Leave the portafilter locked in until the cycle stops."
+                    : "Press the espresso button on the group head. Each cycle takes about 2 min 20 sec."}
+                </p>
                 <div className="clean__live">
                   <span className="clean__state-row" role="status" aria-live="polite">
-                    <span
-                      className={`clean__dot ${
-                        cycleStatus === "running"
-                          ? "clean__dot--running"
-                          : cycleStatus === "done"
-                            ? "clean__dot--done"
-                            : "clean__dot--waiting"
-                      }`}
-                      aria-hidden="true"
-                    />
+                    <span className={`clean__dot clean__dot--${cycleStatus}`} aria-hidden="true" />
                     <span className={cycleStatus === "waiting" || cycleStatus === "running" ? "status-shimmer" : undefined}>
-                      {cycleStatus === "waiting" ? "Waiting for the group head" : cycleStatus === "running" ? "Running" : "Done"}
+                      {cycleStatus === "waiting" ? "Waiting for the group head" : cycleStatus === "done" ? "Done"
+                        : progress ? `${progress.paused ? "Pause after pulse" : "Pulse"} ${progress.pulse} of 5` : "Running"}
                     </span>
                   </span>
                   {cycleStatus === "running" && (
@@ -298,7 +298,10 @@ export function CleaningWizard({ state, onClose, onFinished }: {
                     ? "Flush the group to clear any remaining water."
                     : "Remove the portafilter and flush for about 20 seconds, until the water runs clear. Flush again if yours is shorter."}
                 </p>
-                {command.isError && <p className="clean__err" role="alert">Could not flush the group.</p>}
+                {refillRequired && <p role="status" className="clean__sub">Refill the tank before flushing.</p>}
+                {command.isError && <p className="clean__err" role="alert">
+                  {command.variables === "idle" ? "Could not stop the machine." : "Could not flush the group."}
+                </p>}
                 <div className="clean__actions">
                   {state === "flush" ? (
                     <button
@@ -313,13 +316,13 @@ export function CleaningWizard({ state, onClose, onFinished }: {
                     <button
                       type="button"
                       className="btn"
-                      disabled={command.isPending}
+                      disabled={!canSkip || refillRequired}
                       onClick={() => command.mutate("flush")}
                     >
                       Flush group
                     </button>
                   )}
-                  {current === "finalFlush" && ran && state === "idle" ? (
+                  {current === "finalFlush" && ran && canSkip ? (
                     <button type="button" className="btn btn--quiet" onClick={() => dispatch({ type: "advance" })}>
                       Done flushing
                     </button>

@@ -33,14 +33,14 @@ export type DescaleWizardEvent =
   | { type: "start-cancel-stop" }
   | { type: "cancel-stop-failed" };
 
-export function initialDescaleStepState(step: DescaleStepId): DescaleStepState {
-  if (step === "running" || step === "rinse") {
+function initialDescaleStepState(step: DescaleStepId): DescaleStepState {
+  if (awaitedDescaleMachineState(step)) {
     return { kind: "run", ran: false, stoppedEarly: false };
   }
   return { kind: "check" };
 }
 
-export function awaitedDescaleMachineState(step: DescaleStepId): "descaling" | "flush" | null {
+function awaitedDescaleMachineState(step: DescaleStepId): "descaling" | "flush" | null {
   if (step === "running") return "descaling";
   if (step === "rinse") return "flush";
   return null;
@@ -80,14 +80,12 @@ export function reduceDescaleWizard(
     }
 
     case "machine-state": {
-      if (state.phase !== "step" || state.cancel.kind !== "none") return state;
+      if (state.phase !== "step" || state.cancel.kind === "stopping" || state.cancel.kind === "stop-failed") return state;
       const step = DESCALE_STEPS[state.stepIndex];
       if (!step || state.stepState.kind !== "run") return state;
       const awaited = awaitedDescaleMachineState(step);
-      if (!awaited) return state;
-
       if (event.machineState === awaited) {
-        if (state.stepState.ran && !state.stepState.stoppedEarly) return state;
+        if (state.stepState.ran) return state;
         return {
           ...state,
           stepState: { kind: "run", ran: true, stoppedEarly: false },
