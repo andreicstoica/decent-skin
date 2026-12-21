@@ -1,6 +1,4 @@
 .detail__footer { flex-wrap: wrap; }
-.detail__change-bean { margin-inline-start: auto; }
-.detail .detail__bean { margin: var(--band) 0 0; }
 .detail__bean-status { color: hsl(var(--muted)); font-size: 12px; text-align: end; }
 .fact--tap {
   min-height: 44px;
@@ -29,15 +27,6 @@
   border-radius: var(--radius-sm);
 }
 .fact__in:focus { outline: none; }
-.detail__heading {
-  margin: 0;
-  padding: 20px 0 8px;
-  font-weight: inherit;
-  border-top: var(--rule-w) solid hsl(var(--rule));
-}
-.detail__heading--sub { margin-top: 16px; }
-.detail__taste { padding: 0; }
-.detail__taste .rate__row { padding: 6px 0; }
 .detail__rating .field--stack { border-bottom: 0; padding: 14px 0 0; }
 .detail__section-bar {
   display: flex;

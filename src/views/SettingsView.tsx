@@ -10,7 +10,7 @@ import {
 } from "../api/useDecaidSettings";
 import type { MachineState } from "../api/types";
 import { useWaterFromStore } from "../api/telemetryStore";
-import type { useWater } from "../api/useWater";
+import { isRefillRequired, type useWater } from "../api/useWater";
 import { useWorkflow } from "../api/useWorkflow";
 import { useAddGrinder, useGrinders, useSelectGrinder, type GrinderRecord } from "../api/useGrinders";
 import { usePresenceSettings, useSavePresenceSettings } from "../api/usePresence";
@@ -483,7 +483,7 @@ export function SettingsView({
           {state && (
             <Cleaning
               state={state}
-              refillRequired={effectiveWater?.status === "refill" || state === "needsWater"}
+              refillRequired={isRefillRequired(effectiveWater?.status, state)}
               onCleaned={onCleaned}
             />
           )}

@@ -5,7 +5,7 @@ import { useHeartbeat } from "./api/usePresence";
 import { heatUpLabel } from "./api/useTimeToReady";
 import { TelemetryBridge, useTelemetrySelector } from "./api/telemetryStore";
 import { useShotFinishedTracking } from "./api/useShotFinished";
-import { waterInfo } from "./api/useWater";
+import { isRefillRequired, waterInfo } from "./api/useWater";
 import { useWorkflowEvents } from "./api/useWorkflowEvents";
 import { useWorkflow } from "./api/useWorkflow";
 import { useMinShotSeconds, useSettings } from "./api/useSettings";
@@ -44,6 +44,20 @@ interface MachineStatusSlice {
   target: number;
 }
 
+function HeatLabel({ label }: { label: string }) {
+  const [frame, setFrame] = useState({ current: label, previous: "" });
+  if (label !== frame.current) setFrame({ current: label, previous: frame.current });
+  const prefix = label.startsWith("Ready in ") && frame.previous.startsWith("Ready in ") ? "Ready in " : "";
+  return (
+    <span className="num heat-label">
+      {prefix}<span className="heat-label__slot" key={label}>
+        {frame.previous && <span aria-hidden="true" className="heat-label__out" data-previous={frame.previous.slice(prefix.length)} />}
+        <span className={frame.previous ? "heat-label__in" : undefined}>{label.slice(prefix.length)}</span>
+      </span>
+    </span>
+  );
+}
+
 function MachineStatus() {
   const { state, heating, temperature, target } = useTelemetrySelector((s): MachineStatusSlice => {
     const m = s.snapshot;
@@ -72,7 +86,7 @@ function MachineStatus() {
         {ready ? <span className="status__dot" aria-hidden /> : (
           <StateDots temperature={temperature} target={target} />
         )}
-        <span className="num">{heating ?? stateLabel(state)}</span>
+        {ready ? <span className="num">{stateLabel(state)}</span> : <HeatLabel label={heating ?? stateLabel(state)} />}
         {temperature !== null && <span className="status__temp num">{temperature}°C</span>}
       </span>
     );
@@ -203,7 +217,7 @@ export default function App() {
   const pickProfiles = useMemo(() => () => go("Profiles"), []);
   const pickBeans = useMemo(() => () => go("Beans"), []);
   const openSettings = useMemo(() => () => go("Settings"), []);
-  const refillRequired = waterStatus === "refill" || state === "needsWater";
+  const refillRequired = isRefillRequired(waterStatus, state);
 
   return (
     <div className={`app ${pulling ? "app--pulling" : ""}`}>

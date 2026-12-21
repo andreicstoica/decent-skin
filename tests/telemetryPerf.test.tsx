@@ -151,7 +151,9 @@ test("idle warm-up preserves the shot graph and waits for readiness even at targ
   expect(screen.getByText("Pressure (bar)")).toBeTruthy();
   const pixels = () => [...container.querySelectorAll(".dots rect")];
   expect(pixels()).toHaveLength(200);
-  expect(pixels().filter((cell) => cell.getAttribute("fill")?.includes("--rule"))).toHaveLength(100);
+  expect(pixels().filter((cell) => cell.getAttribute("fill")?.includes("--border-default"))).toHaveLength(100);
+  expect(container.querySelector('.dots__edge[fill="hsl(var(--status-heat))"]')).toBeTruthy();
+  expect(container.querySelector('.dots rect[fill="hsl(var(--status-ember))"]')).toBeTruthy();
   act(() => ws.push("/machine/snapshot", makeSnapshot(1)));
   expect(container.querySelector(".dots__edge")).toBeTruthy();
   act(() => ws.push(plugin, { status: "reached", remainingTimeMs: 0 }));

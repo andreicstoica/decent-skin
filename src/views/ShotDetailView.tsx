@@ -7,6 +7,7 @@ import { stopLabel, useAnnotate, useSetShotGrind, useShot, useReassignShotBean, 
 import { shouldSaveGrind } from "../api/shotGrind";
 import { grindStatusText } from "../api/shotVisualizer";
 import { useBeans } from "../api/useBeans";
+import { TasteFields } from "../components/TasteFields";
 import { ENJOYMENT, TASTE, fromDecaidEnjoyment, toDecaidEnjoyment } from "../api/tasteVocab";
 import { buildAnnotationsPayload, isAnnotationsDirty, otherTasteExtras, readTasteSelection, ratingEditorKey, toggleTaste } from "../api/shotAnnotations";
 import { BackButton } from "../components/ui/BackButton";
@@ -160,7 +161,6 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
   const client = useQueryClient();
   const draftKey = ["shot-draft", ratingEditorKey(shot.id, shot.annotations)];
   const [draft, setDraft] = useState<Annotations>(() => client.getQueryData<Annotations>(draftKey) ?? shot.annotations ?? {});
-  const ratingButton = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState<(typeof MEASURES)[number][0]>();
   const originalValue = useRef<number | null | undefined>(undefined);
   const clearDraft = () => client.removeQueries({ queryKey: draftKey, exact: true });
@@ -365,7 +365,7 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
         <section aria-labelledby={`${uid}-rating`}>
           <div className="detail__section-bar">
             <h3 className="detail__section" id={`${uid}-rating`}>
-              Rating <button type="button" ref={ratingButton} className="detail__score num" aria-haspopup="dialog" aria-expanded={ratingModalOpen}
+              Rating <button type="button" className="detail__score num" aria-haspopup="dialog" aria-expanded={ratingModalOpen}
                 onClick={() => setRatingModalOpen(true)}>{stars == null ? "Rate shot" : `${stars} / 10`}</button>
             </h3>
           </div>
@@ -436,50 +436,9 @@ function ShotEditor({ shot, onBack, grind }: { shot: Shot; onBack: () => void; g
             </header>
 
             <div className="detail-rate-modal__body">
-              <div className="rate-sheet__left">
-                <h3 className="rate-sheet__section">Extraction</h3>
-                {TASTE.filter((group) => group.section === "extraction").map(({ key, label, options }) => (
-                  <div className="rate-sheet__group" key={key}>
-                    <span className="rate-sheet__label">{label}</span>
-                    <div className="rate-sheet__seg" role="group" aria-label={label}>
-                      {options.map((option) => (
-                        <button
-                          key={option}
-                          type="button"
-                          className="rate-sheet__seg-btn"
-                          aria-pressed={selected[key] === option}
-                          onClick={() => set({ extras: toggleTaste(draft, shot.annotations, key, option).extras })}
-                        >
-                          {option}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-
-                <h3 className="rate-sheet__section">Taste</h3>
-                <div className="rate-sheet__taste-grid">
-                  {TASTE.filter((group) => group.section === "taste").map(({ key, label, options }) => (
-                    <div className="rate-sheet__group" key={key}>
-                      <span className="rate-sheet__label">{label}</span>
-                      <div className="rate-sheet__seg" role="group" aria-label={label}>
-                        {options.map((option) => (
-                          <button
-                            key={option}
-                            type="button"
-                            className="rate-sheet__seg-btn"
-                            aria-pressed={selected[key] === option}
-                            onClick={() => set({ extras: toggleTaste(draft, shot.annotations, key, option).extras })}
-                          >
-                            {option}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
+              <TasteFields selected={selected} onToggle={(key, option) =>
+                set({ extras: toggleTaste(draft, shot.annotations, key, option).extras })
+              } />
               <div className="rate-sheet__right">
                 <div className="rate-sheet__group">
                   <span className="rate-sheet__label">Enjoyment</span>

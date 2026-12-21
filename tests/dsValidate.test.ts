@@ -166,7 +166,7 @@ describe("ds-validate", () => {
       );
       fs.writeFileSync(
         path.join(tmpDir, "src/kitchen-sink/ComponentsSection.tsx"),
-        "export function ComponentsSection() { return <div />; }\n",
+        "// import { OrphanWidget } from '../components/ui/OrphanWidget';\nexport function ComponentsSection() { return <div />; }\n",
         "utf8",
       );
 

@@ -29,6 +29,8 @@ primitives:
     hover-dark: "235 100% 64%"
     text-dark: "234 100% 74%"
   status:
+    heat: "28 94% 54%"
+    ember: "14 87% 56%"
     danger-light: "9 69% 45%"
     danger-dark: "9 76% 62%"
     warn-light: "42 96% 52%"
@@ -80,6 +82,12 @@ roles:
     accent-text:
       light: accent.fill
       dark: accent.text-dark
+    status-heat:
+      light: status.heat
+      dark: status.heat
+    status-ember:
+      light: status.ember
+      dark: status.ember
     status-danger:
       light: status.danger-light
       dark: status.danger-dark
@@ -279,6 +287,7 @@ All color roles store bare HSL triples; wrap them with `hsl(var(--role))`. Never
   - Use: `--status-danger` for `.err` text; `--status-danger-fill` for stop buttons, `.btn--danger`, `.alert--urgent`.
   - Avoid: White text on `--status-danger` in dark mode (fails 4.5:1 contrast; use `--status-danger-fill`).
 - **status-warn** / **status-ok**: Machine state indicators only (low water, ready/confirmed).
+- **status-heat** / **status-ember**: Orange leading edge and red trail on the warm-up matrix.
   - Use: `.meter--low`, `.status--ready`.
   - Avoid: Decorative color accents. Use `--content-secondary` or `--accent-text` instead.
 - **chart-pressure** / **chart-flow** / **chart-weight**: Telemetry chart channels.

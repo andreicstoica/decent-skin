@@ -10,7 +10,6 @@
 .field--slider .slider__heading { width: 100%; }
 .field--slider .slider__control,
 .field--slider .slider__bounds { width: 100%; max-width: 420px; }
-.field--slider .dial__v { font-size: var(--text-md); }
 
 .slider__heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .slider__heading .lbl,
