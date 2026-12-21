@@ -2022,7 +2022,6 @@ button, input, textarea, select { touch-action: manipulation; }
 @media (max-width: 859px) {
   .settings { grid-template-columns: minmax(0, 1fr); }
 }
-.cycle--armed { border-color: hsl(var(--danger)); color: hsl(var(--danger)); }
 
 /* ---- shots list ---- */
 
@@ -2182,7 +2181,20 @@ button, input, textarea, select { touch-action: manipulation; }
   min-width: 0;
   gap: 8px;
 }
-.dots { width: 159px; min-width: 0; flex: 0 1 auto; }
+/* Sample the palette at 1% per measured °C. The clock never advances. */
+.dots {
+  width: 159px;
+  min-width: 0;
+  flex: 0 1 auto;
+  color: hsl(var(--accent-text));
+  animation: waterTemperature 100s linear both paused;
+}
+@keyframes waterTemperature {
+  0%, 58% { color: hsl(var(--accent-text)); }
+  68% { color: hsl(var(--status-warm)); }
+  78%, 81% { color: hsl(var(--status-heat)); }
+  92%, 100% { color: hsl(var(--status-ember)); }
+}
 .status__temp { color: hsl(var(--content-secondary)); border-left: var(--rule-w) solid hsl(var(--border-default)); margin-left: var(--space-1); padding-left: 9px; }
 .heat-label { min-width: 13ch; }
 .heat-label__slot { display: inline-grid; overflow: hidden; vertical-align: bottom; }

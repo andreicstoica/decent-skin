@@ -276,6 +276,15 @@ let heatTick: number | undefined;
 setInterval(() => {
   const t = nominalSeconds();
   const curve = pull?.sample(t);
+  if (curve && state.workflow.profile.beverage_type === "cleaning") {
+    let end = 0;
+    const steps = state.workflow.profile.steps;
+    const frame = steps.findIndex(step => t < (end += Number(step.seconds)));
+    curve.profileFrame = frame < 0 ? steps.length - 1 : frame;
+    curve.targetPressure = curve.profileFrame % 2 === 0 ? 2 : 0;
+    curve.pressure = curve.targetPressure;
+    curve.weight = curve.weightFlow = curve.flow = curve.targetFlow = 0;
+  }
   const timestamp = new Date().toISOString();
   if (curve) scaleWeight = curve.weight;
   if (scaleConnected) emit("/scale/snapshot", { timestamp, weight: scaleWeight, weightFlow: curve?.weightFlow ?? 0, battery: 86, timerValue: t });
@@ -347,7 +356,7 @@ function requestState(next: string) {
     return;
   }
   setMachine(next);
-  const seconds = next === "flush" ? state.workflow.rinseData.duration : next === "steam" ? Number((state.workflow.steamSettings as Json).duration) : next === "hotWater" ? 30 : 0;
+  const seconds = next === "flush" ? state.workflow.rinseData.duration : next === "steam" ? Number((state.workflow.steamSettings as Json).duration) : next === "hotWater" || next === "descaling" ? 30 : 0;
   if (seconds > 0) runFor(seconds, () => setMachine("idle"));
 }
 

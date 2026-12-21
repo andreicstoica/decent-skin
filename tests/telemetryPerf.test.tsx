@@ -152,9 +152,14 @@ test("idle warm-up preserves the shot graph and waits for readiness even at targ
   const pixels = () => [...container.querySelectorAll(".dots rect")];
   expect(pixels()).toHaveLength(200);
   expect(pixels().filter((cell) => cell.getAttribute("fill")?.includes("--border-default"))).toHaveLength(100);
-  expect(container.querySelector('.dots__edge[fill="hsl(var(--status-heat))"]')).toBeTruthy();
-  expect(container.querySelector('.dots rect[fill="hsl(var(--status-ember))"]')).toBeTruthy();
+  const heat = () => container.querySelector<SVGSVGElement>(".dots")!.style.animationDelay;
+  expect(heat()).toBe("-57s");
+  expect(container.querySelectorAll('.dots rect[fill="currentColor"]')).toHaveLength(100);
+  act(() => ws.push("/machine/snapshot", { ...makeSnapshot(1), groupTemperature: 57, targetGroupTemperature: 80 }));
+  expect(heat()).toBe("-57s");
+  expect(container.querySelectorAll('.dots rect[fill="currentColor"]').length).toBeGreaterThan(100);
   act(() => ws.push("/machine/snapshot", makeSnapshot(1)));
+  expect(heat()).toBe("-92s");
   expect(container.querySelector(".dots__edge")).toBeTruthy();
   act(() => ws.push(plugin, { status: "reached", remainingTimeMs: 0 }));
   expect(screen.getByText("Ready")).toBeTruthy();

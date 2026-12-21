@@ -23,7 +23,7 @@ describe("CleaningWizard dump step", () => {
     renderWizard();
     fireEvent.click(screen.getByRole("button", { name: /Full clean/ }));
     fireEvent.click(screen.getByRole("button", { name: "Load cleaning profile" }));
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Cycle 1" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Cycle 1 of 2" })).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "Skip" }));
 
     expect(screen.getByRole("heading", { name: "Dump and rinse" })).toBeTruthy();

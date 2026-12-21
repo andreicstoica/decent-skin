@@ -91,13 +91,12 @@
   padding: 16px;
   text-align: left;
   font: inherit;
-  background: hsl(var(--bg));
-  color: hsl(var(--fg));
-  border: 1px solid hsl(var(--rule));
+  background: hsl(var(--surface-control));
+  color: hsl(var(--content-primary));
+  border: 0;
   border-radius: var(--radius-md);
   cursor: pointer;
   transition: background-color var(--duration-ui) var(--ease-out),
-    border-color var(--duration-ui) var(--ease-out),
     transform 80ms var(--ease-out);
 }
 .clean__choice-title { font-size: 17px; font-weight: 600; }
@@ -106,27 +105,12 @@
 .clean__choice:focus-visible { outline: 2px solid hsl(var(--accent-text)); outline-offset: 2px; }
 
 .clean__live {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  flex-wrap: wrap;
   padding-top: 2px;
 }
 
-.clean__state {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 16px;
-  font-family: var(--font-sans);
-  font-size: 13px;
-  font-weight: 500;
-  border-radius: var(--radius-md);
-  background: hsl(var(--faint));
-  color: hsl(var(--muted));
-  border: 1px solid hsl(var(--rule));
-}
 .clean__state-row {
   display: inline-flex;
   align-items: center;
@@ -173,7 +157,7 @@
 @keyframes cleanCardIn { from { opacity: 0; transform: scale(0.97); } }
 
 @media (hover: hover) and (pointer: fine) {
-  .clean__choice:hover { border-color: hsl(var(--rule-strong)); background: var(--veil); }
+  .clean__choice:hover { background: var(--veil); }
 }
 
 @media (max-width: 760px) {

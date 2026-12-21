@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "./gateway";
 import { writeWorkflow } from "./useWorkflow";
 import { deleteSkinStoreKey, readSkinStoreKey, writeSkinStoreKey } from "./skinStore";
-import { isCleaningProfile, resolveCleaningProfile, type CleaningProfileRecord } from "./cleaningPlan";
+import { isCleaningProfile, resolveCleaningProfile, type CleaningProfileRecord, type CleaningStep } from "./cleaningPlan";
 import { cleaningIoFlags, type CleaningIoState, type SavedProfile } from "./cleaningMachine";
 
 /**
@@ -48,6 +48,7 @@ async function loadOnMachine(profile: SavedProfile) {
     body: JSON.stringify(merged),
   });
   if (!push.ok) throw new Error(`Machine did not take the profile (${push.status})`);
+  return merged;
 }
 
 /** A profile saved by an unfinished cleaning run, or null. */
@@ -56,6 +57,7 @@ export function usePendingCleaningRestore() {
 }
 
 export interface UseCleaning {
+  steps: CleaningStep[];
   /** Load the cleaning profile; resolves true once it is on the machine. */
   load: () => Promise<boolean>;
   /** Restore the profile remembered before loading; resolves true on success. */
@@ -73,6 +75,7 @@ export interface UseCleaning {
 export function useCleaning(): UseCleaning {
   const client = useQueryClient();
   const [io, setIo] = useState<CleaningIoState>({ kind: "idle" });
+  const [steps, setSteps] = useState<CleaningStep[]>([]);
   const inFlight = useRef(false);
   // The espresso profile that was active before the cleaning profile loaded.
   const original = useRef<SavedProfile | null>(null);
@@ -111,7 +114,8 @@ export function useCleaning(): UseCleaning {
       // Cancel must still restore.
       sent = true;
       setIo({ kind: "loading", restoreProfile: saved, sent: true });
-      await loadOnMachine(record.profile);
+      const uploaded = await loadOnMachine(record.profile);
+      setSteps("steps" in uploaded && Array.isArray(uploaded.steps) ? uploaded.steps : []);
       setIo({ kind: "loaded", restoreProfile: saved });
       client.invalidateQueries({ queryKey: ["workflow"] });
       return true;
@@ -153,5 +157,5 @@ export function useCleaning(): UseCleaning {
     }
   }, [client]);
 
-  return { load, restore, ...cleaningIoFlags(io) };
+  return { load, restore, steps, ...cleaningIoFlags(io) };
 }
