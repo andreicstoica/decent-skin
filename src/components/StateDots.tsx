@@ -24,16 +24,14 @@ export const StateDots = memo(function StateDots({ temperature, target }: {
   const fraction = thermalFill(temperature ?? 0, target);
   const count = Math.round(fraction * cells.length);
   return (
-    <svg className="dots" viewBox="0 0 159 19" aria-hidden="true">
+    <svg className="dots" viewBox="0 0 159 19" aria-hidden="true"
+      style={{ animationDelay: `-${Number.isFinite(temperature) ? Math.max(0, temperature ?? 0) : 0}s` }}>
       {cells.map(({ x, y, noise }, i) => {
         const depth = count - i;
         const edge = depth > 0 && depth <= 16;
-        const tone = depth <= 0 ? "border-default"
-          : edge ? "status-heat"
-          : depth < 12 + 45 * fraction + noise * 12 ? "status-ember" : "accent-text";
         return (
           <rect key={i} x={x * 4} y={y * 4} width="3" height="3" rx="1"
-            fill={`hsl(var(--${tone}))`}
+            fill={depth > 0 ? "currentColor" : "hsl(var(--border-default))"}
             opacity={depth <= 0 ? 1 : 0.42 + noise * 0.58}
             className={edge ? "dots__edge" : undefined}
             style={edge ? { animationDelay: `-${Math.round(1500 * noise + y * 110)}ms` } : undefined}

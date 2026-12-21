@@ -30,7 +30,8 @@ primitives:
     text-dark: "234 100% 74%"
   status:
     heat: "28 94% 54%"
-    ember: "14 87% 56%"
+    warm: "284 74% 62%"
+    ember: "4 88% 56%"
     danger-light: "9 69% 45%"
     danger-dark: "9 76% 62%"
     warn-light: "42 96% 52%"
@@ -82,6 +83,9 @@ roles:
     accent-text:
       light: accent.fill
       dark: accent.text-dark
+    status-warm:
+      light: status.warm
+      dark: status.warm
     status-heat:
       light: status.heat
       dark: status.heat
@@ -287,7 +291,7 @@ All color roles store bare HSL triples; wrap them with `hsl(var(--role))`. Never
   - Use: `--status-danger` for `.err` text; `--status-danger-fill` for stop buttons, `.btn--danger`, `.alert--urgent`.
   - Avoid: White text on `--status-danger` in dark mode (fails 4.5:1 contrast; use `--status-danger-fill`).
 - **status-warn** / **status-ok**: Machine state indicators only (low water, ready/confirmed).
-- **status-heat** / **status-ember**: Orange leading edge and red trail on the warm-up matrix.
+- **status-warm**, **status-heat**, **status-ember**: All lit dots share one temperature color. Blue through 58°C, violet at 68°C, orange at 78°C and red at 92°C. Only the lit area depends on the target.
   - Use: `.meter--low`, `.status--ready`.
   - Avoid: Decorative color accents. Use `--content-secondary` or `--accent-text` instead.
 - **chart-pressure** / **chart-flow** / **chart-weight**: Telemetry chart channels.
