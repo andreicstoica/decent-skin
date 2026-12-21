@@ -2,7 +2,7 @@
 
 A custom skin for the Decent Espresso machine, built on [Decaid](https://github.com/decentespresso/decaid). It includes live shot traces, shot history and ratings, a bean library, and profile favorites.
 
-[![Cubby on a Decent Espresso tablet. Watch the warm-up, a live shot with a ghost trace, and the recipe library.](docs/community/teaser.webp)](https://andreicstoica.github.io/decent-skin/)
+[![Cubby for Decent Espresso. Follow a shot from warm-up and profile selection to the live graph and saved result.](docs/community/teaser.webp)](https://andreicstoica.github.io/decent-skin/)
 
 [Watch with sound (24 seconds)](https://andreicstoica.github.io/decent-skin/) · [Cubby on Decent Commons](https://decentespresso.com/commons/skins/cubby-skin)
 
