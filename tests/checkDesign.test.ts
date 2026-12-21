@@ -57,4 +57,11 @@ describe("tablet design rules", () => {
     expect(css(".panel { background: hsl(var(--control, var(--surface))) }")).toEqual([]);
     expect(css('@media (prefers-color-scheme: dark) { .card { color: hsl(var(--fg)) } }')).not.toEqual([]);
   });
+
+  test("puts on-accent text only on the solid danger fill", () => {
+    expect(css(".x { background: hsl(var(--danger)); color: hsl(var(--accent-fg)); }")).not.toEqual([]);
+    expect(css(".x { background: hsl(var(--status-danger)); color: hsl(var(--content-on-accent)); }")).not.toEqual([]);
+    expect(css(".x { background: hsl(var(--status-danger-fill)); color: hsl(var(--content-on-accent)); }")).toEqual([]);
+    expect(css(".dot { background: hsl(var(--danger)); }")).toEqual([]);
+  });
 });
