@@ -89,7 +89,10 @@ export function useSetCleanInterval() {
       if (Number.isNaN(shots)) throw new Error("Invalid clean interval");
       const current = await readMaintenance();
       const cleanIntervalShots = Math.max(MIN_CLEAN_INTERVAL, Math.min(MAX_CLEAN_INTERVAL, shots));
-      await saveMaintenance({ ...current, cleanIntervalShots });
+      const updated = { ...current, cleanIntervalShots };
+      await saveMaintenance(updated);
+      // Server confirmed the write; update cache before onSettled clears slider draft.
+      client.setQueryData(maintenanceKey, updated);
     },
     onSuccess: () => client.invalidateQueries({ queryKey: maintenanceKey }),
   });

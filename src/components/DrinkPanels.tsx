@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
-import type { SteamPreset, WaterPreset } from "../api/useDrinkPresets";
+import { DEFAULT_DRINK_PRESETS, type SteamPreset, type WaterPreset } from "../api/useDrinkPresets";
+import { DEFAULT_FLUSH_PRESETS } from "../api/flushPresets";
 import { useUpdateWorkflow, useWorkflow } from "../api/useWorkflow";
 import { NumberSlider } from "./ui/NumberSlider";
 import { useCountdown } from "../api/useCountdown";
@@ -53,6 +54,7 @@ export function SteamPanel() {
   const { presets, active, applied, heaterOn, setHeater, select, update, failed } = useSteam();
   const heaterId = useId();
   const activeId = matchesSteamPreset(active, applied) ? active.id : undefined;
+  const defaults = DEFAULT_DRINK_PRESETS.steam.find((p) => p.id === active.id);
   const save = (patch: Partial<Omit<SteamPreset, "id">>, settled: () => void) =>
     update.mutate({ id: active.id, patch }, { onSettled: settled });
 
@@ -69,6 +71,7 @@ export function SteamPanel() {
         <NumberSlider
           label="Flow" unit="mL/s"
           value={applied?.flow ?? active.flow}
+          defaultValue={defaults?.flow}
           range={STEAM_RANGE.flow}
           disabled={!heaterOn || select.isPending || update.isPending}
           onCommit={(flow, settled) => save({ flow }, settled)}
@@ -77,6 +80,7 @@ export function SteamPanel() {
           ruled
           label="Temp" unit="°C"
           value={heaterOn ? applied?.targetTemperature : active.targetTemperature}
+          defaultValue={defaults?.targetTemperature}
           range={STEAM_RANGE.temp}
           disabled={!heaterOn || select.isPending || update.isPending}
           onCommit={(targetTemperature, settled) => save({ targetTemperature }, settled)}
@@ -85,6 +89,7 @@ export function SteamPanel() {
           ruled
           label="Duration" unit="s"
           value={applied?.duration ?? active.duration}
+          defaultValue={defaults?.duration}
           range={STEAM_RANGE.duration}
           disabled={!heaterOn || select.isPending || update.isPending}
           onCommit={(duration, settled) => save({ duration }, settled)}
@@ -106,11 +111,13 @@ export function WaterPanel() {
   const [editingCustom, setEditingCustom] = useState(false);
 
   const hot = workflow?.hotWaterData;
-  const custom = editingCustom || !matchesSteamPreset(active, hot) || active.volume !== hot?.volume;
+  // Workflow telemetry can arrive before the corresponding preset write completes.
+  const custom = editingCustom || (!update.isPending && (!matchesSteamPreset(active, hot) || active.volume !== hot?.volume));
   const volume = hot?.volume ?? active.volume;
   const temp = hot?.targetTemperature ?? active.targetTemperature;
   const flow = hot?.flow ?? active.flow;
   const duration = hot?.duration ?? active.duration;
+  const defaults = custom ? undefined : DEFAULT_DRINK_PRESETS.water.find((p) => p.id === active.id);
   const busy = select.isPending || update.isPending || updateWorkflow.isPending;
 
   const save = (patch: Partial<Omit<WaterPreset, "id">>, settled: () => void) => {
@@ -147,6 +154,7 @@ export function WaterPanel() {
           disabled={busy}
           label="Volume" unit="mL"
           value={volume}
+          defaultValue={defaults?.volume}
           range={WATER_RANGE.volume}
           onCommit={(v, settled) => save({ volume: v }, settled)}
         />
@@ -155,6 +163,7 @@ export function WaterPanel() {
           ruled
           label="Temp" unit="°C"
           value={temp}
+          defaultValue={defaults?.targetTemperature}
           range={WATER_RANGE.temp}
           onCommit={(targetTemperature, settled) => save({ targetTemperature }, settled)}
         />
@@ -163,6 +172,7 @@ export function WaterPanel() {
           ruled
           label="Flow" unit="mL/s"
           value={flow}
+          defaultValue={defaults?.flow}
           range={WATER_RANGE.flow}
           onCommit={(f, settled) => save({ flow: f }, settled)}
         />
@@ -171,6 +181,7 @@ export function WaterPanel() {
           ruled
           label="Duration" unit="s"
           value={duration}
+          defaultValue={defaults?.duration}
           range={WATER_RANGE.duration}
           onCommit={(d, settled) => save({ duration: d }, settled)}
         />
@@ -206,10 +217,13 @@ export function FlushPanel({ flushing }: { flushing: boolean }) {
       <div className="dials drink__dials flush__dials" aria-busy={busy}>
         {fields.map(({ field, label, unit, range }) => {
           const value = applied?.[field];
+          const defaultValue = activeId === "quick" || activeId === "standard"
+            ? DEFAULT_FLUSH_PRESETS[activeId][field]
+            : undefined;
           // Commit on release; the countdown continues to use applied workflow values.
           const editable = !busy && value !== undefined && !(flushing && field === "duration");
           return (
-            <NumberSlider key={field} label={label} unit={unit} value={value} range={range}
+            <NumberSlider key={field} label={label} unit={unit} value={value} defaultValue={defaultValue} range={range}
               disabled={!editable}
               onCommit={(next, settled) => mutation.mutate({ id: activeId, patch: { [field]: next } }, { onSettled: settled })}
             />
@@ -239,7 +253,7 @@ export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stop
   const estimate = useCountdown(!flush, duration ?? 0);
   const secondsLeft = flush ? flushLeft : estimate;
   const hasTimer = flush || (Number.isFinite(duration) && (duration ?? 0) > 0);
-  const timerLabel = "Time remaining";
+  const timerLabel = "Remaining";
   const transition = purging ? "Purging steam wand…" : stopping ? "Stopping…" : null;
   // Decaid programs these timeouts on the DE1. An on-screen zero is not
   // confirmation that the machine has stopped; keep Stop available until idle.
@@ -252,14 +266,14 @@ export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stop
         {transition && <p className="utility-readout__status" role="status">{transition}</p>}
         {mode === "hotWater" && (
           <div className="utility-readout__metric">
-            <span className="lbl">In cup</span>
             <span className="num utility-readout__number">{weight?.toFixed(1) ?? "—"}<span className="utility-readout__unit">g</span></span>
+            <span className="lbl">In cup</span>
           </div>
         )}
         {hasTimer && !transition && (
           <div className="utility-readout__metric" role="timer" aria-label={timerLabel}>
-            <span className="lbl">{timerLabel}</span>
             <span className="num utility-readout__number">{Math.max(0, Math.ceil(secondsLeft))}<span className="utility-readout__unit">s</span></span>
+            <span className="lbl">{timerLabel}</span>
             {finishing && <span className="row__sub" role="status">Waiting for machine to stop…</span>}
           </div>
         )}

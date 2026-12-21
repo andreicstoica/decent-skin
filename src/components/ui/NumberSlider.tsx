@@ -3,6 +3,8 @@ import { clamp, round, type Range } from "../nudge";
 import "./NumberSlider.css";
 
 const MAX_STRETCH_PX = 28;
+const DOUBLE_TAP_MS = 320;
+const MOVE_TOLERANCE_PX = 8;
 
 function rubberBand(over: number, dimension: number) {
   return Math.sign(over) * (1 - 1 / ((Math.abs(over) * 0.55) / dimension + 1)) * dimension;
@@ -22,6 +24,7 @@ export function NumberSlider({
   variant = "dial",
   unit,
   zeroLabel,
+  defaultValue,
   onPreview,
   onCommit,
 }: {
@@ -33,6 +36,8 @@ export function NumberSlider({
   variant?: "dial" | "field";
   unit?: string;
   zeroLabel?: string;
+  /** Preset default shown as an in-track pip; double-tap snaps to it. */
+  defaultValue?: number;
   onPreview?: (draft: number | null) => void;
   onCommit: (value: number, settled: () => void) => void;
 }) {
@@ -42,8 +47,13 @@ export function NumberSlider({
   const activePointer = useRef<number | null>(null);
   const stretched = useRef(false);
   const pending = useRef<number | null>(null);
+  const lastTap = useRef<{ time: number; x: number; y: number } | null>(null);
+  const downAt = useRef<{ x: number; y: number; onThumb: boolean } | null>(null);
+  const moved = useRef(false);
+  const resetGesture = useRef(false);
   const [draft, setDraft] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const available = value !== undefined && Number.isFinite(value);
@@ -51,6 +61,13 @@ export function NumberSlider({
   const shown = draft ?? (available ? value : undefined);
   const span = range.max - range.min;
   const fraction = shown === undefined || span <= 0 ? 0 : clamp((shown - range.min) / span, 0, 1);
+  const hasDefault =
+    defaultValue !== undefined &&
+    Number.isFinite(defaultValue) &&
+    span > 0 &&
+    defaultValue >= range.min &&
+    defaultValue <= range.max;
+  const defaultFraction = hasDefault ? clamp((defaultValue - range.min) / span, 0, 1) : null;
   const showLabel = shown === 0 && zeroLabel !== undefined;
   const display = showLabel ? zeroLabel : shown?.toFixed(range.places) ?? "—";
 
@@ -62,7 +79,7 @@ export function NumberSlider({
     el.style.transformOrigin = "";
   };
 
-  const resetStretch = (animate: boolean) => {
+  const resetStretch = () => {
     activePointer.current = null;
     setDragging(false);
     const el = visualRef.current;
@@ -72,7 +89,7 @@ export function NumberSlider({
       return;
     }
     stretched.current = false;
-    if (!animate || prefersReducedMotion()) {
+    if (prefersReducedMotion()) {
       clearStretchStyles();
       return;
     }
@@ -84,14 +101,16 @@ export function NumberSlider({
     pending.current = null;
     setDraft(null);
     onPreview?.(null);
-    resetStretch(true);
+    resetStretch();
   };
 
   const commit = () => {
     const next = pending.current;
     pending.current = null;
-    resetStretch(true);
-    if (locked || next === null || next === value) {
+    resetStretch();
+    // Never clear an in-flight draft when disabling the input triggers onBlur.
+    if (locked) return;
+    if (next === null || next === value) {
       setDraft(null);
       onPreview?.(null);
       return;
@@ -104,11 +123,32 @@ export function NumberSlider({
     });
   };
 
+  const resetToDefault = () => {
+    if (locked || !hasDefault || defaultValue === undefined) return;
+    const next = clamp(
+      round(range.min + Math.round((defaultValue - range.min) / range.step) * range.step, range.places),
+      range.min,
+      range.max,
+    );
+    setResetting(next !== shown && !prefersReducedMotion());
+    pending.current = next;
+    setDraft(next);
+    onPreview?.(next);
+    commit();
+  };
+
   const handlePointerDown = (event: ReactPointerEvent<HTMLInputElement>) => {
     if (locked) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     if (activePointer.current !== null) return;
     activePointer.current = event.pointerId;
+    const rect = controlRef.current?.getBoundingClientRect();
+    const thumbX = rect && rect.width > 0 ? rect.left + 20 + fraction * (rect.width - 40) : null;
+    const onThumb = thumbX !== null && Math.abs(event.clientX - thumbX) <= 26;
+    downAt.current = { x: event.clientX, y: event.clientY, onThumb };
+    moved.current = false;
+    resetGesture.current = false;
+    setResetting(false);
     setDragging(true);
     if (visualRef.current) {
       visualRef.current.style.transition = "none";
@@ -116,7 +156,13 @@ export function NumberSlider({
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLInputElement>) => {
-    if (locked || activePointer.current !== event.pointerId || prefersReducedMotion()) return;
+    if (locked || activePointer.current !== event.pointerId) return;
+    if (downAt.current && !moved.current) {
+      const dx = event.clientX - downAt.current.x;
+      const dy = event.clientY - downAt.current.y;
+      if (Math.hypot(dx, dy) > MOVE_TOLERANCE_PX) moved.current = true;
+    }
+    if (prefersReducedMotion()) return;
     const control = controlRef.current;
     const visual = visualRef.current;
     if (!control || !visual) return;
@@ -144,8 +190,39 @@ export function NumberSlider({
     visual.style.transform = `scaleX(${scaleX.toFixed(4)}) scaleY(${scaleY.toFixed(4)})`;
   };
 
+  const handlePointerUp = (event: ReactPointerEvent<HTMLInputElement>) => {
+    if (activePointer.current !== event.pointerId) return;
+    const start = downAt.current;
+    downAt.current = null;
+    if (hasDefault && !moved.current) {
+      const now = Date.now();
+      const prev = lastTap.current;
+      const nearPrev =
+        prev !== null &&
+        now - prev.time <= DOUBLE_TAP_MS &&
+        Math.hypot(event.clientX - prev.x, event.clientY - prev.y) <= 28;
+      if (nearPrev) {
+        lastTap.current = null;
+        resetGesture.current = true;
+        resetToDefault();
+        return;
+      }
+      lastTap.current = { time: now, x: event.clientX, y: event.clientY };
+      // A click directly on the thumb without dragging is usually the first tap
+      // of a double-tap reset; ignore minor off-center nudge so tap 2 isn't locked out.
+      if (start?.onThumb) {
+        cancel();
+        return;
+      }
+    } else {
+      lastTap.current = null;
+    }
+    commit();
+  };
+
   const isField = variant === "field";
-  const thumbLeft = `calc(14px + ${fraction} * (100% - 28px))`;
+  const thumbLeft = `calc(20px + ${fraction} * (100% - 40px))`;
+  const defaultLeft = defaultFraction === null ? null : `calc(20px + ${defaultFraction} * (100% - 40px))`;
 
   return (
     <div
@@ -160,7 +237,7 @@ export function NumberSlider({
         <label className={isField ? "row__title" : "lbl"} htmlFor={id}>
           {label}
         </label>
-        <output className="dial__v num" htmlFor={id}>
+        <output className={`dial__v num${dragging ? " slider__value--drag" : ""}`} htmlFor={id}>
           {display}
           {unit && shown !== undefined && !showLabel && <span className="slider__unit"> {unit}</span>}
         </output>
@@ -182,6 +259,7 @@ export function NumberSlider({
           disabled={locked}
           onChange={(event) => {
             if (locked) return;
+            setResetting(false);
             const raw = Number(event.currentTarget.value);
             const next = clamp(
               round(range.min + Math.round((raw - range.min) / range.step) * range.step, range.places),
@@ -194,10 +272,19 @@ export function NumberSlider({
           }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
-          onPointerUp={commit}
-          onPointerCancel={cancel}
-          onLostPointerCapture={() => {
-            if (activePointer.current !== null) resetStretch(true);
+          onPointerUp={handlePointerUp}
+          onDoubleClick={() => {
+            if (resetGesture.current) {
+              resetGesture.current = false;
+              return;
+            }
+            resetToDefault();
+          }}
+          onPointerCancel={(event) => {
+            if (activePointer.current === event.pointerId) cancel();
+          }}
+          onLostPointerCapture={(event) => {
+            if (activePointer.current === event.pointerId) resetStretch();
           }}
           onBlur={commit}
           onKeyUp={(event) => {
@@ -211,9 +298,10 @@ export function NumberSlider({
         />
         <div
           ref={visualRef}
-          className="slider__visual"
+          className={`slider__visual${resetting ? " slider__visual--reset" : ""}`}
           aria-hidden="true"
           onTransitionEnd={(event) => {
+            if (event.propertyName === "left") setResetting(false);
             if (event.target === visualRef.current && !stretched.current) {
               clearStretchStyles();
             }
@@ -224,6 +312,7 @@ export function NumberSlider({
               className="slider__fill"
               style={{ transform: `scaleX(${fraction})` }}
             />
+            {defaultLeft && <div className="slider__default" style={{ left: defaultLeft }} />}
           </div>
           <div className="slider__thumb" style={{ left: thumbLeft }} />
         </div>

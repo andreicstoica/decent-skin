@@ -48,6 +48,18 @@ export const styleRank = (name: string) => {
   return at === -1 ? ORDER.length : at;
 };
 
+const SHORT_STYLE_LABELS: Record<string, string> = {
+  "Espresso, traditional": "Traditional",
+  "Espresso, lever emulation": "Lever",
+  "Espresso, blooming": "Blooming",
+  "Espresso, flow profiled": "Flow",
+  "Espresso, long": "Long",
+  "Manual control": "Manual",
+};
+
+/** Compact label for filter pills and row metadata. */
+export const styleLabel = (style: string): string => SHORT_STYLE_LABELS[style] ?? style;
+
 export interface ProfileFacts {
   peakBar: number | null;
   seconds: number;

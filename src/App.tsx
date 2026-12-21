@@ -5,7 +5,7 @@ import { useHeartbeat } from "./api/usePresence";
 import { heatUpLabel } from "./api/useTimeToReady";
 import { TelemetryBridge, useTelemetrySelector } from "./api/telemetryStore";
 import { useShotFinishedTracking } from "./api/useShotFinished";
-import { waterInfo } from "./api/useWater";
+import { isRefillRequired, waterInfo } from "./api/useWater";
 import { useWorkflowEvents } from "./api/useWorkflowEvents";
 import { useWorkflow } from "./api/useWorkflow";
 import { useMinShotSeconds, useSettings } from "./api/useSettings";
@@ -44,6 +44,20 @@ interface MachineStatusSlice {
   target: number;
 }
 
+function HeatLabel({ label }: { label: string }) {
+  const [frame, setFrame] = useState({ current: label, previous: "" });
+  if (label !== frame.current) setFrame({ current: label, previous: frame.current });
+  const prefix = label.startsWith("Ready in ") && frame.previous.startsWith("Ready in ") ? "Ready in " : "";
+  return (
+    <span className="num heat-label">
+      {prefix}<span className="heat-label__slot" key={label}>
+        {frame.previous && <span aria-hidden="true" className="heat-label__out" data-previous={frame.previous.slice(prefix.length)} />}
+        <span className={frame.previous ? "heat-label__in" : undefined}>{label.slice(prefix.length)}</span>
+      </span>
+    </span>
+  );
+}
+
 function MachineStatus() {
   const { state, heating, temperature, target } = useTelemetrySelector((s): MachineStatusSlice => {
     const m = s.snapshot;
@@ -72,7 +86,7 @@ function MachineStatus() {
         {ready ? <span className="status__dot" aria-hidden /> : (
           <StateDots temperature={temperature} target={target} />
         )}
-        <span className="num">{heating ?? stateLabel(state)}</span>
+        {ready ? <span className="num">{stateLabel(state)}</span> : <HeatLabel label={heating ?? stateLabel(state)} />}
         {temperature !== null && <span className="status__temp num">{temperature}°C</span>}
       </span>
     );
@@ -87,11 +101,15 @@ function MachineStatus() {
 }
 
 function LiveBrewTab({
+  tankFullMm,
   onPickProfiles,
   onPickBeans,
+  onOpenSettings,
 }: {
+  tankFullMm: number;
   onPickProfiles: () => void;
   onPickBeans: () => void;
+  onOpenSettings: () => void;
 }) {
   const { data: workflow } = useWorkflow();
   const snapshot = useTelemetrySelector((s) => s.snapshot);
@@ -100,12 +118,16 @@ function LiveBrewTab({
   const scaleConnected = useTelemetrySelector((s) => s.scale.connected);
   const elapsed = useTelemetrySelector((s) => s.elapsed);
   const trace = useTelemetrySelector((s) => s.trace);
+  const waterLevels = useTelemetrySelector((s) => s.waterLevels);
+  const water = waterInfo(waterLevels, tankFullMm);
 
   if (!snapshot) return null;
   return (
     <BrewView
       snapshot={snapshot}
       workflow={workflow}
+      water={water}
+      tankFullMm={tankFullMm}
       weight={weight}
       weightFlow={weightFlow}
       scaleConnected={scaleConnected}
@@ -113,6 +135,7 @@ function LiveBrewTab({
       trace={trace}
       onPickProfiles={onPickProfiles}
       onPickBeans={onPickBeans}
+      onOpenSettings={onOpenSettings}
     />
   );
 }
@@ -193,6 +216,8 @@ export default function App() {
   useHeartbeat(resting);
   const pickProfiles = useMemo(() => () => go("Profiles"), []);
   const pickBeans = useMemo(() => () => go("Beans"), []);
+  const openSettings = useMemo(() => () => go("Settings"), []);
+  const refillRequired = isRefillRequired(waterStatus, state);
 
   return (
     <div className={`app ${pulling ? "app--pulling" : ""}`}>
@@ -208,6 +233,7 @@ export default function App() {
               type="button"
               key={t}
               className={`tab ${t === tab ? "tab--on" : ""}`}
+              data-label={t}
               aria-current={t === tab ? "page" : undefined}
               onClick={() => go(t)}
             >
@@ -221,8 +247,16 @@ export default function App() {
             {blocked && <span className="alert alert--urgent" role="alert">{blocked}</span>}
             {powerError && !pulling && <span className="alert alert--urgent" role="alert">{powerError}</span>}
             {socketOpen ? null : <span className="alert alert--urgent">Gateway offline</span>}
-            {waterStatus === "refill" && <span className="alert alert--urgent">Refill water</span>}
-            {waterStatus === "low" && <span className="alert">Water low</span>}
+            {refillRequired && (
+              <button type="button" className="alert alert--urgent alert--tap-fill" onClick={openSettings}>
+                Refill water
+              </button>
+            )}
+            {!refillRequired && waterStatus === "low" && (
+              <button type="button" className="alert alert--warn alert--tap-warn" onClick={openSettings}>
+                Water low
+              </button>
+            )}
             {maintenance.due && (
               <button type="button" className="alert alert--tap" onClick={() => go("Settings")}>
                 Clean due
@@ -271,8 +305,10 @@ export default function App() {
         </div>
       ) : (
         <LiveBrewTab
+          tankFullMm={settings.tankFullMm}
           onPickProfiles={pickProfiles}
           onPickBeans={pickBeans}
+          onOpenSettings={openSettings}
         />
       )}
     </div>

@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { ChevronDownIcon } from "./ui/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "../api/gateway";
 
@@ -103,14 +104,29 @@ export function WakeSchedules() {
             <input id={timeId} className="field__in field__in--text num" type="time" required value={time}
               onChange={(event) => setTime(event.currentTarget.value)} />
             <label className="sr-only" htmlFor={daysId}>Repeat</label>
-            <select id={daysId} className="field__in field__in--text" value={repeat}
-              onChange={(event) => setRepeat(event.currentTarget.value as Recurrence)}>
-              <option value="weekdays">Weekdays</option>
-              <option value="weekends">Weekends</option>
-              <option value="daily">Every day</option>
-            </select>
+            <span className="select-wrap">
+              <select id={daysId} className="field__in field__in--text" value={repeat}
+                onChange={(event) => setRepeat(event.currentTarget.value as Recurrence)}>
+                <option value="weekdays">Weekdays</option>
+                <option value="weekends">Weekends</option>
+                <option value="daily">Every day</option>
+              </select>
+              <span className="select-wrap__icon" aria-hidden="true">
+                <ChevronDownIcon />
+              </span>
+            </span>
             <button type="submit" className="btn btn--compact" disabled={!time || change.isPending}>
-              {change.isPending && change.variables.kind === "add" ? "Adding…" : "Add schedule"}
+              <span className="btn__stack">
+                <span className={change.isPending && change.variables.kind === "add" ? "btn__slot--hidden" : undefined}>
+                  Add schedule
+                </span>
+                <span
+                  className={change.isPending && change.variables.kind === "add" ? undefined : "btn__slot--hidden"}
+                  aria-hidden={!(change.isPending && change.variables.kind === "add")}
+                >
+                  Adding…
+                </span>
+              </span>
             </button>
           </form>
           <p className="row__sub">Uses the Decaid device’s local time.</p>

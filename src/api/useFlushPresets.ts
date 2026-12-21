@@ -17,7 +17,6 @@ export function useFlushPresets() {
   const query = useQuery({ queryKey: key, queryFn: read });
   const applied = workflow?.rinseData;
   const presets = query.data;
-  const activeId = presets ? activeFlushId(presets, applied) : "custom";
   const mutation = useMutation({
     mutationKey: key,
     scope: { id: "flush-presets" },
@@ -31,8 +30,10 @@ export function useFlushPresets() {
       const next = patch
         ? editFlushPreset(saved, id, current, patch)
         : { ...saved, activeId: id, [id]: saved[id] ?? current };
-      await writeWorkflow({ rinseData: next[id]! });
+      const updatedWorkflow = await writeWorkflow({ rinseData: next[id]! });
       await writeSkinStoreKey("flush-presets", next);
+      client.setQueryData(key, next);
+      client.setQueryData(["workflow"], updatedWorkflow);
     },
     onSettled: async () => {
       await Promise.all([
@@ -41,5 +42,8 @@ export function useFlushPresets() {
       ]);
     },
   });
+  const activeId = mutation.isPending && mutation.variables.patch
+    ? mutation.variables.id
+    : presets ? activeFlushId(presets, applied) : "custom";
   return { presets, applied, activeId, mutation, failed: query.isError || mutation.isError };
 }

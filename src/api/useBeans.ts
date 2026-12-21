@@ -44,6 +44,17 @@ export interface BeanWithBatches {
   batchesUnavailable?: true;
 }
 
+export function isLoaded({ bean, batches }: BeanWithBatches, activeBatchId?: string, activeName?: string) {
+  if (activeBatchId) return batches.some((b) => b.id === activeBatchId);
+  return !!activeName && bean.name === activeName;
+}
+
+export function daysAgo(iso: string) {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (!Number.isFinite(days) || days < 0) return null;
+  return days === 0 ? "Roasted today" : `${days}d off roast`;
+}
+
 export function useBeans(live = false) {
   return useQuery({
     queryKey: ["beans"],

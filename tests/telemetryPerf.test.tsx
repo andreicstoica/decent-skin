@@ -122,7 +122,7 @@ describe("telemetry render isolation benchmark", () => {
       await Promise.resolve();
       ws.push("/machine/snapshot", makeSnapshot(0));
     });
-    await waitFor(() => expect(screen.getByText("Pressure bar")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Pressure (bar)")).toBeTruthy());
     await waitFor(() => expect(screen.queryByText("Gateway offline")).toBeNull());
 
     const startIdentityCalls = identitySpy.mock.calls.length;
@@ -148,10 +148,12 @@ test("idle warm-up preserves the shot graph and waits for readiness even at targ
     ws.push(plugin, { status: "heating", remainingTimeMs: 18000 });
   });
   expect(screen.getByText("Ready in 0:18")).toBeTruthy();
-  expect(screen.getByText("Pressure bar")).toBeTruthy();
+  expect(screen.getByText("Pressure (bar)")).toBeTruthy();
   const pixels = () => [...container.querySelectorAll(".dots rect")];
   expect(pixels()).toHaveLength(200);
-  expect(pixels().filter((cell) => cell.getAttribute("fill")?.includes("--rule"))).toHaveLength(100);
+  expect(pixels().filter((cell) => cell.getAttribute("fill")?.includes("--border-default"))).toHaveLength(100);
+  expect(container.querySelector('.dots__edge[fill="hsl(var(--status-heat))"]')).toBeTruthy();
+  expect(container.querySelector('.dots rect[fill="hsl(var(--status-ember))"]')).toBeTruthy();
   act(() => ws.push("/machine/snapshot", makeSnapshot(1)));
   expect(container.querySelector(".dots__edge")).toBeTruthy();
   act(() => ws.push(plugin, { status: "reached", remainingTimeMs: 0 }));

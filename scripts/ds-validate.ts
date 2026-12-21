@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import postcss from "postcss";
+import ts from "typescript";
 import type { ComponentMeta } from "../src/components/ui/meta.ts";
 import {
   generateTokensCss,
@@ -12,6 +13,7 @@ import {
   resolvePrimitive,
   type DesignSystem,
 } from "./ds-design.ts";
+import { checkCssSource, checkTsSource } from "./check-design.mjs";
 import { TOKENS_REL_PATH } from "./ds-theme.ts";
 
 export interface Diagnostic {
@@ -144,6 +146,37 @@ function suggestColorRole(raw: string, palette: ColorRoleEntry[]): string {
   return `Raw color ${raw}: use a semantic color role from DESIGN.md`;
 }
 
+export interface DiscoveredComponent {
+  relDir: string;
+  baseName: string;
+  tsxPath: string;
+  metaPath: string;
+  hasMeta: boolean;
+}
+
+export function discoverComponents(
+  rootDir: string,
+  componentDirs: string[],
+): DiscoveredComponent[] {
+  const results: DiscoveredComponent[] = [];
+  for (const relDir of componentDirs) {
+    const absDir = path.join(rootDir, relDir);
+    if (!fs.existsSync(absDir)) continue;
+    const entries = fs
+      .readdirSync(absDir, { withFileTypes: true })
+      .sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      if (!entry.isFile() || !entry.name.endsWith(".tsx")) continue;
+      const baseName = entry.name.replace(/\.tsx$/, "");
+      const tsxPath = `${relDir}/${entry.name}`;
+      const metaPath = `${relDir}/${baseName}.meta.ts`;
+      const hasMeta = fs.existsSync(path.join(absDir, `${baseName}.meta.ts`));
+      results.push({ relDir, baseName, tsxPath, metaPath, hasMeta });
+    }
+  }
+  return results;
+}
+
 export async function loadComponentMetas(
   rootDir: string,
   componentDirs: string[],
@@ -273,17 +306,242 @@ export function validateCssFile(
           : `Raw font-size ${trimmed}: use a --text-* token from DESIGN.md`,
       });
     }
+
+    if (
+      (prop === "border" ||
+        prop === "border-color" ||
+        prop === "border-width" ||
+        prop === "border-style" ||
+        prop === "border-top" ||
+        prop === "border-right" ||
+        prop === "border-bottom" ||
+        prop === "border-left") &&
+      decl.parent?.type === "rule" &&
+      /(?:^|[\s,>])(?:\.(?:btn|tare|chip|pill|tab|seg|modebar|back|preset|mode|fav|step))\b/.test(
+        decl.parent.selector,
+      ) &&
+      !/(?:^|[\s,])\.(?:btn|tare|chip|pill|tab|seg|modebar|back|preset|mode|fav|step)__/.test(
+        decl.parent.selector,
+      ) &&
+      !/^(?:0|none|transparent|0px|1px\s+solid\s+transparent)$/i.test(value.trim())
+    ) {
+      diagnostics.push({
+        file: relPath,
+        line,
+        rule: "control-outline",
+        snippet: `${prop}: ${value.trim()}`,
+        message: "Controls use flat --surface-control / --accent-fill surfaces without visible border outlines",
+      });
+    }
+
+    if (
+      (prop === "background" || prop === "background-color" || prop === "color") &&
+      decl.parent?.type === "rule" &&
+      /\.[a-z-]+\s+\.(?:seg__b|chip|pill|preset|tab|modebar__b|fav)--on\b/.test(decl.parent.selector)
+    ) {
+      diagnostics.push({
+        file: relPath,
+        line,
+        rule: "control-state-override",
+        snippet: `${decl.parent.selector.trim()} { ${prop}: ${value.trim()} }`,
+        message: "Do not restyle a shared control's --on state inside a single view; keep active states uniform across views",
+      });
+    }
+
+    if (
+      prop.startsWith("--") &&
+      relPath !== TOKENS_REL_PATH &&
+      /^\d+(?:\.\d+)?\s+\d+(?:\.\d+)?%\s+\d+(?:\.\d+)?%(?:\s*\/\s*[\d.%]+)?$/.test(value.trim())
+    ) {
+      diagnostics.push({
+        file: relPath,
+        line,
+        rule: "raw-color",
+        snippet: `${prop}: ${value.trim()}`,
+        message: `Bare HSL color custom property "${prop}" belongs in DESIGN.md, not ${relPath}`,
+      });
+    }
   });
 
   return diagnostics;
 }
 
-function lineOfIndex(text: string, index: number): number {
-  let line = 1;
-  for (let i = 0; i < index; i++) {
-    if (text.charCodeAt(i) === 10) line++;
+function lineOfNode(sourceFile: ts.SourceFile, node: ts.Node): number {
+  return sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+}
+
+function unwrapExpression(expr: ts.Expression): ts.Expression {
+  let current = expr;
+  while (
+    ts.isParenthesizedExpression(current) ||
+    ts.isAsExpression(current) ||
+    ts.isSatisfiesExpression(current) ||
+    ts.isTypeAssertionExpression(current) ||
+    ts.isNonNullExpression(current)
+  ) {
+    current = current.expression;
   }
-  return line;
+  return current;
+}
+
+function getStaticAttrStringValue(attr: ts.JsxAttribute): string | null {
+  if (!attr.initializer) return null;
+  if (ts.isStringLiteral(attr.initializer)) return attr.initializer.text;
+  if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
+    const expr = unwrapExpression(attr.initializer.expression);
+    if (ts.isStringLiteralLike(expr)) return expr.text;
+  }
+  return null;
+}
+
+function extractStaticClassSegments(
+  initializer: ts.JsxAttributeValue | undefined,
+): Array<{ text: string; node: ts.Node }> {
+  const segments: Array<{ text: string; node: ts.Node }> = [];
+  if (!initializer) return segments;
+  if (ts.isStringLiteral(initializer)) {
+    segments.push({ text: initializer.text, node: initializer });
+    return segments;
+  }
+  if (!ts.isJsxExpression(initializer) || !initializer.expression) {
+    return segments;
+  }
+
+  const visitExpr = (raw: ts.Expression) => {
+    const expr = unwrapExpression(raw);
+    if (ts.isStringLiteralLike(expr)) {
+      segments.push({ text: expr.text, node: expr });
+      return;
+    }
+    if (ts.isTemplateExpression(expr)) {
+      segments.push({ text: expr.head.text, node: expr.head });
+      for (const span of expr.templateSpans) {
+        visitExpr(span.expression);
+        segments.push({ text: span.literal.text, node: span.literal });
+      }
+      return;
+    }
+    if (ts.isConditionalExpression(expr)) {
+      visitExpr(expr.whenTrue);
+      visitExpr(expr.whenFalse);
+      return;
+    }
+    if (ts.isBinaryExpression(expr)) {
+      const kind = expr.operatorToken.kind;
+      if (kind === ts.SyntaxKind.AmpersandAmpersandToken) {
+        visitExpr(expr.right);
+      } else if (
+        kind === ts.SyntaxKind.BarBarToken ||
+        kind === ts.SyntaxKind.QuestionQuestionToken ||
+        kind === ts.SyntaxKind.PlusToken
+      ) {
+        visitExpr(expr.left);
+        visitExpr(expr.right);
+      }
+      return;
+    }
+    if (
+      ts.isCallExpression(expr) &&
+      ts.isPropertyAccessExpression(expr.expression) &&
+      expr.expression.name.text === "trim" &&
+      expr.arguments.length === 0
+    ) {
+      visitExpr(expr.expression.expression);
+    }
+  };
+
+  visitExpr(initializer.expression);
+  return segments;
+}
+
+function collectStyleObjects(raw: ts.Expression, out: ts.ObjectLiteralExpression[]): void {
+  const expr = unwrapExpression(raw);
+  if (ts.isObjectLiteralExpression(expr)) {
+    out.push(expr);
+    return;
+  }
+  if (ts.isConditionalExpression(expr)) {
+    collectStyleObjects(expr.whenTrue, out);
+    collectStyleObjects(expr.whenFalse, out);
+    return;
+  }
+  if (ts.isBinaryExpression(expr)) {
+    const kind = expr.operatorToken.kind;
+    if (kind === ts.SyntaxKind.AmpersandAmpersandToken) {
+      collectStyleObjects(expr.right, out);
+    } else if (
+      kind === ts.SyntaxKind.BarBarToken ||
+      kind === ts.SyntaxKind.QuestionQuestionToken
+    ) {
+      collectStyleObjects(expr.left, out);
+      collectStyleObjects(expr.right, out);
+    }
+  }
+}
+
+function getObjectPropertyKey(prop: ts.ObjectLiteralElementLike): string | null {
+  if (!ts.isPropertyAssignment(prop) && !ts.isShorthandPropertyAssignment(prop)) return null;
+  const name = prop.name;
+  if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name)) {
+    return name.text;
+  }
+  if (ts.isComputedPropertyName(name)) {
+    const inner = unwrapExpression(name.expression);
+    if (ts.isStringLiteralLike(inner)) return inner.text;
+  }
+  return null;
+}
+
+function getLiteralChildrenLabel(node: ts.JsxElement): string | null {
+  const nonEmpty = node.children.filter(
+    (child) => !(ts.isJsxText(child) && child.containsOnlyTriviaWhiteSpaces),
+  );
+  if (nonEmpty.length === 0) return null;
+  if (nonEmpty.every((child) => ts.isJsxText(child))) {
+    const text = nonEmpty
+      .map((child) => (child as ts.JsxText).text)
+      .join("")
+      .replace(/\s+/g, " ")
+      .trim();
+    return text || null;
+  }
+  if (nonEmpty.length === 1 && ts.isJsxExpression(nonEmpty[0]!) && nonEmpty[0]!.expression) {
+    const expr = unwrapExpression(nonEmpty[0]!.expression);
+    if (ts.isStringLiteralLike(expr)) {
+      return expr.text.trim() || null;
+    }
+  }
+  return null;
+}
+
+interface ParsedReplaceSpec {
+  tag: string;
+  attr?: string;
+  val?: string;
+  snippet: string;
+  message: string;
+}
+
+function parseReplacesSpec(meta: ComponentMeta, spec: string): ParsedReplaceSpec | null {
+  const attrMatch = spec.match(/^([a-zA-Z0-9_-]+)\[([a-zA-Z0-9_-]+)="([^"]+)"\]$/);
+  if (attrMatch) {
+    const [, tag, attr, val] = attrMatch;
+    return {
+      tag: tag!,
+      attr: attr!,
+      val: val!,
+      snippet: `<${tag} ${attr}="${val}">`,
+      message: `Use <${meta.component}> instead of raw <${tag} ${attr}="${val}"> (example: ${meta.example})`,
+    };
+  }
+  if (/^[a-zA-Z0-9_-]+$/.test(spec)) {
+    return {
+      tag: spec,
+      snippet: `<${spec}>`,
+      message: `Use <${meta.component}> instead of raw <${spec}> (example: ${meta.example})`,
+    };
+  }
+  return null;
 }
 
 export function validateTsxFile(
@@ -298,7 +556,9 @@ export function validateTsxFile(
   }
   const diagnostics: Diagnostic[] = [];
   const cleaned = stripJsComments(source);
+  const canonical = getCanonicalTokenNames(design);
   const deprecated = getDeprecatedTokenMap(design);
+  const seenDeprecated = new Set<string>();
 
   const lines = cleaned.split("\n");
   for (let i = 0; i < lines.length; i++) {
@@ -317,6 +577,7 @@ export function validateTsxFile(
       const token = match[1]!;
       const replacement = deprecated.get(token);
       if (replacement) {
+        seenDeprecated.add(`${i + 1}:${token}`);
         diagnostics.push({
           file: relPath,
           line: i + 1,
@@ -328,158 +589,313 @@ export function validateTsxFile(
     }
   }
 
-  // Tailwind palette / arbitrary value check (no @shadcn/lint)
-  for (const match of cleaned.matchAll(/className\s*=\s*["']([^"']+)["']/g)) {
-    const cls = match[1]!;
-    const line = lineOfIndex(cleaned, match.index ?? 0);
-    for (const m of cls.matchAll(TW_PALETTE_RE)) {
-      diagnostics.push({
-        file: relPath,
-        line,
-        rule: "tailwind-palette",
-        snippet: m[0],
-        message: `Tailwind palette class "${m[0]}" is not part of Cubby's CSS system; use shared classes and DESIGN.md tokens`,
+  const scriptKind = relPath.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const sourceFile = ts.createSourceFile(relPath, source, ts.ScriptTarget.Latest, true, scriptKind);
+
+  const metasByComponent = new Map<
+    string,
+    Array<{ meta: ComponentMeta; relDir: string; baseName: string }>
+  >();
+  const replaceSpecsByTag = new Map<string, ParsedReplaceSpec[]>();
+  const viewCounts = new Map<
+    string,
+    {
+      meta: ComponentMeta;
+      count: number;
+      lastLine: number;
+    }
+  >();
+
+  for (const entry of metas) {
+    const { meta, relDir, baseName } = entry;
+    const names = new Set<string>([meta.component]);
+    for (const alias of meta.aliases ?? []) {
+      if (/^[A-Z][A-Za-z0-9]*$/.test(alias)) names.add(alias);
+    }
+    for (const name of names) {
+      const compList = metasByComponent.get(name) ?? [];
+      compList.push(entry);
+      metasByComponent.set(name, compList);
+    }
+
+    if (meta.limits?.maxPerView) {
+      viewCounts.set(`${relDir}/${baseName}:${meta.component}`, {
+        meta,
+        count: 0,
+        lastLine: 1,
       });
     }
-    for (const m of cls.matchAll(TW_ARBITRARY_RE)) {
-      diagnostics.push({
-        file: relPath,
-        line,
-        rule: "arbitrary-value",
-        snippet: m[0],
-        message: `Arbitrary class "${m[0]}" is not allowed; use shared classes and DESIGN.md tokens`,
-      });
+
+    const compFile = `${relDir}/${baseName}.tsx`;
+    if (relPath !== compFile && meta.replaces) {
+      for (const spec of meta.replaces) {
+        const parsed = parseReplacesSpec(meta, spec);
+        if (!parsed) continue;
+        const list = replaceSpecsByTag.get(parsed.tag) ?? [];
+        list.push(parsed);
+        replaceSpecsByTag.set(parsed.tag, list);
+      }
     }
   }
 
-  for (const { meta, relDir, baseName } of metas) {
-    const compFile = `${relDir}/${baseName}.tsx`;
-    const isOwnComponent = relPath === compFile;
+  // Ban direct @tabler/icons-react imports outside src/components/ui/icons.tsx
+  if (relPath !== "src/components/ui/icons.tsx") {
+    for (const stmt of sourceFile.statements) {
+      if (
+        ts.isImportDeclaration(stmt) &&
+        ts.isStringLiteral(stmt.moduleSpecifier) &&
+        stmt.moduleSpecifier.text === "@tabler/icons-react"
+      ) {
+        diagnostics.push({
+          file: relPath,
+          line: lineOfNode(sourceFile, stmt),
+          rule: "raw-icon-import",
+          snippet: 'from "@tabler/icons-react"',
+          message: "Import icons from src/components/ui/icons.tsx so size, stroke, and aria-hidden stay consistent",
+        });
+      }
+    }
+  }
+
+  const checkStyleVarText = (
+    text: string,
+    textNode: ts.Node,
+    endsAtInterpolation: boolean,
+  ) => {
+    const line = lineOfNode(sourceFile, textNode);
+    for (const match of text.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)) {
+      const matchEnd = (match.index ?? 0) + match[0].length;
+      if (endsAtInterpolation && matchEnd === text.length) continue;
+      const token = match[1]!;
+      const replacement = deprecated.get(token);
+      if (replacement) {
+        if (!seenDeprecated.has(`${line}:${token}`)) {
+          seenDeprecated.add(`${line}:${token}`);
+          diagnostics.push({
+            file: relPath,
+            line,
+            rule: "deprecated-token",
+            snippet: `var(${token})`,
+            message: `Token ${token} is deprecated in DESIGN.md: use var(${replacement})`,
+          });
+        }
+      } else if (!canonical.has(token)) {
+        diagnostics.push({
+          file: relPath,
+          line,
+          rule: "unknown-token",
+          snippet: `var(${token})`,
+          message: `Token ${token} is not defined in DESIGN.md`,
+        });
+      }
+    }
+  };
+
+  const inspectStyleValue = (node: ts.Node) => {
+    if (ts.isStringLiteralLike(node)) {
+      checkStyleVarText(node.text, node, false);
+      return;
+    }
+    if (ts.isTemplateExpression(node)) {
+      checkStyleVarText(node.head.text, node.head, true);
+      for (const span of node.templateSpans) {
+        inspectStyleValue(span.expression);
+        checkStyleValueSpan(span.literal);
+      }
+      return;
+    }
+    ts.forEachChild(node, inspectStyleValue);
+  };
+
+  const checkStyleValueSpan = (literal: ts.TemplateMiddle | ts.TemplateTail) => {
+    checkStyleVarText(literal.text, literal, ts.isTemplateMiddle(literal));
+  };
+
+  const inspectJsxElement = (
+    opening: ts.JsxOpeningLikeElement,
+    parentElement?: ts.JsxElement,
+  ) => {
+    const tagName = opening.tagName.getText(sourceFile);
+    const elemLine = lineOfNode(sourceFile, opening);
+
+    const attrs = new Map<string, ts.JsxAttribute[]>();
+    for (const prop of opening.attributes.properties) {
+      if (!ts.isJsxAttribute(prop)) continue;
+      const attrName = prop.name.getText(sourceFile);
+      const list = attrs.get(attrName) ?? [];
+      list.push(prop);
+      attrs.set(attrName, list);
+    }
+
+    // Tailwind palette / arbitrary value check on className
+    const classAttrs = attrs.get("className") ?? [];
+    const classSegments: Array<{ text: string; node: ts.Node }> = [];
+    for (const attr of classAttrs) {
+      classSegments.push(...extractStaticClassSegments(attr.initializer));
+    }
+    for (const seg of classSegments) {
+      const segLine = lineOfNode(sourceFile, seg.node);
+      for (const m of seg.text.matchAll(TW_PALETTE_RE)) {
+        diagnostics.push({
+          file: relPath,
+          line: segLine,
+          rule: "tailwind-palette",
+          snippet: m[0],
+          message: `Tailwind palette class "${m[0]}" is not part of Cubby's CSS system; use shared classes and DESIGN.md tokens`,
+        });
+      }
+      for (const m of seg.text.matchAll(TW_ARBITRARY_RE)) {
+        diagnostics.push({
+          file: relPath,
+          line: segLine,
+          rule: "arbitrary-value",
+          snippet: m[0],
+          message: `Arbitrary class "${m[0]}" is not allowed; use shared classes and DESIGN.md tokens`,
+        });
+      }
+    }
+
+    // Style attribute token checks (every JSX element)
+    const styleAttrs = attrs.get("style") ?? [];
+    const styleObjects: ts.ObjectLiteralExpression[] = [];
+    for (const styleAttr of styleAttrs) {
+      if (styleAttr.initializer && ts.isJsxExpression(styleAttr.initializer) && styleAttr.initializer.expression) {
+        collectStyleObjects(styleAttr.initializer.expression, styleObjects);
+      }
+    }
+    for (const obj of styleObjects) {
+      for (const prop of obj.properties) {
+        if (ts.isPropertyAssignment(prop)) {
+          inspectStyleValue(prop.initializer);
+        } else if (ts.isSpreadAssignment(prop)) {
+          inspectStyleValue(prop.expression);
+        }
+      }
+    }
 
     // 1. replaces: raw HTML elements at call sites
-    if (!isOwnComponent && meta.replaces) {
-      for (const spec of meta.replaces) {
-        const attrMatch = spec.match(/^([a-zA-Z0-9_-]+)\[([a-zA-Z0-9_-]+)="([^"]+)"\]$/);
-        if (attrMatch) {
-          const [, tag, attr, val] = attrMatch;
-          const tagRe = new RegExp(`<${tag}\\b[^>]*\\b${attr}\\s*=\\s*["']${val}["'][^>]*>`, "g");
-          for (const m of cleaned.matchAll(tagRe)) {
-            diagnostics.push({
-              file: relPath,
-              line: lineOfIndex(cleaned, m.index ?? 0),
-              rule: "replaces-element",
-              snippet: `<${tag} ${attr}="${val}">`,
-              message: `Use <${meta.component}> instead of raw <${tag} ${attr}="${val}"> (example: ${meta.example})`,
-            });
-          }
-        } else if (/^[a-zA-Z0-9_-]+$/.test(spec)) {
-          const tagRe = new RegExp(`<${spec}\\b[^>]*>`, "g");
-          for (const m of cleaned.matchAll(tagRe)) {
-            diagnostics.push({
-              file: relPath,
-              line: lineOfIndex(cleaned, m.index ?? 0),
-              rule: "replaces-element",
-              snippet: `<${spec}>`,
-              message: `Use <${meta.component}> instead of raw <${spec}> (example: ${meta.example})`,
-            });
-          }
+    const replaceSpecs = replaceSpecsByTag.get(tagName);
+    if (replaceSpecs) {
+      for (const spec of replaceSpecs) {
+        if (spec.attr !== undefined) {
+          const matchingAttr = (attrs.get(spec.attr) ?? []).some(
+            (a) => getStaticAttrStringValue(a) === spec.val,
+          );
+          if (!matchingAttr) continue;
         }
+        diagnostics.push({
+          file: relPath,
+          line: elemLine,
+          rule: "replaces-element",
+          snippet: spec.snippet,
+          message: spec.message,
+        });
       }
     }
 
     // 2. Component call-site checks (limits, allowedClasses, allowedStyles)
-    const callRe = new RegExp(`<${meta.component}\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${meta.component}>)`, "g");
-    let viewCount = 0;
-    let lastCountLine = 1;
-
-    for (const m of cleaned.matchAll(callRe)) {
-      const attrs = m[1] ?? "";
-      const inner = m[2] ?? "";
-      const line = lineOfIndex(cleaned, m.index ?? 0);
-
-      // maxLabelChars on literal string children
-      if (meta.limits?.maxLabelChars !== undefined && inner) {
-        const literal = inner.trim();
-        if (literal && !literal.includes("{") && !literal.includes("<") && literal.length > meta.limits.maxLabelChars) {
-          diagnostics.push({
-            file: relPath,
-            line,
-            rule: "component-limit",
-            snippet: `<${meta.component}>${literal}</${meta.component}>`,
-            message: `${meta.component} label is ${literal.length} chars (max ${meta.limits.maxLabelChars}): shorten the label`,
-          });
+    const compMetas = metasByComponent.get(tagName);
+    if (compMetas) {
+      for (const { meta, relDir, baseName } of compMetas) {
+        // maxLabelChars on literal string children
+        if (meta.limits?.maxLabelChars !== undefined && parentElement) {
+          const literal = getLiteralChildrenLabel(parentElement);
+          if (literal && literal.length > meta.limits.maxLabelChars) {
+            diagnostics.push({
+              file: relPath,
+              line: elemLine,
+              rule: "component-limit",
+              snippet: `<${meta.component}>${literal}</${meta.component}>`,
+              message: `${meta.component} label is ${literal.length} chars (max ${meta.limits.maxLabelChars}): shorten the label`,
+            });
+          }
         }
-      }
 
-      // maxPerView
-      if (meta.limits?.maxPerView) {
-        const { prop, value } = meta.limits.maxPerView;
-        const matches =
-          !prop ||
-          new RegExp(`\\b${prop}\\s*=\\s*["']${value ?? ""}["']`).test(attrs);
-        if (matches) {
-          viewCount++;
-          lastCountLine = line;
+        // maxPerView
+        if (meta.limits?.maxPerView) {
+          const { prop, value } = meta.limits.maxPerView;
+          const matches =
+            !prop ||
+            (value !== undefined
+              ? (attrs.get(prop) ?? []).some((a) => getStaticAttrStringValue(a) === value)
+              : (attrs.get(prop) ?? []).length > 0);
+          if (matches) {
+            const tracker = viewCounts.get(`${relDir}/${baseName}:${meta.component}`);
+            if (tracker) {
+              tracker.count++;
+              tracker.lastLine = elemLine;
+            }
+          }
         }
-      }
 
-      // allowedClasses
-      if (meta.allowedClasses !== undefined) {
-        const clsMatch = attrs.match(/\bclassName\s*=\s*["']([^"']+)["']/);
-        if (clsMatch) {
-          const tokens = clsMatch[1]!.trim().split(/\s+/).filter(Boolean);
+        // allowedClasses (default closed [] for every component in componentDirs)
+        const allowedClasses = meta.allowedClasses ?? [];
+        for (const seg of classSegments) {
+          const tokens = seg.text.trim().split(/\s+/).filter(Boolean);
           for (const tok of tokens) {
-            if (!meta.allowedClasses.includes(tok)) {
+            if (!allowedClasses.includes(tok)) {
               const allowedDesc =
-                meta.allowedClasses.length > 0
-                  ? `allowed: ${meta.allowedClasses.join(", ")}`
+                allowedClasses.length > 0
+                  ? `allowed: ${allowedClasses.join(", ")}`
                   : "no custom classes allowed";
               diagnostics.push({
                 file: relPath,
-                line,
+                line: lineOfNode(sourceFile, seg.node),
                 rule: "disallowed-class",
-                snippet: `<${meta.component} className="${tok}">`,
-                message: `Class "${tok}" is not allowed on <${meta.component}> (${allowedDesc}). See ${relDir}/${baseName}.meta.ts`,
+                snippet: `<${tagName} className="${tok}">`,
+                message: `Class "${tok}" is not allowed on <${tagName}> (${allowedDesc}). See ${relDir}/${baseName}.meta.ts`,
               });
             }
           }
         }
-      }
 
-      // allowedStyles
-      if (meta.allowedStyles !== undefined) {
-        const styleMatch = attrs.match(/\bstyle\s*=\s*\{\{([^}]+)\}\}/);
-        if (styleMatch) {
-          const keys = [...styleMatch[1]!.matchAll(/([a-zA-Z_$][a-zA-Z0-9_$]*)\s*:/g)].map((k) => k[1]!);
-          for (const key of keys) {
-            if (!meta.allowedStyles.includes(key)) {
+        // allowedStyles (default closed [] for every component in componentDirs)
+        const allowedStyles = meta.allowedStyles ?? [];
+        for (const obj of styleObjects) {
+          for (const prop of obj.properties) {
+            const key = getObjectPropertyKey(prop);
+            if (!key) continue;
+            if (!allowedStyles.includes(key)) {
               const allowedDesc =
-                meta.allowedStyles.length > 0
-                  ? `allowed: ${meta.allowedStyles.join(", ")}`
+                allowedStyles.length > 0
+                  ? `allowed: ${allowedStyles.join(", ")}`
                   : "no inline styles allowed";
               diagnostics.push({
                 file: relPath,
-                line,
+                line: lineOfNode(sourceFile, prop),
                 rule: "disallowed-style",
-                snippet: `<${meta.component} style={{ ${key} }}>`,
-                message: `Inline style "${key}" is not allowed on <${meta.component}> (${allowedDesc}). See ${relDir}/${baseName}.meta.ts`,
+                snippet: `<${tagName} style={{ ${key} }}>`,
+                message: `Inline style "${key}" is not allowed on <${tagName}> (${allowedDesc}). See ${relDir}/${baseName}.meta.ts`,
               });
             }
           }
         }
       }
     }
+  };
 
-    if (meta.limits?.maxPerView && viewCount > meta.limits.maxPerView.max) {
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxElement(node)) {
+      inspectJsxElement(node.openingElement, node);
+    } else if (ts.isJsxSelfClosingElement(node)) {
+      inspectJsxElement(node);
+    }
+    ts.forEachChild(node, visit);
+  };
+
+  visit(sourceFile);
+
+  for (const { meta, count, lastLine } of viewCounts.values()) {
+    if (meta.limits?.maxPerView && count > meta.limits.maxPerView.max) {
       const qualifier = meta.limits.maxPerView.prop
         ? ` (${meta.limits.maxPerView.prop}="${meta.limits.maxPerView.value}")`
         : "";
       diagnostics.push({
         file: relPath,
-        line: lastCountLine,
+        line: lastLine,
         rule: "component-limit",
         snippet: `maxPerView:${meta.component}${qualifier}`,
-        message: `Found ${viewCount} <${meta.component}>${qualifier} in file (max ${meta.limits.maxPerView.max}): keep at most ${meta.limits.maxPerView.max} per view`,
+        message: `Found ${count} <${meta.component}>${qualifier} in file (max ${meta.limits.maxPerView.max}): keep at most ${meta.limits.maxPerView.max} per view`,
       });
     }
   }
@@ -548,6 +964,55 @@ export async function validateRepo(
     : walkFiles(path.join(rootDir, "src")).map((f) =>
         path.relative(rootDir, f).replaceAll(path.sep, "/"),
       );
+
+  const discovered = discoverComponents(rootDir, design.componentDirs);
+  const metaByComponentFile = new Map<string, { meta: ComponentMeta; relDir: string; baseName: string }>();
+  for (const entry of metas) {
+    metaByComponentFile.set(`${entry.relDir}/${entry.baseName}.tsx`, entry);
+  }
+
+  const targetSet = targetFiles ? new Set(targetFiles) : undefined;
+  for (const comp of discovered) {
+    if (targetSet && !targetSet.has(comp.tsxPath)) continue;
+    if (!comp.hasMeta) {
+      diagnostics.push({
+        file: comp.tsxPath,
+        line: 1,
+        rule: "missing-meta",
+        snippet: comp.metaPath,
+        message: `Component ${comp.tsxPath} is missing sibling metadata ${comp.metaPath}`,
+        neverBaseline: true,
+      });
+    }
+  }
+
+  // Kitchen-sink completeness: every component in DESIGN.md's componentDirs
+  // must be imported by src/kitchen-sink/ when that folder exists.
+  const kitchenSinkDir = path.join(rootDir, "src/kitchen-sink");
+  if (!targetFiles && fs.existsSync(kitchenSinkDir)) {
+    const imports = new Set<string>();
+    for (const file of walkFiles(kitchenSinkDir)) {
+      if (!/\.tsx?$/.test(file)) continue;
+      const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest);
+      for (const node of source.statements) {
+        if (!ts.isImportDeclaration(node) || node.importClause?.isTypeOnly || !ts.isStringLiteral(node.moduleSpecifier)) continue;
+        imports.add(path.resolve(path.dirname(file), node.moduleSpecifier.text.replace(/\.tsx?$/, "")));
+      }
+    }
+    for (const comp of discovered) {
+      if (!imports.has(path.resolve(rootDir, comp.tsxPath.replace(/\.tsx$/, "")))) {
+        const displayName = metaByComponentFile.get(comp.tsxPath)?.meta.component ?? comp.baseName;
+        diagnostics.push({
+          file: "src/kitchen-sink/ComponentsSection.tsx",
+          line: 1,
+          rule: "kitchen-sink-coverage",
+          snippet: comp.tsxPath,
+          message: `Component ${displayName} (${comp.tsxPath}) is not imported in src/kitchen-sink/`,
+          neverBaseline: true,
+        });
+      }
+    }
+  }
 
   for (const rel of files) {
     const abs = path.join(rootDir, rel);
@@ -656,13 +1121,23 @@ async function main() {
     const scope = new Set(targetFiles);
     const { failures, nextBaseline } = applyBaseline(diagnostics, baseline, scope);
     const lintLines = rel === "DESIGN.md" ? [] : runOxlintOnFile(rootDir, rel);
+    const designErrors: string[] = [];
+    if (rel !== "DESIGN.md") {
+      const absTarget = path.join(rootDir, rel);
+      if (fs.existsSync(absTarget)) {
+        const src = fs.readFileSync(absTarget, "utf8");
+        if (rel.endsWith(".css")) designErrors.push(...checkCssSource(src, rel));
+        else if (/\.[cm]?[jt]sx?$/.test(rel)) designErrors.push(...checkTsSource(src, rel));
+      }
+    }
 
-    if (failures.length === 0 && lintLines.length === 0) {
+    if (failures.length === 0 && lintLines.length === 0 && designErrors.length === 0) {
       saveBaseline(rootDir, nextBaseline);
       process.exit(0);
     }
     for (const d of failures) console.error(formatDiagnostic(d));
     for (const l of lintLines) console.error(l);
+    for (const e of designErrors) console.error(e);
     process.exit(2);
   }
 

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import {
+  isLoaded,
   useBeans,
   useSelectBean,
   useUpdateBatch,
@@ -82,11 +83,6 @@ function matches({ bean }: BeanWithBatches, query: string) {
     .map(fold)
     .join(" ");
   return query.split(/\s+/).every((word) => hay.includes(word));
-}
-
-function isLoaded({ bean, batches }: BeanWithBatches, activeBatchId?: string, activeName?: string) {
-  if (activeBatchId) return batches.some((b) => b.id === activeBatchId);
-  return !!activeName && bean.name === activeName;
 }
 
 export function BeansView({
@@ -219,7 +215,7 @@ export function BeansView({
             {left ? (
               <>
                 {Math.round(left)}
-                <small>g</small>
+                <span className="unit"> g</span>
               </>
             ) : (
               "—"
@@ -306,26 +302,23 @@ export function BeansView({
         </div>
 
         {roasters.length > 1 && (
-          <div className="beans__filters" role="group" aria-label="Filter by roaster">
-            <button
-              type="button"
-              className={`chip ${activeRoaster === "" ? "chip--on" : ""}`}
-              aria-pressed={activeRoaster === ""}
-              onClick={() => setRoaster("")}
-            >
-              All roasters
-            </button>
-            {roasters.map((name) => (
-              <button
-                type="button"
-                key={name}
-                className={`chip ${activeRoaster === name ? "chip--on" : ""}`}
-                aria-pressed={activeRoaster === name}
-                onClick={() => setRoaster(name)}
-              >
-                {name}
-              </button>
-            ))}
+          <div className="shots__filters">
+            <div className="shots__filter" role="group" aria-label="Filter by roaster">
+              {roasters.map((name) => {
+                const on = activeRoaster === name;
+                return (
+                  <button
+                    type="button"
+                    key={name}
+                    className={`pill ${on ? "pill--on" : ""}`}
+                    aria-pressed={on}
+                    onClick={() => setRoaster(on ? "" : name)}
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -337,7 +330,7 @@ export function BeansView({
                 : `No bags from ${activeRoaster}`}
             </h2>
             <p className="empty__p">
-              {query.trim() ? "Clear the search" : "Choose “All roasters”"} to see all {items?.length ?? 0} bags.
+              {query.trim() ? "Clear the search" : "Tap the active roaster again"} to see all {items?.length ?? 0} bags.
             </p>
           </div>
         ) : order === "recent" ? (

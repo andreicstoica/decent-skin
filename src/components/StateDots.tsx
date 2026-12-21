@@ -28,11 +28,11 @@ export const StateDots = memo(function StateDots({ temperature, target }: {
       {cells.map(({ x, y, noise }, i) => {
         const depth = count - i;
         const edge = depth > 0 && depth <= 16;
-        const tone = depth <= 0 ? "rule"
-          : edge && fraction > 0.35 ? "heat"
-          : depth < 12 + 45 * fraction + noise * 12 && fraction > 0.65 ? "ember" : "accent-text";
+        const tone = depth <= 0 ? "border-default"
+          : edge ? "status-heat"
+          : depth < 12 + 45 * fraction + noise * 12 ? "status-ember" : "accent-text";
         return (
-          <rect key={i} x={x * 4} y={y * 4} width="3" height="3" rx=".45"
+          <rect key={i} x={x * 4} y={y * 4} width="3" height="3" rx="1"
             fill={`hsl(var(--${tone}))`}
             opacity={depth <= 0 ? 1 : 0.42 + noise * 0.58}
             className={edge ? "dots__edge" : undefined}

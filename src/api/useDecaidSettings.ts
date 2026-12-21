@@ -44,7 +44,7 @@ export interface MachineSettingsPatch {
   steamPurgeMode?: number;
 }
 
-function resource<TRead, TWrite = Partial<TRead>>(key: string, path: string) {
+function resource<TRead, TWrite = Partial<TRead>>(key: string, path: string, toCache: (patch: TWrite) => Partial<TRead>) {
   const url = restUrl(path);
   return {
     useRead: () =>
@@ -65,6 +65,9 @@ function resource<TRead, TWrite = Partial<TRead>>(key: string, path: string) {
             body: JSON.stringify(patch),
           });
           if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
+          client.setQueryData<TRead | null>([key], (prev: TRead | null | undefined) =>
+            prev ? { ...prev, ...toCache(patch) } : prev,
+          );
         },
         onSuccess: () => client.invalidateQueries({ queryKey: [key] }),
       });
@@ -72,8 +75,9 @@ function resource<TRead, TWrite = Partial<TRead>>(key: string, path: string) {
   };
 }
 
-const decaid = resource<DecaidSettings>("decaid-settings", "/settings");
-const machine = resource<MachineSettings, MachineSettingsPatch>("machine-settings", "/machine/settings");
+const decaid = resource<DecaidSettings>("decaid-settings", "/settings", (patch) => patch);
+const machine = resource<MachineSettings, MachineSettingsPatch>("machine-settings", "/machine/settings",
+  ({ usb, ...fields }) => usb === undefined ? fields : { ...fields, usb: usb === "enable" });
 
 export const useDecaidSettings = decaid.useRead;
 export const useSaveDecaidSettings = decaid.useWrite;

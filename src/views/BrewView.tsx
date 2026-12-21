@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import { useBrewStop } from "../api/useBrewStop";
 import { useDeviceConnectionError } from "../api/useDevices";
+import { BeanPickerPopover } from "../components/BeanPickerPopover";
 import { BrewGraph } from "../components/BrewGraph";
 import { isCurrentProfile } from "../api/currentProfile";
 import { NumberPadModal, type QuickPreset } from "../components/ui/NumberPadModal";
@@ -8,11 +9,13 @@ import { Stepper } from "../components/ui/Stepper";
 import { clamp, round, useNudge } from "../components/nudge";
 import { FlushPanel, SteamPanel, UtilityReadout, WaterPanel } from "../components/DrinkPanels";
 import { useBeanBatch, useGrinder, useUpdateWorkflow, type Workflow } from "../api/useWorkflow";
+import { daysAgo, useBeans } from "../api/useBeans";
 import { useProfiles, type ProfileRecord } from "../api/useProfiles";
 import { useFavorites, useSelectProfile } from "../api/useFavorites";
 import { useConnectScale, useTareScale } from "../api/useScaleActions";
 import { shortName } from "../api/profileStyle";
 import type { TracePoint } from "../api/useShotTrace";
+import { isRefillRequired, type WaterInfo } from "../api/useWater";
 import { BREW_MODES, isBrewMode, type BrewMode, type MachineSnapshot, type MachineSubstate } from "../api/types";
 import { useMachineSettings } from "../api/useDecaidSettings";
 import { useCountdown } from "../api/useCountdown";
@@ -38,12 +41,6 @@ type Mode = BrewMode;
 const MODE_LABEL: Record<BrewMode, string> = { espresso: "Espresso", steam: "Steam", hotWater: "Water", flush: "Flush" };
 const MODES = BREW_MODES.map((state) => ({ label: MODE_LABEL[state], state }));
 const isMode = isBrewMode;
-
-function daysAgo(iso: string) {
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  if (!Number.isFinite(days) || days < 0) return null;
-  return days === 0 ? "Roasted today" : `${days}d off roast`;
-}
 
 type Channel = "pressure" | "flow" | "weight";
 type Slot = "time" | "cup" | "pressure" | "flow" | "weight";
@@ -92,9 +89,9 @@ function DoseYield({ dose, yieldTarget }: { dose?: number; yieldTarget?: number 
   const stepYield = (dir: number) => nudgeYield(clamp(Math.round(yieldBase + dir * YIELD.step), YIELD.min, YIELD.max));
 
   const dosePresets: QuickPreset[] = [
-    { label: "16g", value: 16 },
-    { label: "18g", value: 18 },
-    { label: "20g", value: 20 },
+    { label: "15g", value: 15 },
+    { label: "16.5g", value: 16.5 },
+    { label: "17.5g", value: 17.5 },
   ];
   const yieldPresets: QuickPreset[] = [
     { label: `1:2 (${Math.round(doseBase * 2)}g)`, value: Math.round(doseBase * 2) },
@@ -108,6 +105,7 @@ function DoseYield({ dose, yieldTarget }: { dose?: number; yieldTarget?: number 
       <Stepper
         label="Dose"
         value={d ? d.toFixed(1) : "—"}
+        unit={d ? "g" : undefined}
         less="Less coffee"
         more="More coffee"
         onLess={doseBase > DOSE.min ? () => stepDose(-1) : undefined}
@@ -122,6 +120,7 @@ function DoseYield({ dose, yieldTarget }: { dose?: number; yieldTarget?: number 
           </>
         }
         value={y ? y.toFixed(0) : "—"}
+        unit={y ? "g" : undefined}
         less="Less in the cup"
         more="More in the cup"
         onLess={yieldBase > YIELD.min ? () => stepYield(-1) : undefined}
@@ -248,8 +247,13 @@ function InCup({
       <div className="scale-setup">
         {connected ? (
           <>
-            <span className="lbl">Scale</span>
-            <span className="num">{weight === null ? "—" : weight.toFixed(1)} g</span>
+            <span className="scale-setup__read">
+              <span className="scale-setup__label">Scale</span>
+              <span className="num scale-setup__val">
+                {weight === null ? "—" : weight.toFixed(1)}
+                <span className="scale-setup__unit"> g</span>
+              </span>
+            </span>
             <button type="button" className="tare" onClick={onTare} disabled={tare.isPending}>Tare</button>
           </>
         ) : (
@@ -359,6 +363,8 @@ function Favorites({
 interface BrewViewProps {
   snapshot: MachineSnapshot;
   workflow: Workflow | null | undefined;
+  water?: WaterInfo | null;
+  tankFullMm?: number;
   weight: number | null;
   weightFlow: number | null;
   scaleConnected: boolean;
@@ -366,6 +372,7 @@ interface BrewViewProps {
   trace: TracePoint[];
   onPickProfiles: () => void;
   onPickBeans: () => void;
+  onOpenSettings?: () => void;
 }
 
 const BrewDeck = memo(function BrewDeck({
@@ -395,8 +402,13 @@ const BrewDeck = memo(function BrewDeck({
 }) {
   const ctx = workflow?.context;
   const { data: batch } = useBeanBatch(ctx?.beanBatchId);
-  const roast = batch?.roastDate ? daysAgo(batch.roastDate) : null;
-  const beanMeta = [ctx?.coffeeRoaster, roast].filter(Boolean).join(" · ");
+  const { data: allBeans } = useBeans();
+  const cachedBatch = ctx?.beanBatchId
+    ? allBeans?.flatMap((item) => item.batches).find((b) => b.id === ctx.beanBatchId)
+    : undefined;
+  const roastDate = batch?.roastDate ?? cachedBatch?.roastDate;
+  const roast = roastDate ? daysAgo(roastDate) : null;
+  const beanMeta = [ctx?.coffeeRoaster, roast].filter(Boolean).join(" • ");
 
   return (
     <div className="deck" aria-hidden={takeover || undefined} inert={takeover}>
@@ -406,22 +418,12 @@ const BrewDeck = memo(function BrewDeck({
         </p>
       )}
       <div className="deck__top">
-        <button
-          type="button"
-          className="deck__bean"
-          onClick={onPickBeans}
-          title={[ctx?.coffeeName, beanMeta].filter(Boolean).join(" · ") || undefined}
-        >
-          <span className="deck__bean-text">
-            <span className={`deck__bean-name truncate ${ctx?.coffeeName ? "" : "beanbtn__name--empty"}`}>
-              {ctx?.coffeeName ?? "Select coffee"}
-            </span>
-            {beanMeta && <span className="deck__bean-meta truncate">{beanMeta}</span>}
-          </span>
-          <svg className="deck__bean-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden>
-            <path d="M5 6.25L8 3.5l3 2.75M5 9.75L8 12.5l3-2.75" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
+        <BeanPickerPopover
+          coffeeName={ctx?.coffeeName}
+          beanMeta={beanMeta}
+          activeBatchId={ctx?.beanBatchId}
+          onPickBeans={onPickBeans}
+        />
 
         <div className="modebar" role="group" aria-label="Mode">
           {MODES.map((mode) => {
@@ -483,6 +485,8 @@ const BrewDeck = memo(function BrewDeck({
 export function BrewView({
   snapshot,
   workflow,
+  water,
+  tankFullMm,
   weight,
   weightFlow,
   scaleConnected,
@@ -490,6 +494,7 @@ export function BrewView({
   trace,
   onPickProfiles,
   onPickBeans,
+  onOpenSettings,
 }: BrewViewProps) {
   const ctx = workflow?.context;
   const { data: machine } = useMachineSettings();
@@ -509,9 +514,47 @@ export function BrewView({
   const takeover = mode !== null;
   const runningUtility = mode === "espresso" ? null : mode;
   const idleUtility = !takeover && pane !== "espresso";
+  const refillBlocked = !takeover && (isRefillRequired(water?.status, state));
+  const waterLow = !takeover && !refillBlocked && water?.status === "low";
+
+  if (refillBlocked) {
+    const levelNote = water
+      ? `${Math.round(water.fraction * 100)}% · ${water.currentLevel.toFixed(0)}${tankFullMm ? ` / ${tankFullMm}` : ""} mm (alert at ${water.refillLevel.toFixed(0)} mm)`
+      : "Machine reported low water.";
+    return (
+      <div className="panel">
+        <div className="empty water-block" role="alert">
+          <span className="tag tag--urgent">Refill required</span>
+          <h2 className="empty__h">Refill water tank</h2>
+          <p className="empty__p">
+            Brewing is paused until the tank is above the refill level.
+          </p>
+          <p className="row__sub num">{levelNote}</p>
+          {onOpenSettings && (
+            <button type="button" className="btn btn--quiet" onClick={onOpenSettings}>
+              Tank settings
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`brew ${takeover ? "brew--pulling" : ""} ${runningUtility ? "brew--takeover" : ""} ${idleUtility ? "brew--utility" : ""}`}>
+      {waterLow && water && (
+        <div className="water-warn" role="status">
+          <span className="water-warn__dot" aria-hidden="true" />
+          <span className="water-warn__text">
+            Water tank low <span className="num">({Math.round(water.fraction * 100)}% · {water.currentLevel.toFixed(0)} mm)</span> — refill soon.
+          </span>
+          {onOpenSettings && (
+            <button type="button" className="btn btn--quiet btn--compact" onClick={onOpenSettings}>
+              Tank
+            </button>
+          )}
+        </div>
+      )}
       <BrewDeck
         state={state}
         workflow={workflow}
@@ -534,8 +577,9 @@ export function BrewView({
           {(ghost) => !pulling ? (
             <div className="brew-plan">
               <div className="brew-plan__key">
-                <span className="lbl">Pressure bar</span>
-                <span className="lbl">Flow mL/s</span>
+                <span className="lbl">Pressure (bar)</span>
+                <span className="lbl">Flow (mL/s)</span>
+                {ghost}
               </div>
               <InCup weight={weight} connected={scaleConnected} pulling={false} />
             </div>

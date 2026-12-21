@@ -124,8 +124,10 @@ function useDrinkPresetMutation<Input>(
     scope: presetsScope,
     mutationFn: async (input: Input) => {
       const { presets, workflow } = update(await readDrinkPresets(), input);
-      if (workflow) await writeWorkflow(workflow);
+      const updatedWorkflow = workflow ? await writeWorkflow(workflow) : undefined;
       await saveDrinkPresets(presets);
+      client.setQueryData(presetsKey, presets);
+      if (updatedWorkflow) client.setQueryData(["workflow"], updatedWorkflow);
     },
     onSettled: async () => {
       await Promise.all([

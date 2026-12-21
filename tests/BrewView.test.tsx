@@ -54,7 +54,7 @@ describe("Steam stop", () => {
     gw.on("PUT /machine/state/idle", () => ({ status: 204 }));
     runs("steam", "pouring");
     expect(screen.getByRole("heading", { name: "Steaming" })).toBeTruthy();
-    expect(screen.getByRole("timer", { name: "Time remaining" })).toBeTruthy();
+    expect(screen.getByRole("timer", { name: "Remaining" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Stop Steam" }));
     await act(async () => {});
     const pending = screen.getByRole("button", { name: "Stopping…" }) as HTMLButtonElement;
@@ -152,7 +152,7 @@ describe("Brew grind number pad", () => {
 test("idle shows scale setup and planned channels, then restores live shot readings", () => {
   const { runs } = renderBrew();
   expect(screen.getByRole("button", { name: "Connect scale" }).textContent).toContain("Connect scale");
-  expect(screen.getByText("Pressure bar")).toBeTruthy();
+  expect(screen.getByText("Pressure (bar)")).toBeTruthy();
   expect(screen.queryByText("Time s")).toBeNull();
   expect(screen.queryByText("Weight flow g/s")).toBeNull();
   runs("espresso", "pouring");
@@ -165,9 +165,50 @@ test("idle shows scale setup and planned channels, then restores live shot readi
 test("idle weight stays visible and tare is available only outside the shot", async () => {
   const { gw, runs } = renderBrew(18.2);
   gw.on("PUT /scale/tare", () => ({ status: 204 }));
-  expect(screen.getByText("18.2 g")).toBeTruthy();
+  expect(screen.getByText((_, el) => el?.classList.contains("scale-setup__val") === true && el.textContent === "18.2 g")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Tare" }));
   await waitFor(() => expect(gw.calls).toContain("PUT /scale/tare"));
   runs("espresso", "pouring");
   expect(screen.queryByRole("button", { name: "Tare" })).toBeNull();
+});
+
+test("low water warns on Brew without blocking, and refill blocks idle Brew", () => {
+  fakeGateway();
+  fakeSockets();
+  const Wrapper = queryWrapper();
+  const onOpenSettings = vi.fn();
+  const base = {
+    workflow: { profile: { title: "Sey Turbo" }, context: { grinderSetting: "10.5" }, steamSettings: { duration: 30 }, rinseData: { duration: 5, targetTemperature: 90, flow: 6 } },
+    tankFullMm: 70,
+    weight: 0,
+    weightFlow: null,
+    scaleConnected: true,
+    elapsed: 0,
+    trace: [],
+    onPickProfiles: () => {},
+    onPickBeans: () => {},
+    onOpenSettings,
+  };
+  const { rerender } = render(
+    <BrewView
+      snapshot={snapshot("idle")}
+      water={{ currentLevel: 9, refillLevel: 5, fraction: 9 / 70, status: "low" }}
+      {...base}
+    />,
+    { wrapper: Wrapper },
+  );
+  expect(screen.getAllByRole("status").some((el) => el.textContent?.includes("Water tank low"))).toBe(true);
+  expect(screen.getByRole("button", { name: "Espresso" })).toBeTruthy();
+
+  rerender(
+    <BrewView
+      snapshot={snapshot("idle")}
+      water={{ currentLevel: 4, refillLevel: 5, fraction: 4 / 70, status: "refill" }}
+      {...base}
+    />,
+  );
+  expect(screen.getByRole("alert").textContent).toContain("Refill water tank");
+  expect(screen.queryByRole("button", { name: "Espresso" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Tank settings" }));
+  expect(onOpenSettings).toHaveBeenCalledTimes(1);
 });

@@ -1,12 +1,12 @@
-import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { TracePoint } from "../../api/useShotTrace";
 import { finite, profilePlan, targetBars, targetTrace, timeSpan, yDomain, type GraphProfile } from "../shotGraph";
 
 const PAD = { top: 14, right: 16, bottom: 22, left: 30 };
 const SERIES = [
-  { key: "pressure", target: "targetPressure", color: "hsl(var(--ch-pressure))", label: "Pressure" },
-  { key: "flow", target: "targetFlow", color: "hsl(var(--ch-flow))", label: "Flow" },
-  { key: "weightFlow", target: null, color: "hsl(var(--ch-weight))", label: "Weight flow" },
+  { key: "pressure", target: "targetPressure", color: "hsl(var(--chart-pressure))", label: "Pressure" },
+  { key: "flow", target: "targetFlow", color: "hsl(var(--chart-flow))", label: "Flow" },
+  { key: "weightFlow", target: null, color: "hsl(var(--chart-weight))", label: "Weight flow" },
 ] as const;
 type SeriesKey = (typeof SERIES)[number]["key" | "target"] & string;
 const EMPTY: TracePoint[] = [];
@@ -15,13 +15,16 @@ const EMPTY: TracePoint[] = [];
 function useElementSize<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (el.clientWidth > 0 || el.clientHeight > 0) {
+      setSize({ width: el.clientWidth, height: el.clientHeight });
+    }
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
       const { width, height } = entry.contentRect;
-      setSize({ width, height });
+      setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
     });
     observer.observe(el);
     return () => observer.disconnect();
@@ -61,7 +64,11 @@ export const ShotChart = memo(function ShotChart({ trace, label = "Live shot tra
   const { min, max } = domain;
   const lastTime = (points: TracePoint[]) => points.reduce((last, p) => finite(p.t) ? Math.max(last, p.t) : last, 0);
   const last = Math.max(lastTime(trace), lastTime(ghost));
-  const span = live ? timeSpan(last, liveHorizon) : last > 0 ? Math.max(1, last) : timeSpan(plan.duration);
+  const span = live
+    ? timeSpan(last, liveHorizon)
+    : trace.length > 0
+      ? Math.max(1, last)
+      : timeSpan(Math.max(plan.duration, last), liveHorizon);
   const plotW = Math.max(0, width - PAD.left - PAD.right);
   const plotH = Math.max(0, height - PAD.top - PAD.bottom);
   const xStep = tickStep(span, Math.max(2, Math.min(8, Math.floor(plotW / 45))));
@@ -112,10 +119,10 @@ export const ShotChart = memo(function ShotChart({ trace, label = "Live shot tra
               "Solid lines are measured. Dashed colored lines are pump targets. Faded solid lines, when enabled, are the previous matching completed shot." :
               planned.length ? "Dashed lines show planned pressure or flow; exits can shorten steps. Planned smooth transitions show only goal markers, not predicted ramps." :
               "Solid lines are measured. Dashed colored lines are pump targets."}</desc>
-            <defs><clipPath id={clipId}><rect x={PAD.left} y={PAD.top - 3} width={plotW + 1} height={plotH + 6} /></clipPath></defs>
+            <defs><clipPath id={clipId}><rect x={PAD.left} y={PAD.top - 3} width={plotW + 6} height={plotH + 6} /></clipPath></defs>
             {Array.from({ length: Math.floor((max - min) / yStep) + 1 }, (_, i) => min + i * yStep).map((v, _i, ticks) => v === ticks[ticks.length - 1] && v !== max && max - v < yStep ? max : v).map((v) => (
               <g key={v}>
-                <line x1={PAD.left} x2={width - PAD.right} y1={y(v)} y2={y(v)} stroke="hsl(var(--rule))" strokeWidth={1} />
+                <line x1={PAD.left} x2={width - PAD.right} y1={y(v)} y2={y(v)} stroke="hsl(var(--border-default))" strokeWidth={1} />
                 <text className="chart__tick" x={PAD.left - 5} y={y(v) + 3.5} textAnchor="end">{v}</text>
               </g>
             ))}
@@ -124,20 +131,23 @@ export const ShotChart = memo(function ShotChart({ trace, label = "Live shot tra
             ))}
             <g clipPath={`url(#${clipId})`}>
               {steps.map((p, i) => (
-                <line key={i} x1={x(p.t)} x2={x(p.t)} y1={PAD.top} y2={PAD.top + plotH} stroke="hsl(var(--rule-strong))" strokeDasharray="2 4">
+                <line key={i} x1={x(p.t)} x2={x(p.t)} y1={PAD.top} y2={PAD.top + plotH} stroke="hsl(var(--border-strong))" strokeDasharray="2 4">
                   <title>{profile?.steps[p.profileFrame!]?.name || `Profile step ${p.profileFrame! + 1}`}</title>
                 </line>
               ))}
               {planned.map((goal, i) => (
                 <g key={i} data-planned-target={goal.channel}>
                   <title>{goal.name}: {goal.value} {goal.channel === "pressure" ? "bar" : "mL/s"}{goal.smooth ? ". Smooth goal only; ramp depends on entry conditions." : ". Planned maximum duration; actual phase can end earlier."}</title>
-                  {!goal.smooth && <line x1={x(goal.t0)} x2={x(goal.t1)} y1={y(goal.value)} y2={y(goal.value)} stroke={`hsl(var(--ch-${goal.channel}))`} strokeWidth={2.5} strokeDasharray="8 5" />}
-                  <circle cx={x(goal.t1)} cy={y(goal.value)} r={4} fill="hsl(var(--bg))" stroke={`hsl(var(--ch-${goal.channel}))`} strokeWidth={2} />
+                  {!goal.smooth && <line x1={x(goal.t0)} x2={x(goal.t1)} y1={y(goal.value)} y2={y(goal.value)} stroke={`hsl(var(--chart-${goal.channel}))`} strokeWidth={2.5} strokeDasharray="8 5" />}
+                  <circle cx={x(goal.t1)} cy={y(goal.value)} r={4} fill="hsl(var(--surface-page))" stroke={`hsl(var(--chart-${goal.channel}))`} strokeWidth={2} />
                   {!goal.smooth && x(goal.t1) - x(goal.t0) >= 88 && (
                     <text className="chart__goal" x={x(goal.t0) + 4} y={y(goal.value) + (y(goal.value) < 28 ? 21 : -10)}
-                      fill={`hsl(var(--ch-${goal.channel}))`}>
+                      fill={`hsl(var(--chart-${goal.channel}))`}>
                       {x(goal.t1) - x(goal.t0) >= 54 + goal.name.length * 8 + (goal.channel === "flow" ? 14 : 0) + (String(goal.value).length - 1) * 10 && (
-                        <tspan className="chart__phase">{goal.name} · </tspan>
+                        <>
+                          <tspan className="chart__phase">{goal.name}</tspan>
+                          <tspan className="chart__sep"> • </tspan>
+                        </>
                       )}
                       {goal.value} {goal.channel === "pressure" ? "bar" : "mL/s"}
                     </text>
@@ -155,7 +165,7 @@ export const ShotChart = memo(function ShotChart({ trace, label = "Live shot tra
               ))}
               {labels.map(({ left, top, text, color }) => (
                 <text key={`${left}-${top}`} x={left} y={top} className="chart__goal" fill={color}
-                  paintOrder="stroke" stroke="hsl(var(--bg))" strokeWidth={4} strokeLinejoin="round">{text}</text>
+                  paintOrder="stroke" stroke="hsl(var(--surface-page))" strokeWidth={4} strokeLinejoin="round">{text}</text>
               ))}
             </g>
           </svg>

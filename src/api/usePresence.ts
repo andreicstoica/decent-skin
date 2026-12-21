@@ -39,6 +39,9 @@ export function useSavePresenceSettings() {
         body: JSON.stringify(patch),
       });
       if (!res.ok) throw new Error(`Gateway returned ${res.status}`);
+      client.setQueryData<PresenceSettings | null>(["presence-settings"], (prev) =>
+        prev ? { ...prev, ...patch } : prev,
+      );
     },
     onSuccess: () => client.invalidateQueries({ queryKey: ["presence-settings"] }),
   });

@@ -97,7 +97,6 @@ export function ShotsView() {
       {byRoaster.size > 0 && (
         <div className="shots__filters">
           <div className="shots__filter" role="group" aria-label="Filter by roaster">
-            <span className="lbl shots__filter-label">Roaster</span>
             {Array.from(byRoaster, ([name, coffees]) => (
               <button
                 type="button"
@@ -144,8 +143,8 @@ export function ShotsView() {
         <div className="shot shot--head">
           <span className="lbl shot__when">When</span>
           <span className="lbl shot__main"><span>Coffee</span><span className="shot__recipe-heading">Profile</span></span>
-          <span className="lbl shot__n shot__n--dose">Dose (g)</span>
-          <span className="lbl shot__n">Yield (g)</span>
+          <span className="lbl shot__n shot__n--dose">Dose</span>
+          <span className="lbl shot__n">Yield</span>
           <span className="lbl shot__n shot__n--grind">Grind</span>
           <span className="lbl shot__n">Rating</span>
         </div>
@@ -154,6 +153,8 @@ export function ShotsView() {
           const a = shot.annotations;
           const when = new Date(shot.timestamp);
           const profile = shot.workflow?.profile?.title;
+          const doseValue = a?.actualDoseWeight ?? ctx?.targetDoseWeight;
+          const yieldValue = a?.actualYield ?? ctx?.targetYield;
           return (
             <button type="button" className="shot" key={shot.id} data-shot-id={shot.id} onClick={() => {
               listScroll.current = panel.current?.scrollTop ?? 0;
@@ -168,7 +169,10 @@ export function ShotsView() {
                 <span className="row__title truncate">
                   {coffeeName || "Unlabelled"}
                   {coffeeRoaster && (
-                    <span className="shot__roaster"> · {coffeeRoaster}</span>
+                    <span className="shot__roaster">
+                      <span className="sep" aria-hidden="true"> • </span>
+                      {coffeeRoaster}
+                    </span>
                   )}
                 </span>
                 <span className="row__sub shot__profile">
@@ -179,10 +183,24 @@ export function ShotsView() {
                 </span>
               </span>
               <span className="num shot__n shot__n--dose">
-                {(a?.actualDoseWeight ?? ctx?.targetDoseWeight)?.toFixed(1) ?? "—"}
+                {doseValue != null ? (
+                  <>
+                    {doseValue.toFixed(1)}
+                    <span className="unit"> g</span>
+                  </>
+                ) : (
+                  "—"
+                )}
               </span>
               <span className="num shot__n">
-                {(a?.actualYield ?? ctx?.targetYield)?.toFixed(1) ?? "—"}
+                {yieldValue != null ? (
+                  <>
+                    {yieldValue.toFixed(1)}
+                    <span className="unit"> g</span>
+                  </>
+                ) : (
+                  "—"
+                )}
               </span>
               <span className="num shot__n shot__n--grind">{ctx?.grinderSetting ?? "—"}</span>
               <span className="num shot__n shot__rating">

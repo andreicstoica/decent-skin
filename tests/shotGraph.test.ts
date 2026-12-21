@@ -55,10 +55,11 @@ test("history sizes the live chart around recent recipe duration, not phase limi
 
 test("y domain starts at 0–10, adds headroom at 9 and ignores negative readings", () => {
   assert.deepEqual(yDomain([[{ t: 0, pressure: 8.9, flow: 4 }]]), { min: 0, max: 10 });
-  assert.deepEqual(yDomain([[{ t: 0, pressure: 9, flow: 4 }]]), { min: 0, max: 11 });
+  assert.deepEqual(yDomain([[{ t: 0, pressure: 9, flow: 4 }]]), { min: 0, max: 10 });
   assert.deepEqual(yDomain([[{ t: 0, pressure: 12.2, weightFlow: -0.2 }]]), { min: 0, max: 14 });
   assert.deepEqual(yDomain([[{ t: 0, pressure: NaN, flow: Infinity }]]), { min: 0, max: 10 });
-  assert.deepEqual(yDomain([], [9.5]), { min: 0, max: 11 });
+  assert.deepEqual(yDomain([], [9.5]), { min: 0, max: 10 });
+  assert.deepEqual(yDomain([], [10.2]), { min: 0, max: 12 });
 });
 
 test("plans distinguish pump goals from limiter/exit values; smooth has goal marker only", () => {

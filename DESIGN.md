@@ -7,99 +7,113 @@ browser_floor:
   safari: 14
 
 primitives:
-  neutral:
-    "0": "0 0% 100%"
-    "50": "0 0% 96%"
-    "200": "0 0% 85%"
-    "300": "0 0% 77%"
-    "600": "0 0% 40%"
-    "900": "0 0% 15%"
-  slate:
-    "50": "220 10% 95%"
-    "300": "220 6% 70%"
-    "700": "225 6% 28%"
-    "750": "225 6% 19%"
-    "800": "225 7% 17%"
-    "850": "225 8% 14%"
-    "900": "225 9% 10%"
-    "925": "225 9% 8%"
-    "950": "225 10% 6%"
-  cobalt:
-    "400": "234 100% 74%"
-    "450": "235 100% 67%"
-    "500": "235 100% 61%"
-    "600": "235 66% 48%"
-  vermilion:
-    "400": "9 76% 62%"
-    "600": "9 69% 45%"
-  amber:
-    "400": "47 95% 58%"
-    "500": "47 98% 50%"
-  emerald:
-    "400": "146 72% 48%"
-    "600": "146 100% 33%"
+  gray:
+    white: "0 0% 100%"
+    subtle: "0 0% 96%"
+    line-light: "0 0% 85%"
+    line-strong-light: "0 0% 77%"
+    muted-light: "0 0% 40%"
+    ink-light: "0 0% 15%"
+    ink-dark: "220 10% 95%"
+    muted-dark: "220 6% 70%"
+    line-strong-dark: "225 6% 28%"
+    line-dark: "225 6% 19%"
+    selected-dark: "225 7% 17%"
+    control-dark: "225 8% 14%"
+    sunken-dark: "225 9% 10%"
+    panel-dark: "225 9% 8%"
+    canvas-dark: "225 10% 6%"
+  accent:
+    fill: "235 100% 61%"
+    hover-light: "235 66% 48%"
+    hover-dark: "235 100% 64%"
+    text-dark: "234 100% 74%"
+  status:
+    heat: "28 94% 54%"
+    ember: "14 87% 56%"
+    danger-light: "9 69% 45%"
+    danger-dark: "9 76% 62%"
+    warn-light: "42 96% 52%"
+    warn-dark: "47 95% 58%"
+    ok-light: "146 100% 33%"
+    ok-dark: "146 72% 48%"
 
 roles:
   color:
     surface-page:
-      light: neutral.0
-      dark: slate.950
+      light: gray.white
+      dark: gray.canvas-dark
     surface-sunken:
-      light: neutral.50
-      dark: slate.900
+      light: gray.subtle
+      dark: gray.sunken-dark
     surface-panel:
-      light: neutral.0
-      dark: slate.925
+      light: gray.white
+      dark: gray.panel-dark
     surface-control:
-      light: neutral.50
-      dark: slate.850
+      light: gray.subtle
+      dark: gray.control-dark
     surface-selected:
-      light: neutral.0
-      dark: slate.800
+      light: gray.white
+      dark: gray.selected-dark
     content-primary:
-      light: neutral.900
-      dark: slate.50
+      light: gray.ink-light
+      dark: gray.ink-dark
     content-secondary:
-      light: neutral.600
-      dark: slate.300
+      light: gray.muted-light
+      dark: gray.muted-dark
     content-on-accent:
-      light: neutral.0
-      dark: neutral.0
+      light: gray.white
+      dark: gray.white
+    content-on-warn:
+      light: gray.ink-light
+      dark: gray.ink-light
     border-default:
-      light: neutral.200
-      dark: slate.750
+      light: gray.line-light
+      dark: gray.line-dark
     border-strong:
-      light: neutral.300
-      dark: slate.700
+      light: gray.line-strong-light
+      dark: gray.line-strong-dark
     accent-fill:
-      light: cobalt.500
-      dark: cobalt.500
+      light: accent.fill
+      dark: accent.fill
     accent-hover:
-      light: cobalt.600
-      dark: cobalt.450
+      light: accent.hover-light
+      dark: accent.hover-dark
     accent-text:
-      light: cobalt.500
-      dark: cobalt.400
+      light: accent.fill
+      dark: accent.text-dark
+    status-heat:
+      light: status.heat
+      dark: status.heat
+    status-ember:
+      light: status.ember
+      dark: status.ember
     status-danger:
-      light: vermilion.600
-      dark: vermilion.400
+      light: status.danger-light
+      dark: status.danger-dark
+    status-danger-fill:
+      light: status.danger-light
+      dark: status.danger-light
     status-warn:
-      light: amber.500
-      dark: amber.400
+      light: status.warn-light
+      dark: status.warn-dark
     status-ok:
-      light: emerald.600
-      dark: emerald.400
+      light: status.ok-light
+      dark: status.ok-dark
     chart-pressure:
-      light: vermilion.600
-      dark: vermilion.400
+      light: status.danger-light
+      dark: status.danger-dark
     chart-flow:
-      light: cobalt.500
-      dark: cobalt.400
+      light: accent.fill
+      dark: accent.text-dark
     chart-weight:
-      light: emerald.600
-      dark: emerald.400
+      light: status.ok-light
+      dark: status.ok-dark
 
   effects:
+    accent-tint:
+      light: "rgba(56, 72, 255, 0.10)"
+      dark: "rgba(123, 136, 255, 0.16)"
     wash-hover:
       light: "rgba(0, 0, 0, 0.04)"
       dark: "rgba(255, 255, 255, 0.05)"
@@ -218,6 +232,7 @@ roles:
     z-modal: "200"
 
   radius:
+    radius-xs: "4px"
     radius-sm: "6px"
     radius-md: "8px"
     radius-lg: "12px"
@@ -255,8 +270,10 @@ All color roles store bare HSL triples; wrap them with `hsl(var(--role))`. Never
   - Use: Body copy, `.row__title`, `.read__v`, headings.
 - **content-secondary**: Secondary labels, units, hints, and metadata.
   - Use: `.lbl`, `.row__sub`, timestamps, placeholders.
-- **content-on-accent**: Text and icons sitting on `--accent-fill` or `--status-danger`.
+- **content-on-accent**: Text and icons sitting on `--accent-fill` or `--status-danger-fill`.
   - Use: `.btn`, `.fav--on`, `.preset--on`, `.btn--danger`, `.alert--urgent`.
+- **content-on-warn**: Dark text sitting on `--status-warn` fills in both light and dark modes.
+  - Use: `.progress--low .progress__overlay`, `.alert--warn`.
 - **border-default**: Hairline dividers, section rules, and resting control borders.
   - Use: `border-bottom` rules, `.field`, `.fav`, `.preset`, `.modal`.
 - **border-strong**: Higher-contrast quiet button borders and hover borders.
@@ -264,18 +281,22 @@ All color roles store bare HSL triples; wrap them with `hsl(var(--role))`. Never
 - **accent-fill** / **accent-hover**: Primary cobalt fill and pointer hover fill.
   - Use: Single primary `.btn`, applied `.fav--on`/`.preset--on`, running `.mode--on`.
   - Avoid: Using `--accent-fill` for text. It fails 4.5:1 contrast in dark mode; use `--accent-text`.
-- **accent-text**: Accent text, focus outlines, and in-use/marked flags.
-  - Use: Links, `InUseBadge`, `.marked`, `.pin--on`, `:focus-visible` outlines.
-- **status-danger**: Destructive actions, machine stop controls, and error text.
-  - Use: Stop buttons, `.btn--danger`, `.err`, `.alert--urgent`.
+- **accent-text** / **accent-tint**: Accent text, focus outlines, and tinted badge container.
+  - Use: Links, `InUseBadge` (`--accent-text` on `--accent-tint`), `.marked`, `.pin--on`, `:focus-visible` outlines.
+- **status-danger** / **status-danger-fill**: Error text (`--status-danger`) and solid danger fills (`--status-danger-fill`, paired with `--content-on-accent`).
+  - Use: `--status-danger` for `.err` text; `--status-danger-fill` for stop buttons, `.btn--danger`, `.alert--urgent`.
+  - Avoid: White text on `--status-danger` in dark mode (fails 4.5:1 contrast; use `--status-danger-fill`).
 - **status-warn** / **status-ok**: Machine state indicators only (low water, ready/confirmed).
+- **status-heat** / **status-ember**: Orange leading edge and red trail on the warm-up matrix.
   - Use: `.meter--low`, `.status--ready`.
   - Avoid: Decorative color accents. Use `--content-secondary` or `--accent-text` instead.
 - **chart-pressure** / **chart-flow** / **chart-weight**: Telemetry chart channels.
   - Use: `ShotChart`, `BrewGraph`, `ProfileSpark`, readout channel values.
   - Avoid: Using `--status-danger`/`--accent-fill`/`--status-ok` in charts; keep `--chart-*` independent.
 - **wash-hover** / **wash-press**: Subtle hover and `:active` press washes.
-- **elevation-edge** / **shadow-active**: Dark-mode 1px inset hairline (`--elevation-edge`) and running `.mode--on` shadow (`--shadow-active`).
+  - Use: Pointer hover washes behind `@media (hover: hover) and (pointer: fine)` and `:active` press states on buttons, rows, and icon wells.
+- **elevation-edge** / **shadow-active**: Dark-mode 1px inset hairline (`--elevation-edge`) and elevated active control shadow (`--shadow-active`).
+  - Use: Dark-mode raised controls (`.back__well`) and active elevated segments (`.modebar__b--on`, `.preset--on`, `.bean-picker__pop`).
   - Avoid: Drop shadows on cards, modals, or resting buttons; use hairline `--border-default`.
 
 ## Type, Space, Radius & Motion
@@ -283,7 +304,7 @@ All color roles store bare HSL triples; wrap them with `hsl(var(--role))`. Never
 - **Fonts**: `--font-sans` (Geist) for UI, labels, and `.num` tabular digits; `--font-title` (Allo) only on shared title selectors in `src/index.css`; `--font-mono` for `.qr__url`.
 - **Type scale**: `--text-xs` (11px), `--text-sm` (12px), `--text-ui` (13px), `--text-body` (14px), `--text-md` (16px, iOS input floor), `--text-lg` (20px), `--text-readout-sm` (22px), `--text-readout` (44px).
 - **Spacing**: `--space-1` (2px) through `--space-8` (28px), plus `--gutter` (16px), `--band` (16px), and minimum touch target `--hit` (44px).
-- **Radii**: `--radius-sm` (6px, tags/inputs), `--radius-md` (8px, buttons/presets), `--radius-lg` (12px, cards/modals).
+- **Radii**: `--radius-xs` (4px, badges/meters), `--radius-sm` (6px, tags/inputs), `--radius-md` (8px, buttons/presets), `--radius-lg` (12px, cards/modals).
 - **Motion**: `--duration-press` (80ms), `--duration-ui` (160ms), `--duration-overlay` (180ms) with `--ease-out` or `--ease-in-out`. Animate only `transform` and `opacity`; never `transition: all`.
 
 ## Components
@@ -298,6 +319,9 @@ Every component in this folder has a sibling `<name>.meta.ts` file describing wh
 
 1. **Browser floor is Chrome 90 / Safari 14.** No `oklch()`, `color-mix()`, `:has()`, CSS nesting, `text-wrap`, `@container`, `@starting-style`, or `light-dark()`.
 2. **Touch targets ≥ 44px (`--hit`)** for wet-hand tablet use.
+3. **Borderless control surfaces.** Buttons, chips, pills, tabs, and segmented tracks use flat `--surface-control` / `--accent-fill` fills without visible `border` outlines.
+4. **Circular inline separators & unified baselines.** Inline metadata separators use a quiet circular bullet `•` (`--border-strong` / softer than surrounding text, never Geist's square middle dot `·`), and sibling text on one baseline shares one font size.
+5. **Uniform amount + unit typography.** Units sit right after the number with one space, at the **same font size** (`font-size: inherit`), regular weight (`400`), and `--content-secondary` color via `.unit` (e.g. `18.0 g`, `36.4 g`, `28.0 s`) — never shrunk in `<small>` or omitted from values.
 3. **Machine state wins over decoration.** Pump stop controls stay largest and visible while running.
 4. **Durations:** `"5 sec"` in sentences, `"5s"` in tight labels/pills/readouts.
 5. **Phone overrides** live only in the `max-width: 760px` and `640px` blocks at the end of `src/index.css`.

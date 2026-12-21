@@ -219,9 +219,9 @@ export function yDomain(traces: TracePoint[][], goals: number[] = []) {
   for (const trace of traces) for (const point of trace) {
     for (const key of ["pressure", "flow", "weightFlow", "targetPressure", "targetFlow"] as const) include(point[key]);
   }
-  // Values use a shared nonnegative scale. Keep the normal 10-unit range,
-  // and grow in single units (with headroom) once a channel reaches 9.
-  return { min: 0, max: high < 9 ? 10 : Math.max(11, Math.ceil(high + 1)) };
+  // Values use a shared nonnegative scale. Keep the normal 10-unit range
+  // through 10 bar/mL/s, and grow in single units above that.
+  return { min: 0, max: high <= 10 ? 10 : Math.ceil(high + 1) };
 }
 
 // Only label sustained setpoints. A ramp can pass through many temporary values.
