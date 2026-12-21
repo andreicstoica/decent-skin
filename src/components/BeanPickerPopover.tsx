@@ -1,19 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useBeans, useSelectBean, type BeanWithBatches } from "../api/useBeans";
+import { daysAgo, isLoaded, useBeans, useSelectBean } from "../api/useBeans";
 import { ChevronDownIcon, ChevronRightIcon } from "./ui/icons";
 import { InUseBadge } from "./ui/InUseBadge";
 import "./BeanPickerPopover.css";
-
-function daysAgo(iso: string) {
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  if (!Number.isFinite(days) || days < 0) return null;
-  return days === 0 ? "Roasted today" : `${days}d off roast`;
-}
-
-function isLoaded(item: BeanWithBatches, activeBatchId?: string, activeName?: string) {
-  if (activeBatchId && item.batches.some((b) => b.id === activeBatchId)) return true;
-  return !!activeName && item.bean.name === activeName;
-}
 
 export function BeanPickerPopover({
   coffeeName,
@@ -29,7 +18,7 @@ export function BeanPickerPopover({
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const { data: items } = useBeans();
+  const { data: items, isLoading, isError } = useBeans();
   const selectBean = useSelectBean();
 
   const activeBeans = useMemo(() => {
@@ -65,7 +54,7 @@ export function BeanPickerPopover({
         className="bean-picker__trigger"
         aria-haspopup="menu"
         aria-expanded={open}
-        title={[coffeeName, beanMeta].filter(Boolean).join(" · ") || undefined}
+        title={[coffeeName, beanMeta].filter(Boolean).join(" • ") || undefined}
         onClick={() => setOpen((was) => !was)}
       >
         <span className="bean-picker__text">
@@ -88,14 +77,17 @@ export function BeanPickerPopover({
         aria-hidden={!open}
       >
         <div className="bean-picker__list">
-          {activeBeans.length === 0 ? (
+          {selectBean.isError && <p role="alert" className="err">Could not switch coffee. Try again.</p>}
+          {isLoading ? <p className="bean-picker__empty">Loading coffees…</p>
+          : isError ? <p className="bean-picker__empty" role="alert">Could not load coffees.</p>
+          : activeBeans.length === 0 ? (
             <p className="bean-picker__empty">No unfrozen coffees yet.</p>
           ) : (
             activeBeans.map((item) => {
               const latest = item.batches[0];
               const loaded = isLoaded(item, activeBatchId, coffeeName);
               const roast = latest?.roastDate ? daysAgo(latest.roastDate) : null;
-              const sub = [item.bean.roaster, roast].filter(Boolean).join(" • ");
+              const sub = [item.bean.roaster, item.batchesUnavailable ? "Roasts unavailable" : roast].filter(Boolean).join(" • ");
               return (
                 <button
                   key={item.bean.id}
@@ -103,10 +95,10 @@ export function BeanPickerPopover({
                   role="menuitem"
                   className="bean-picker__item"
                   tabIndex={open ? 0 : -1}
-                  disabled={selectBean.isPending}
+                  disabled={selectBean.isPending || item.batchesUnavailable}
                   onClick={() => {
-                    if (!loaded) selectBean.mutate({ bean: item.bean, batch: latest });
-                    setOpen(false);
+                    if (loaded) setOpen(false);
+                    else selectBean.mutate({ bean: item.bean, batch: latest }, { onSuccess: () => setOpen(false) });
                   }}
                 >
                   <span className="bean-picker__item-text">

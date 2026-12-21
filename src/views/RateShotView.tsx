@@ -1,13 +1,9 @@
 import { useId, useState } from "react";
-import { ENJOYMENT, EXTRACTION_GROUPS, TASTE_GROUPS, toDecaidEnjoyment, type TasteGroup } from "../api/tasteVocab";
+import { TasteFields } from "../components/TasteFields";
+import { ENJOYMENT, toDecaidEnjoyment } from "../api/tasteVocab";
 import { useAnnotate, useShot } from "../api/useShots";
 import "./RateShotView.css";
 
-/**
- * Tap-only two-column studio sheet. Typing on the machine tablet is the worst
- * part of logging, so every field is a fast wet-hand tap target and Skip/Save
- * shares one full-width action.
- */
 export function RateShotView({ id, onDone }: { id: string; onDone: () => void }) {
   const { data: shot } = useShot(id);
   const annotate = useAnnotate(id);
@@ -30,38 +26,10 @@ export function RateShotView({ id, onDone }: { id: string; onDone: () => void })
       { onSuccess: onDone },
     );
 
-  const renderGroup = (group: TasteGroup) => (
-    <div className="rate-sheet__group" key={group.key}>
-      <span className="rate-sheet__label" id={`${uid}-taste-${group.key}`}>{group.label}</span>
-      <div className="rate-sheet__seg" role="group" aria-labelledby={`${uid}-taste-${group.key}`}>
-        {group.options.map((option) => {
-          const on = taste[group.key] === option;
-          return (
-            <button
-              type="button"
-              key={option}
-              className="rate-sheet__seg-btn"
-              aria-pressed={on}
-              onClick={() =>
-                setTaste((prev) => {
-                  const next = { ...prev };
-                  if (on) delete next[group.key];
-                  else next[group.key] = option;
-                  return next;
-                })
-              }
-            >
-              {option}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
 
   const meta = [ctx?.coffeeName, ctx?.grinderSetting && `grind ${ctx.grinderSetting}`]
     .filter(Boolean)
-    .join(" · ");
+    .join(" • ");
 
   return (
     <div className="panel">
@@ -71,15 +39,12 @@ export function RateShotView({ id, onDone }: { id: string; onDone: () => void })
           {meta && <span className="rate-sheet__meta">{meta}</span>}
         </header>
 
-        <div className="rate-sheet__left">
-          <h3 className="rate-sheet__section">Extraction</h3>
-          {EXTRACTION_GROUPS.map(renderGroup)}
-
-          <h3 className="rate-sheet__section">Taste</h3>
-          <div className="rate-sheet__taste-grid">
-            {TASTE_GROUPS.map(renderGroup)}
-          </div>
-        </div>
+        <TasteFields selected={taste} onToggle={(key, option) => setTaste((prev) => {
+          const next = { ...prev };
+          if (next[key] === option) delete next[key];
+          else next[key] = option;
+          return next;
+        })} />
 
         <div className="rate-sheet__right">
           <div className="rate-sheet__group">

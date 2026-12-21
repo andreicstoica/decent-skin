@@ -12,6 +12,7 @@ test("drag previews immediately and sends only the final value on release", () =
   expect(slider.getAttribute("min")).toBe("0.4");
   expect(slider.getAttribute("max")).toBe("2.5");
   expect(slider.getAttribute("step")).toBe("0.1");
+  fireEvent.pointerDown(slider);
   fireEvent.change(slider, { target: { value: "1.7" } });
   fireEvent.change(slider, { target: { value: "2.1" } });
   expect(screen.getByText("2.1")).toBeTruthy();
@@ -25,6 +26,19 @@ test("drag previews immediately and sends only the final value on release", () =
   expect((slider as HTMLInputElement).value).toBe("2.1");
   act(() => onCommit.mock.calls[0][1]());
   expect((slider as HTMLInputElement).value).toBe("1.5");
+});
+
+test("a second finger cannot commit or cancel the first drag", () => {
+  const onCommit = vi.fn();
+  render(<NumberSlider {...props} onCommit={onCommit} />);
+  const slider = screen.getByRole("slider");
+  fireEvent.pointerDown(slider, { pointerId: 1 });
+  fireEvent.change(slider, { target: { value: "1.9" } });
+  fireEvent.pointerUp(slider, { pointerId: 2 });
+  fireEvent.pointerCancel(slider, { pointerId: 2 });
+  expect(onCommit).not.toHaveBeenCalled();
+  fireEvent.pointerUp(slider, { pointerId: 1 });
+  expect(onCommit).toHaveBeenCalledWith(1.9, expect.any(Function));
 });
 
 test("keyboard changes commit on key release and focus loss", () => {
@@ -43,6 +57,7 @@ test("cancelled gestures and unchanged values never write", () => {
   const onCommit = vi.fn();
   render(<NumberSlider {...props} onCommit={onCommit} />);
   const slider = screen.getByRole("slider");
+  fireEvent.pointerDown(slider);
   fireEvent.change(slider, { target: { value: "2.5" } });
   fireEvent.pointerCancel(slider);
   fireEvent.blur(slider);

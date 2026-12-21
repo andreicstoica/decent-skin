@@ -111,7 +111,8 @@ export function WaterPanel() {
   const [editingCustom, setEditingCustom] = useState(false);
 
   const hot = workflow?.hotWaterData;
-  const custom = editingCustom || !matchesSteamPreset(active, hot) || active.volume !== hot?.volume;
+  // Workflow telemetry can arrive before the corresponding preset write completes.
+  const custom = editingCustom || (!update.isPending && (!matchesSteamPreset(active, hot) || active.volume !== hot?.volume));
   const volume = hot?.volume ?? active.volume;
   const temp = hot?.targetTemperature ?? active.targetTemperature;
   const flow = hot?.flow ?? active.flow;

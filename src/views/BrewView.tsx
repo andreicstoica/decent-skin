@@ -9,13 +9,13 @@ import { Stepper } from "../components/ui/Stepper";
 import { clamp, round, useNudge } from "../components/nudge";
 import { FlushPanel, SteamPanel, UtilityReadout, WaterPanel } from "../components/DrinkPanels";
 import { useBeanBatch, useGrinder, useUpdateWorkflow, type Workflow } from "../api/useWorkflow";
-import { useBeans } from "../api/useBeans";
+import { daysAgo, useBeans } from "../api/useBeans";
 import { useProfiles, type ProfileRecord } from "../api/useProfiles";
 import { useFavorites, useSelectProfile } from "../api/useFavorites";
 import { useConnectScale, useTareScale } from "../api/useScaleActions";
 import { shortName } from "../api/profileStyle";
 import type { TracePoint } from "../api/useShotTrace";
-import type { WaterInfo } from "../api/useWater";
+import { isRefillRequired, type WaterInfo } from "../api/useWater";
 import { BREW_MODES, isBrewMode, type BrewMode, type MachineSnapshot, type MachineSubstate } from "../api/types";
 import { useMachineSettings } from "../api/useDecaidSettings";
 import { useCountdown } from "../api/useCountdown";
@@ -41,12 +41,6 @@ type Mode = BrewMode;
 const MODE_LABEL: Record<BrewMode, string> = { espresso: "Espresso", steam: "Steam", hotWater: "Water", flush: "Flush" };
 const MODES = BREW_MODES.map((state) => ({ label: MODE_LABEL[state], state }));
 const isMode = isBrewMode;
-
-function daysAgo(iso: string) {
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  if (!Number.isFinite(days) || days < 0) return null;
-  return days === 0 ? "Roasted today" : `${days}d off roast`;
-}
 
 type Channel = "pressure" | "flow" | "weight";
 type Slot = "time" | "cup" | "pressure" | "flow" | "weight";
@@ -520,7 +514,7 @@ export function BrewView({
   const takeover = mode !== null;
   const runningUtility = mode === "espresso" ? null : mode;
   const idleUtility = !takeover && pane !== "espresso";
-  const refillBlocked = !takeover && (water?.status === "refill" || state === "needsWater");
+  const refillBlocked = !takeover && (isRefillRequired(water?.status, state));
   const waterLow = !takeover && !refillBlocked && water?.status === "low";
 
   if (refillBlocked) {

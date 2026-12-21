@@ -515,7 +515,6 @@ function getLiteralChildrenLabel(node: ts.JsxElement): string | null {
 }
 
 interface ParsedReplaceSpec {
-  meta: ComponentMeta;
   tag: string;
   attr?: string;
   val?: string;
@@ -528,7 +527,6 @@ function parseReplacesSpec(meta: ComponentMeta, spec: string): ParsedReplaceSpec
   if (attrMatch) {
     const [, tag, attr, val] = attrMatch;
     return {
-      meta,
       tag: tag!,
       attr: attr!,
       val: val!,
@@ -538,7 +536,6 @@ function parseReplacesSpec(meta: ComponentMeta, spec: string): ParsedReplaceSpec
   }
   if (/^[a-zA-Z0-9_-]+$/.test(spec)) {
     return {
-      meta,
       tag: spec,
       snippet: `<${spec}>`,
       message: `Use <${meta.component}> instead of raw <${spec}> (example: ${meta.example})`,
@@ -993,14 +990,17 @@ export async function validateRepo(
   // must be imported by src/kitchen-sink/ when that folder exists.
   const kitchenSinkDir = path.join(rootDir, "src/kitchen-sink");
   if (!targetFiles && fs.existsSync(kitchenSinkDir)) {
-    const ksSource = walkFiles(kitchenSinkDir)
-      .filter((f) => f.endsWith(".ts") || f.endsWith(".tsx"))
-      .map((f) => fs.readFileSync(f, "utf8"))
-      .join("\n");
+    const imports = new Set<string>();
+    for (const file of walkFiles(kitchenSinkDir)) {
+      if (!/\.tsx?$/.test(file)) continue;
+      const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest);
+      for (const node of source.statements) {
+        if (!ts.isImportDeclaration(node) || node.importClause?.isTypeOnly || !ts.isStringLiteral(node.moduleSpecifier)) continue;
+        imports.add(path.resolve(path.dirname(file), node.moduleSpecifier.text.replace(/\.tsx?$/, "")));
+      }
+    }
     for (const comp of discovered) {
-      const escapedBase = comp.baseName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const importRe = new RegExp(`from\\s+["'][^"']*/${escapedBase}(?:\\.tsx?)?["']`);
-      if (!importRe.test(ksSource)) {
+      if (!imports.has(path.resolve(rootDir, comp.tsxPath.replace(/\.tsx$/, "")))) {
         const displayName = metaByComponentFile.get(comp.tsxPath)?.meta.component ?? comp.baseName;
         diagnostics.push({
           file: "src/kitchen-sink/ComponentsSection.tsx",
@@ -1126,8 +1126,8 @@ async function main() {
       const absTarget = path.join(rootDir, rel);
       if (fs.existsSync(absTarget)) {
         const src = fs.readFileSync(absTarget, "utf8");
-        if (rel.endsWith(".css")) designErrors.push(...checkCssSource(rel, src));
-        else if (/\.[cm]?[jt]sx?$/.test(rel)) designErrors.push(...checkTsSource(rel, src));
+        if (rel.endsWith(".css")) designErrors.push(...checkCssSource(src, rel));
+        else if (/\.[cm]?[jt]sx?$/.test(rel)) designErrors.push(...checkTsSource(src, rel));
       }
     }
 

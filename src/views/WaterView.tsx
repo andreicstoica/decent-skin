@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSetRefillLevel, type useWater } from "../api/useWater";
+import { isRefillRequired, useSetRefillLevel, type useWater } from "../api/useWater";
 import {
   useMachineCommand,
   useMaintenance,
@@ -229,7 +229,7 @@ export function WaterView({
   water: Water;
   tankFullMm: number;
 }) {
-  const refillRequired = water?.status === "refill" || state === "needsWater";
+  const refillRequired = isRefillRequired(water?.status, state);
   return (
     <div className="panel">
       <div className="water">

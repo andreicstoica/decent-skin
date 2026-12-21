@@ -553,7 +553,12 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
   }
   if (pathname === "/settings" || pathname === "/machine/settings") {
     const current = pathname === "/settings" ? settings : machineSettings;
-    if (method === "POST") Object.assign(current, body);
+    if (method === "POST") {
+      Object.assign(current, body);
+      if (pathname === "/machine/settings" && body && typeof body === "object" && "usb" in body) {
+        machineSettings.usb = body.usb === "enable";
+      }
+    }
     return [200, current];
   }
   if (pathname === "/machine/waterLevels") {

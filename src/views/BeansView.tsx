@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import {
+  isLoaded,
   useBeans,
   useSelectBean,
   useUpdateBatch,
@@ -82,11 +83,6 @@ function matches({ bean }: BeanWithBatches, query: string) {
     .map(fold)
     .join(" ");
   return query.split(/\s+/).every((word) => hay.includes(word));
-}
-
-function isLoaded({ bean, batches }: BeanWithBatches, activeBatchId?: string, activeName?: string) {
-  if (activeBatchId) return batches.some((b) => b.id === activeBatchId);
-  return !!activeName && bean.name === activeName;
 }
 
 export function BeansView({

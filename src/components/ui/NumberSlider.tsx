@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useId, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { clamp, round, type Range } from "../nudge";
 import "./NumberSlider.css";
 
@@ -47,7 +47,6 @@ export function NumberSlider({
   const activePointer = useRef<number | null>(null);
   const stretched = useRef(false);
   const pending = useRef<number | null>(null);
-  const tapTimer = useRef<number | undefined>(undefined);
   const lastTap = useRef<{ time: number; x: number; y: number } | null>(null);
   const downAt = useRef<{ x: number; y: number; onThumb: boolean } | null>(null);
   const moved = useRef(false);
@@ -56,15 +55,6 @@ export function NumberSlider({
   const [dragging, setDragging] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [saving, setSaving] = useState(false);
-
-  const clearTapTimer = () => {
-    if (tapTimer.current !== undefined) {
-      window.clearTimeout(tapTimer.current);
-      tapTimer.current = undefined;
-    }
-  };
-
-  useEffect(() => clearTapTimer, []);
 
   const available = value !== undefined && Number.isFinite(value);
   const locked = disabled || !available || saving;
@@ -89,7 +79,7 @@ export function NumberSlider({
     el.style.transformOrigin = "";
   };
 
-  const resetStretch = (animate: boolean) => {
+  const resetStretch = () => {
     activePointer.current = null;
     setDragging(false);
     const el = visualRef.current;
@@ -99,7 +89,7 @@ export function NumberSlider({
       return;
     }
     stretched.current = false;
-    if (!animate || prefersReducedMotion()) {
+    if (prefersReducedMotion()) {
       clearStretchStyles();
       return;
     }
@@ -111,13 +101,13 @@ export function NumberSlider({
     pending.current = null;
     setDraft(null);
     onPreview?.(null);
-    resetStretch(true);
+    resetStretch();
   };
 
   const commit = () => {
     const next = pending.current;
     pending.current = null;
-    resetStretch(true);
+    resetStretch();
     // Never clear an in-flight draft when disabling the input triggers onBlur.
     if (locked) return;
     if (next === null || next === value) {
@@ -201,6 +191,7 @@ export function NumberSlider({
   };
 
   const handlePointerUp = (event: ReactPointerEvent<HTMLInputElement>) => {
+    if (activePointer.current !== event.pointerId) return;
     const start = downAt.current;
     downAt.current = null;
     if (hasDefault && !moved.current) {
@@ -212,29 +203,19 @@ export function NumberSlider({
         Math.hypot(event.clientX - prev.x, event.clientY - prev.y) <= 28;
       if (nearPrev) {
         lastTap.current = null;
-        clearTapTimer();
         resetGesture.current = true;
         resetToDefault();
         return;
       }
       lastTap.current = { time: now, x: event.clientX, y: event.clientY };
-      clearTapTimer();
-      tapTimer.current = window.setTimeout(() => {
-        lastTap.current = null;
-        tapTimer.current = undefined;
-      }, DOUBLE_TAP_MS);
       // A click directly on the thumb without dragging is usually the first tap
       // of a double-tap reset; ignore minor off-center nudge so tap 2 isn't locked out.
       if (start?.onThumb) {
-        pending.current = null;
-        setDraft(null);
-        onPreview?.(null);
-        resetStretch(true);
+        cancel();
         return;
       }
     } else {
       lastTap.current = null;
-      clearTapTimer();
     }
     commit();
   };
@@ -299,9 +280,11 @@ export function NumberSlider({
             }
             resetToDefault();
           }}
-          onPointerCancel={cancel}
-          onLostPointerCapture={() => {
-            if (activePointer.current !== null) resetStretch(true);
+          onPointerCancel={(event) => {
+            if (activePointer.current === event.pointerId) cancel();
+          }}
+          onLostPointerCapture={(event) => {
+            if (activePointer.current === event.pointerId) resetStretch();
           }}
           onBlur={commit}
           onKeyUp={(event) => {

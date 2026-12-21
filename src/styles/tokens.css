@@ -16,6 +16,8 @@
   --accent-fill: 235 100% 61%;
   --accent-hover: 235 66% 48%;
   --accent-text: 235 100% 61%;
+  --status-heat: 28 94% 54%;
+  --status-ember: 14 87% 56%;
   --status-danger: 9 69% 45%;
   --status-danger-fill: 9 69% 45%;
   --status-warn: 42 96% 52%;
@@ -117,6 +119,8 @@
     --accent-fill: 235 100% 61%;
     --accent-hover: 235 100% 64%;
     --accent-text: 234 100% 74%;
+    --status-heat: 28 94% 54%;
+    --status-ember: 14 87% 56%;
     --status-danger: 9 76% 62%;
     --status-danger-fill: 9 69% 45%;
     --status-warn: 47 95% 58%;
@@ -171,6 +175,8 @@
   --accent-fill: 235 100% 61%;
   --accent-hover: 235 100% 64%;
   --accent-text: 234 100% 74%;
+  --status-heat: 28 94% 54%;
+  --status-ember: 14 87% 56%;
   --status-danger: 9 76% 62%;
   --status-danger-fill: 9 69% 45%;
   --status-warn: 47 95% 58%;
