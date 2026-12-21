@@ -82,6 +82,11 @@ export function checkCssSource(source, relPath) {
       rule.walkDecls(/^--/, (decl) => tokens.set(decl.prop, decl.value));
       darkThemes.push(tokens);
     }
+    const decls = rule.nodes.filter((node) => node.type === "decl");
+    const dangerText = decls.find((d) => /^background(-color)?$/.test(d.prop) && /var\(--(danger|status-danger)\)/.test(d.value));
+    if (dangerText && decls.some((d) => d.prop === "color" && /var\(--(accent-fg|content-on-accent)\)/.test(d.value))) {
+      issue(dangerText, "on-accent text needs --status-danger-fill, not the --status-danger text color");
+    }
     for (const decl of rule.nodes) {
       if (decl.type !== "decl") continue;
       const { prop, value } = decl;
