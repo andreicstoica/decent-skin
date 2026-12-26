@@ -8,7 +8,7 @@ function createPlugin(host) {
   "use strict";
 
   const PLUGIN_ID = "bag-lookup.reaplugin";
-  const PLUGIN_VERSION = "0.1.2";
+  const PLUGIN_VERSION = "0.1.3";
   const PROTOCOL_VERSION = 1;
   const DEFAULT_MODEL = "gemini-4-hydrogen";
   const DEFAULT_DAILY_LIMIT = 20;
@@ -296,6 +296,7 @@ function createPlugin(host) {
       { match: { type: "STRING", enum: ["exact", "likely", "none"] } },
       SHARED_BEAN_SCHEMA_PROPS,
       {
+        roasterCountry: { type: "STRING", nullable: true },
         farmStory: { type: "STRING", nullable: true },
         producerNotes: { type: "STRING", nullable: true },
         roasterRecipe: {
@@ -377,10 +378,11 @@ function createPlugin(host) {
       identity.join("\n"),
       "",
       "Return ONLY a valid JSON object matching this shape:",
-      '{"match":"exact|likely|none","country":string|null,"region":string|null,"producer":string|null,"processing":string|null,"variety":string[]|null,"altitude":[minMeters,maxMeters]|null,"roastLevel":string|null,"harvestDate":string|null,"decaf":boolean|null,"decafProcess":string|null,"species":string|null,"tastingNotes":string|null,"farmStory":string|null,"producerNotes":string|null,"roasterRecipe":{"dose":number|null,"yield":number|null,"timeSeconds":number|null,"temperatureC":number|null,"restDays":number|null,"notes":string|null}|null,"sources":[{"title":string,"url":string}],"candidates":[{"title":string,"url":string,"why":string}],"conflicts":string[]}',
+      '{"match":"exact|likely|none","roasterCountry":string|null,"country":string|null,"region":string|null,"producer":string|null,"processing":string|null,"variety":string[]|null,"altitude":[minMeters,maxMeters]|null,"roastLevel":string|null,"harvestDate":string|null,"decaf":boolean|null,"decafProcess":string|null,"species":string|null,"tastingNotes":string|null,"farmStory":string|null,"producerNotes":string|null,"roasterRecipe":{"dose":number|null,"yield":number|null,"timeSeconds":number|null,"temperatureC":number|null,"restDays":number|null,"notes":string|null}|null,"sources":[{"title":string,"url":string}],"candidates":[{"title":string,"url":string,"why":string}],"conflicts":string[]}',
       "",
       "Rules:",
       "- Never include or guess roastDate or bag weight.",
+      "- For roasterCountry: the country where the roaster is based, not where the coffee grew, as a full English name such as United States. Return it even when match is 'none' if the roaster itself is clear.",
       "- Leave any field null if the roaster page does not clearly state it.",
       "- If the web page describes a different harvest/process/variety than the bag identity above, add a brief note in conflicts and do not silently overwrite the bag's lot identity.",
       "- Set match='exact' only when the roaster and coffee clearly match; 'likely' when probable or multiple releases exist (list up to 3 candidates); 'none' when not reliably found.",
@@ -570,6 +572,7 @@ function createPlugin(host) {
       { match },
       sanitizeSharedBeanFields(raw),
       {
+        roasterCountry: cleanString(raw.roasterCountry, 80),
         farmStory: cleanParagraph(raw.farmStory, 800),
         producerNotes: cleanParagraph(raw.producerNotes, 500),
         roasterRecipe: sanitizeRoasterRecipe(raw.roasterRecipe),
@@ -715,11 +718,11 @@ function createPlugin(host) {
     }
   }
 
-  function checkReady(method, expectedMethod) {
-    if (String(method || "").toUpperCase() !== expectedMethod) {
+  function checkReady(method) {
+    if (String(method || "").toUpperCase() !== "POST") {
       return jsonResponse(405, {
         code: "method_not_allowed",
-        error: `Use ${expectedMethod} for this endpoint.`,
+        error: "Use POST for this endpoint.",
       });
     }
     if (!apiKey) {
@@ -765,7 +768,7 @@ function createPlugin(host) {
   }
 
   async function handleRead(request) {
-    const gate = checkReady(request.method, "POST");
+    const gate = checkReady(request.method);
     if (gate) return gate;
 
     const body = parseRequestBody(request.body);
@@ -822,7 +825,7 @@ function createPlugin(host) {
   }
 
   async function handleLookup(request) {
-    const gate = checkReady(request.method, "POST");
+    const gate = checkReady(request.method);
     if (gate) return gate;
 
     const body = parseRequestBody(request.body);
