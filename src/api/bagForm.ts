@@ -1,43 +1,18 @@
 import {
   formatAltitude,
   hasDossierContent,
+  isRecord,
   readBagDossier,
   type BagDossier,
   type BagFieldSource,
   type BagSource,
   type RoasterRecipe,
 } from "./bagDossier";
-import {
-  applyBagResult,
-  type BagLookupQuery,
-  type BagLookupResult,
-  type BagReadResult,
-} from "./bagLookup";
+import type { BagLookupQuery, BagLookupResult, BagReadResult } from "./bagLookup";
 import type { BatchPatch, Bean, BeanBatchRecord } from "./useBeans";
 
 export const DRAFT_KEY = "cubby:bag-draft";
 export const today = () => new Date().toISOString().slice(0, 10);
-
-export type BagFormField =
-  | "roaster"
-  | "name"
-  | "country"
-  | "region"
-  | "producer"
-  | "processing"
-  | "variety"
-  | "altitude"
-  | "roastLevel"
-  | "roastDate"
-  | "harvestDate"
-  | "weight"
-  | "notes"
-  | "decaf"
-  | "decafProcess"
-  | "species"
-  | "farmStory"
-  | "producerNotes"
-  | "roasterRecipeNotes";
 
 export interface BagFormValues {
   roaster: string;
@@ -101,7 +76,7 @@ export type BagFormAction =
       sources?: BagSource[];
     };
 
-const VALID_FIELDS = new Set<BagFormField>([
+const FORM_FIELDS = [
   "roaster",
   "name",
   "country",
@@ -121,9 +96,15 @@ const VALID_FIELDS = new Set<BagFormField>([
   "farmStory",
   "producerNotes",
   "roasterRecipeNotes",
-]);
+] as const satisfies readonly (keyof BagFormValues)[];
+export type BagFormField = typeof FORM_FIELDS[number];
 
-export function buildInitialValues(
+const VALID_FIELDS = new Set<string>(FORM_FIELDS);
+function isFormField(field: unknown): field is BagFormField {
+  return typeof field === "string" && VALID_FIELDS.has(field);
+}
+
+function buildInitialValues(
   bean?: Bean,
   batch?: BeanBatchRecord,
   dossier?: BagDossier | null,
@@ -154,41 +135,36 @@ export function buildInitialValues(
 }
 
 function sanitizeDraftValues(raw: Record<string, unknown>): BagFormValues {
-  const base = buildInitialValues();
-  const out: Record<string, string | boolean> = { ...base };
-  for (const [key, fallback] of Object.entries(base)) {
+  const out = buildInitialValues();
+  for (const key of [...FORM_FIELDS, "frozen"] as const) {
     const candidate = raw[key];
-    if (typeof fallback === "boolean") {
+    if (key === "decaf" || key === "frozen") {
       if (typeof candidate === "boolean") out[key] = candidate;
     } else if (typeof candidate === "string") {
       out[key] = candidate;
     }
   }
-  return out as unknown as BagFormValues;
+  return out;
 }
 
 export function readBagDraft(): BagFormDraft | null {
   try {
     const raw = sessionStorage.getItem(DRAFT_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<BagFormDraft> | null;
-    if (!parsed || typeof parsed !== "object" || !parsed.values || typeof parsed.values !== "object" || Array.isArray(parsed.values)) {
-      return null;
-    }
-    const touched = Array.isArray(parsed.touched)
-      ? parsed.touched.filter((f): f is BagFormField => typeof f === "string" && VALID_FIELDS.has(f as BagFormField))
-      : [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed) || !isRecord(parsed.values)) return null;
+    const touched = Array.isArray(parsed.touched) ? parsed.touched.filter(isFormField) : [];
     const fieldSources: Record<string, BagFieldSource> = {};
-    if (parsed.fieldSources && typeof parsed.fieldSources === "object" && !Array.isArray(parsed.fieldSources)) {
+    if (isRecord(parsed.fieldSources)) {
       for (const [k, v] of Object.entries(parsed.fieldSources)) {
-        if (VALID_FIELDS.has(k as BagFormField) && (v === "bag" || v === "web" || v === "user")) {
+        if (isFormField(k) && (v === "bag" || v === "web" || v === "user")) {
           fieldSources[k] = v;
         }
       }
     }
     const dossier = parsed.dossier ? readBagDossier({ cubby: parsed.dossier }) : null;
     return {
-      values: sanitizeDraftValues(parsed.values as unknown as Record<string, unknown>),
+      values: sanitizeDraftValues(parsed.values),
       touched,
       fieldSources,
       dossier,
@@ -261,6 +237,114 @@ export function initBagFormState({
   };
 }
 
+function setIfAllowed(
+  next: BagFormValues,
+  sources: Record<string, BagFieldSource>,
+  touched: ReadonlySet<BagFormField>,
+  field: Exclude<BagFormField, "decaf">,
+  incomingValue: string | null | undefined,
+  source: "bag" | "web",
+  allowOverBag = false,
+) {
+  if (!incomingValue || !incomingValue.trim()) return;
+  if (touched.has(field) || sources[field] === "user") return;
+  if (source === "web" && sources[field] === "bag" && !allowOverBag) return;
+  next[field] = incomingValue.trim();
+  sources[field] = source;
+}
+
+/** Deliberately cleared fields still count as user edits. */
+export function applyBagResult(
+  current: BagFormValues,
+  touched: ReadonlySet<BagFormField>,
+  fieldSources: Record<string, BagFieldSource>,
+  incoming: Partial<BagReadResult & BagLookupResult>,
+  source: "bag" | "web",
+): { values: BagFormValues; fieldSources: Record<string, BagFieldSource> } {
+  const next: BagFormValues = { ...current };
+  const sources: Record<string, BagFieldSource> = { ...fieldSources };
+
+  if (source === "bag") {
+    setIfAllowed(next, sources, touched, "roaster", incoming.roaster, source);
+    setIfAllowed(next, sources, touched, "name", incoming.name, source);
+  }
+
+  setIfAllowed(next, sources, touched, "country", incoming.country, source);
+  setIfAllowed(next, sources, touched, "region", incoming.region, source);
+  setIfAllowed(next, sources, touched, "producer", incoming.producer, source);
+  setIfAllowed(next, sources, touched, "processing", incoming.processing, source);
+  setIfAllowed(
+    next,
+    sources,
+    touched,
+    "variety",
+    incoming.variety?.length ? incoming.variety.join(", ") : null,
+    source,
+  );
+  setIfAllowed(
+    next,
+    sources,
+    touched,
+    "altitude",
+    incoming.altitude ? formatAltitude(incoming.altitude) : null,
+    source,
+  );
+  setIfAllowed(next, sources, touched, "roastLevel", incoming.roastLevel, source);
+  setIfAllowed(next, sources, touched, "harvestDate", incoming.harvestDate, source);
+  setIfAllowed(next, sources, touched, "notes", incoming.tastingNotes, source);
+  setIfAllowed(next, sources, touched, "decafProcess", incoming.decafProcess, source);
+  setIfAllowed(next, sources, touched, "species", incoming.species, source);
+
+  if (
+    typeof incoming.decaf === "boolean" &&
+    !touched.has("decaf") &&
+    sources.decaf !== "user" &&
+    !(source === "web" && sources.decaf === "bag")
+  ) {
+    next.decaf = incoming.decaf;
+    sources.decaf = source;
+  }
+
+  if (source === "bag") {
+    if (
+      typeof incoming.weight === "number" &&
+      Number.isFinite(incoming.weight) &&
+      incoming.weight > 0 &&
+      !touched.has("weight") &&
+      sources.weight !== "user"
+    ) {
+      next.weight = String(Math.round(incoming.weight));
+      sources.weight = "bag";
+    }
+
+    if (!touched.has("roastDate") && sources.roastDate !== "user") {
+      if (incoming.roastDate) {
+        next.roastDate = incoming.roastDate;
+        sources.roastDate = "bag";
+      } else if (sources.roastDate !== "bag") {
+        // Do not leave an untouched today() default pretending a roast date was read.
+        next.roastDate = "";
+      }
+    }
+
+    setIfAllowed(next, sources, touched, "farmStory", incoming.bagNotes, source);
+  } else {
+    // Rich roaster page context may replace an untouched bag blurb on farmStory.
+    setIfAllowed(next, sources, touched, "farmStory", incoming.farmStory, source, true);
+    setIfAllowed(next, sources, touched, "producerNotes", incoming.producerNotes, source);
+    setIfAllowed(
+      next,
+      sources,
+      touched,
+      "roasterRecipeNotes",
+      incoming.roasterRecipe?.notes ?? null,
+      source,
+    );
+  }
+
+  return { values: next, fieldSources: sources };
+}
+
 export function bagFormReducer(state: BagFormState, action: BagFormAction): BagFormState {
   if (action.type === "edit") {
     const nextValues = { ...state.values, [action.field]: action.value };
@@ -268,7 +352,7 @@ export function bagFormReducer(state: BagFormState, action: BagFormAction): BagF
       return { ...state, values: nextValues };
     }
     const nextTouched = new Set(state.touched);
-    nextTouched.add(action.field as BagFormField);
+    nextTouched.add(action.field);
     return {
       ...state,
       values: nextValues,

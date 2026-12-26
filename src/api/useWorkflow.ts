@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restUrl } from "./gateway";
-import { workflowStreamKey } from "./useWorkflowEvents";
+
+export const workflowStreamKey = ["workflow-stream"] as const;
 
 export interface WorkflowContext {
   targetDoseWeight?: number;

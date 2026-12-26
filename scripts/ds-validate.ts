@@ -638,7 +638,6 @@ export function validateTsxFile(
     }
   }
 
-  // Ban direct @tabler/icons-react imports outside src/components/ui/icons.tsx
   if (relPath !== "src/components/ui/icons.tsx") {
     for (const stmt of sourceFile.statements) {
       if (
@@ -727,7 +726,6 @@ export function validateTsxFile(
       attrs.set(attrName, list);
     }
 
-    // Tailwind palette / arbitrary value check on className
     const classAttrs = attrs.get("className") ?? [];
     const classSegments: Array<{ text: string; node: ts.Node }> = [];
     for (const attr of classAttrs) {
@@ -755,7 +753,6 @@ export function validateTsxFile(
       }
     }
 
-    // Style attribute token checks (every JSX element)
     const styleAttrs = attrs.get("style") ?? [];
     const styleObjects: ts.ObjectLiteralExpression[] = [];
     for (const styleAttr of styleAttrs) {
@@ -773,7 +770,6 @@ export function validateTsxFile(
       }
     }
 
-    // 1. replaces: raw HTML elements at call sites
     const replaceSpecs = replaceSpecsByTag.get(tagName);
     if (replaceSpecs) {
       for (const spec of replaceSpecs) {
@@ -793,11 +789,9 @@ export function validateTsxFile(
       }
     }
 
-    // 2. Component call-site checks (limits, allowedClasses, allowedStyles)
     const compMetas = metasByComponent.get(tagName);
     if (compMetas) {
       for (const { meta, relDir, baseName } of compMetas) {
-        // maxLabelChars on literal string children
         if (meta.limits?.maxLabelChars !== undefined && parentElement) {
           const literal = getLiteralChildrenLabel(parentElement);
           if (literal && literal.length > meta.limits.maxLabelChars) {
@@ -811,7 +805,6 @@ export function validateTsxFile(
           }
         }
 
-        // maxPerView
         if (meta.limits?.maxPerView) {
           const { prop, value } = meta.limits.maxPerView;
           const matches =

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { BagModal } from "../src/components/BagModal.tsx";
 import type { PreparedPhoto } from "../src/api/imagePrep.ts";
 import { fakeGateway, queryWrapper } from "./support/gateway.ts";
@@ -283,55 +283,44 @@ describe("BagModal photo scan & rich dossier flow", () => {
     const gw = fakeGateway();
     setupReadyStatus(gw);
 
-    let resolveRead!: (val: { status: number; json: unknown }) => void;
+    const reads: Array<(response: Response) => void> = [];
     render(<BagModal onClose={() => {}} />, { wrapper: queryWrapper() });
     const takeInput = await screen.findByLabelText("Take photo");
     fireEvent.change(takeInput, { target: { files: [new File(["a"], "a.jpg", { type: "image/jpeg" })] } });
     await screen.findByAltText("Coffee bag photo 1");
 
     const prevFetch = globalThis.fetch;
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = typeof input === "string" ? input : input.toString();
-      if (url.endsWith("/read")) {
-        const result = await new Promise<{ status: number; json: unknown }>((r) => {
-          resolveRead = r;
-        });
-        return new Response(JSON.stringify(result.json), {
-          status: result.status,
-          headers: { "Content-Type": "application/json" },
-        });
+    globalThis.fetch = (input, init) => {
+      if (String(input).endsWith("/read")) {
+        return new Promise<Response>((resolve) => reads.push(resolve));
       }
       return prevFetch(input, init);
-    }) as typeof fetch;
+    };
 
     fireEvent.click(screen.getByRole("button", { name: "Scan & fill" }));
-    await waitFor(() => expect(resolveRead).toBeTypeOf("function"));
+    await waitFor(() => expect(reads).toHaveLength(1));
 
-    // First test: removing photo invalidates in-flight request.
     fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
-    resolveRead({
-      status: 200,
-      json: { model: "gemini-2.5-flash", read: { roaster: "Stale Roaster", name: "Stale Coffee", warnings: [] } },
+    const stale = Response.json({
+      model: "gemini-2.5-flash", read: { roaster: "Stale Roaster", name: "Stale Coffee", warnings: [] },
     });
-    await new Promise((r) => setTimeout(r, 20));
+    await act(async () => { reads[0](stale); });
+    await waitFor(() => expect(stale.bodyUsed).toBe(true));
     expect((screen.getByLabelText("Roaster") as HTMLInputElement).value).toBe("");
+    expect(gw.calls).not.toContain("POST /plugins/bag-lookup.reaplugin/lookup");
 
-    // Second test: live user typing during an active /read is preserved when /read finishes.
     fireEvent.change(await screen.findByLabelText("Take photo"), {
       target: { files: [new File(["b"], "b.jpg", { type: "image/jpeg" })] },
     });
     await screen.findByAltText("Coffee bag photo 1");
     fireEvent.click(screen.getByRole("button", { name: "Scan & fill" }));
-    await waitFor(() => expect(resolveRead).toBeTypeOf("function"));
+    await waitFor(() => expect(reads).toHaveLength(2));
 
     fireEvent.change(screen.getByLabelText("Tasting notes"), { target: { value: "My own note" } });
-    resolveRead({
-      status: 200,
-      json: {
-        model: "gemini-2.5-flash",
-        read: { roaster: "Tim Wendelboe", name: "Finca Tamana", tastingNotes: "Peach", warnings: [] },
-      },
-    });
+    reads[1](Response.json({
+      model: "gemini-2.5-flash",
+      read: { roaster: "Tim Wendelboe", name: "Finca Tamana", tastingNotes: "Peach", warnings: [] },
+    }));
 
     await waitFor(() => expect((screen.getByLabelText("Roaster") as HTMLInputElement).value).toBe("Tim Wendelboe"));
     expect((screen.getByLabelText("Tasting notes") as HTMLInputElement).value).toBe("My own note");

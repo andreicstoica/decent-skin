@@ -175,6 +175,7 @@ describe("bag-lookup.reaplugin", () => {
     expect((await instance.handleHttpRequest({ endpoint: "unknown", method: "GET" })).status).toBe(404);
     expect((await instance.handleHttpRequest({ endpoint: "status", method: "POST" })).status).toBe(405);
     expect((await instance.handleHttpRequest({ endpoint: "read", method: "GET" })).status).toBe(405);
+    expect((await instance.handleHttpRequest({ endpoint: "lookup", method: "GET" })).status).toBe(405);
     expect((await instance.handleHttpRequest({ endpoint: "read", method: "POST", body: { images: [] } })).status).toBe(400);
     expect((await instance.handleHttpRequest({
       endpoint: "read",

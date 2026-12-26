@@ -718,11 +718,11 @@ function createPlugin(host) {
     }
   }
 
-  function checkReady(method, expectedMethod) {
-    if (String(method || "").toUpperCase() !== expectedMethod) {
+  function checkReady(method) {
+    if (String(method || "").toUpperCase() !== "POST") {
       return jsonResponse(405, {
         code: "method_not_allowed",
-        error: `Use ${expectedMethod} for this endpoint.`,
+        error: "Use POST for this endpoint.",
       });
     }
     if (!apiKey) {
@@ -768,7 +768,7 @@ function createPlugin(host) {
   }
 
   async function handleRead(request) {
-    const gate = checkReady(request.method, "POST");
+    const gate = checkReady(request.method);
     if (gate) return gate;
 
     const body = parseRequestBody(request.body);
@@ -825,7 +825,7 @@ function createPlugin(host) {
   }
 
   async function handleLookup(request) {
-    const gate = checkReady(request.method, "POST");
+    const gate = checkReady(request.method);
     if (gate) return gate;
 
     const body = parseRequestBody(request.body);

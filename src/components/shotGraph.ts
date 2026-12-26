@@ -70,20 +70,24 @@ export function matchesGhost(shot: ShotSummary, match: GhostMatch, before: numbe
     profileIdentity(shot.workflow?.profile) === match.profile;
 }
 
+function isExtractionSample(sample: Measurement): sample is Measurement & { machine: NonNullable<Measurement["machine"]> } {
+  const { machine } = sample;
+  return !!machine && ["preinfusion", "pouring"].includes(machine.state?.substate ?? "") &&
+    finite(Date.parse(machine.timestamp));
+}
+
 /** Align to extraction, not preheating. No fallback to arbitrary machine data
  * when the record cannot establish which samples were actually extraction. */
 export function ghostTrace(measurements?: Measurement[]): TracePoint[] {
-  const samples = (Array.isArray(measurements) ? measurements : []).filter(({ machine }) =>
-    machine && ["preinfusion", "pouring"].includes(machine.state?.substate ?? "") &&
-    finite(Date.parse(machine.timestamp)),
-  ).sort((a, b) => Date.parse(a.machine!.timestamp) - Date.parse(b.machine!.timestamp));
+  const samples = (Array.isArray(measurements) ? measurements : []).filter(isExtractionSample)
+    .sort((a, b) => Date.parse(a.machine.timestamp) - Date.parse(b.machine.timestamp));
   const first = Date.parse(samples[0]?.machine?.timestamp ?? "");
   const points: TracePoint[] = [];
   for (const { machine, scale } of samples) {
-    const t = (Date.parse(machine!.timestamp) - first) / 1000;
+    const t = (Date.parse(machine.timestamp) - first) / 1000;
     const prev = points.at(-1);
     if (prev && t <= prev.t) continue;
-    points.push({ t, pressure: machine!.pressure, flow: machine!.flow, weightFlow: scale?.weightFlow });
+    points.push({ t, pressure: machine.pressure, flow: machine.flow, weightFlow: scale?.weightFlow });
   }
   // Exclude empty/aborted recordings even when their terminal reason is clean.
   const end = points.at(-1);

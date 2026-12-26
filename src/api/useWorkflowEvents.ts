@@ -1,9 +1,7 @@
 import { useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useJsonChannel } from "./useJsonSocket";
-import type { Workflow } from "./useWorkflow";
-
-export const workflowStreamKey = ["workflow-stream"] as const;
+import { workflowStreamKey, type Workflow } from "./useWorkflow";
 
 /** One subscription in App; every useWorkflow observer shares the same cache. */
 export function useWorkflowEvents() {
