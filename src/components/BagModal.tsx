@@ -1,4 +1,5 @@
 import { useEffect, useId, useReducer, useRef, useState, type InputHTMLAttributes } from "react";
+import { buildArchiveBag, useArchiveActions, useArchiveReady, type ArchiveBag } from "../api/bagArchive";
 import { findMatchingBean, hasDossierContent, mergeBagExtras, parseAltitudeInput } from "../api/bagDossier";
 import {
   bagFormReducer,
@@ -37,6 +38,7 @@ import {
   type BeanWithBatches,
 } from "../api/useBeans";
 import { useUpdateWorkflow } from "../api/useWorkflow";
+import { BagArchiveStep } from "./BagArchiveStep";
 import { BagContextSection } from "./BagContextSection";
 import { BagScanPanel } from "./BagScanPanel";
 
@@ -98,6 +100,7 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
   const updateWorkflow = useUpdateWorkflow();
   const isDecaidTablet = typeof window !== "undefined" && Boolean(window.__DECENT_HOST__);
   const lookupStatus = useBagLookupStatus(!isEdit && !isDecaidTablet);
+  const archiveReady = useArchiveReady(!isEdit && !isDecaidTablet).data ?? false;
 
   const [photos, setPhotos] = useState<PreparedPhoto[]>([]);
   const photosRef = useRef(photos);
@@ -108,6 +111,8 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
   const [contextOpen, setContextOpen] = useState(() => hasDossierContent(currentDossier));
   const [armedArchive, setArmedArchive] = useState(false);
   const [saveStage, setSaveStage] = useState<BagSaveStage>({ kind: "unsaved" });
+  const [archiveBag, setArchiveBag] = useState<ArchiveBag | null>(null);
+  const archiveActions = useArchiveActions();
   const savedBag = saveStage.kind === "bag-saved" ? saveStage : null;
   const savedBean =
     !isEdit && saveStage.kind === "bean-saved"
@@ -162,7 +167,8 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
     addBatch.isPending ||
     selectBean.isPending ||
     updateWorkflow.isPending ||
-    archiveBean.isPending;
+    archiveBean.isPending ||
+    archiveActions.pending;
   const failed =
     addBean.isError ||
     updateBean.isError ||
@@ -274,6 +280,7 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
         type: "apply",
         source: "web",
         incoming: lookup,
+        lookupRoaster: seed.roaster,
         model,
         lookedUpAt: new Date().toISOString(),
         roasterRecipe: lookup.roasterRecipe,
@@ -382,8 +389,13 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
     return Number.isFinite(parsedWeight) && parsedWeight >= 0 ? parsedWeight : undefined;
   };
 
-  const finishSuccess = () => {
+  const finishSuccess = (saved?: Bean) => {
     if (!isEdit) clearBagDraft();
+    if (saved && photos.length && archiveReady) {
+      setArchiveBag(buildArchiveBag(saved.id, values, dossierMeta.roasterCountry));
+      box.current?.focus();
+      return;
+    }
     onClose();
   };
 
@@ -399,6 +411,7 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
     try {
       if (savedBag) {
         await selectBean.mutateAsync(savedBag);
+        return finishSuccess(savedBag.bean);
       } else if (!isEdit) {
         const createdBean =
           savedBean ??
@@ -425,6 +438,7 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
         const saved = { bean: createdBean, batch: createdBatch };
         setSaveStage({ kind: "bag-saved", ...saved });
         await selectBean.mutateAsync(saved);
+        return finishSuccess(createdBean);
       } else if (bean) {
         const mergedExtras = mergeBagExtras(bean.extras, currentDossier);
         await updateBean.mutateAsync({
@@ -483,7 +497,7 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
       const saved = { bean: duplicateMatch.bean, batch: created };
       setSaveStage({ kind: "bag-saved", ...saved });
       await selectBean.mutateAsync(saved);
-      finishSuccess();
+      finishSuccess(duplicateMatch.bean);
     } catch {
       // Mutation error state surfaces below.
     }
@@ -535,7 +549,7 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
         <header className="modal__head modal__head--close">
           <div className="modal__titles">
             <h2 className="modal__h" id={titleId}>
-              {isEdit && bean ? bean.name : "Add bag"}
+              {archiveBag ? "Add to your packaging archive?" : isEdit && bean ? bean.name : "Add bag"}
             </h2>
           </div>
           <button
@@ -549,6 +563,10 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
           </button>
         </header>
 
+        {archiveBag ? (
+          <BagArchiveStep bag={archiveBag} photos={photos} actions={archiveActions} onDone={onClose} />
+        ) : (
+        <>
         <div className="modal__body">
           {!isEdit && !isDecaidTablet && lookupStatus.data && (
             <BagScanPanel
@@ -816,6 +834,8 @@ export function BagModal({ bean, batch, loaded = false, existingBeans, onClose }
             {savedBag ? (pending ? "Loading…" : "Retry loading") : pending ? "Saving…" : isEdit ? "Save changes" : "Save & load bag"}
           </button>
         </footer>
+        </>
+        )}
       </form>
     </div>
   );

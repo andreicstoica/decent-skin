@@ -72,6 +72,7 @@ export interface BagFormDraft {
 export interface DossierMeta {
   lookedUpAt?: string;
   model?: string;
+  roasterCountry?: string;
   roasterRecipe?: RoasterRecipe | null;
   sources: BagSource[];
 }
@@ -93,6 +94,7 @@ export type BagFormAction =
       type: "apply";
       source: "bag" | "web";
       incoming: Partial<BagReadResult & BagLookupResult>;
+      lookupRoaster?: string;
       model?: string;
       lookedUpAt?: string;
       roasterRecipe?: RoasterRecipe | null;
@@ -228,6 +230,7 @@ export function initBagFormState({
       dossierMeta: {
         lookedUpAt: existingDossier?.lookedUpAt,
         model: existingDossier?.model,
+        roasterCountry: existingDossier?.roasterCountry,
         roasterRecipe: existingDossier?.roasterRecipe ?? null,
         sources: existingDossier?.sources ?? [],
       },
@@ -243,6 +246,7 @@ export function initBagFormState({
       dossierMeta: {
         lookedUpAt: draft.dossier?.lookedUpAt,
         model: draft.dossier?.model,
+        roasterCountry: draft.dossier?.roasterCountry,
         roasterRecipe: draft.dossier?.roasterRecipe ?? null,
         sources: draft.dossier?.sources ?? [],
       },
@@ -270,6 +274,9 @@ export function bagFormReducer(state: BagFormState, action: BagFormAction): BagF
       values: nextValues,
       touched: nextTouched,
       fieldSources: { ...state.fieldSources, [action.field]: "user" },
+      ...(action.field === "roaster"
+        ? { dossierMeta: { ...state.dossierMeta, roasterCountry: undefined } }
+        : {}),
     };
   }
 
@@ -285,11 +292,15 @@ export function bagFormReducer(state: BagFormState, action: BagFormAction): BagF
       ? {
           lookedUpAt: action.lookedUpAt ?? state.dossierMeta.lookedUpAt,
           model: action.model ?? state.dossierMeta.model,
+          roasterCountry: action.lookupRoaster !== undefined && action.lookupRoaster !== state.values.roaster
+            ? state.dossierMeta.roasterCountry
+            : action.incoming.roasterCountry ?? state.dossierMeta.roasterCountry,
           roasterRecipe: action.roasterRecipe ?? null,
           sources: action.sources ?? [],
         }
       : {
           ...state.dossierMeta,
+          roasterCountry: merged.values.roaster === state.values.roaster ? state.dossierMeta.roasterCountry : undefined,
           model: action.model ?? state.dossierMeta.model,
         };
   return {
@@ -324,6 +335,7 @@ export function buildBagDossier(state: BagFormState): BagDossier | null {
     schema: 1,
     ...(dossierMeta.lookedUpAt ? { lookedUpAt: dossierMeta.lookedUpAt } : {}),
     ...(dossierMeta.model ? { model: dossierMeta.model } : {}),
+    ...(dossierMeta.roasterCountry ? { roasterCountry: dossierMeta.roasterCountry } : {}),
     ...(values.farmStory.trim() ? { farmStory: values.farmStory.trim() } : {}),
     ...(values.producerNotes.trim() ? { producerNotes: values.producerNotes.trim() } : {}),
     ...(roasterRecipe ? { roasterRecipe } : {}),

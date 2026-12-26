@@ -123,7 +123,7 @@ const mockPlugins: {
     name: "Bag Lookup",
     author: "Andrei Stoica",
     description: "Reads coffee bag photos and looks up roaster origin notes using Google Gemini.",
-    version: "0.1.2",
+    version: "0.1.3",
     apiVersion: 1,
     permissions: ["log", "api"],
     loaded: true,
@@ -485,7 +485,7 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
     const settings = mockPluginSettings["bag-lookup.reaplugin"] ?? {};
     return [200, {
       protocolVersion: 1,
-      pluginVersion: "0.1.2",
+      pluginVersion: "0.1.3",
       configured: Boolean(settings.geminiApiKey),
       model: typeof settings.model === "string" && settings.model ? settings.model : "gemini-4-hydrogen",
       dailyLimit: typeof settings.dailyLimit === "number" ? settings.dailyLimit : 20,
@@ -532,6 +532,7 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
       model: activeModel,
       lookup: {
         match: "exact",
+        roasterCountry: "Denmark",
         country: "Colombia",
         region: "Tolima",
         producer: "Bayter Family / Finca El Vergel",
@@ -559,6 +560,10 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
         conflicts: [],
       },
     }];
+  }
+  if (pathname === "/plugins/packaging-archive.reaplugin/status") return [200, { configured: true }];
+  if (/^\/plugins\/packaging-archive\.reaplugin\/(add|remove)$/.test(pathname) && method === "POST") {
+    return [200, { rebuilding: true }];
   }
   if (pathname === "/settings" || pathname === "/machine/settings") {
     const current = pathname === "/settings" ? settings : machineSettings;
