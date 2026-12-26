@@ -595,4 +595,113 @@ describe("BagModal photo scan & rich dossier flow", () => {
       window.__DECENT_HOST__ = prevHost;
     }
   });
+
+  async function scanForArchive(configured = true) {
+    const gw = fakeGateway();
+    setupReadyStatus(gw);
+    gw.on("GET /plugins/packaging-archive.reaplugin/status", () => ({ json: { configured } }));
+    gw.on("POST /plugins/bag-lookup.reaplugin/read", () => ({
+      json: { model: "m", read: { roaster: "La Cabra", name: "El Vergel", country: "Colombia", warnings: [] } },
+    }));
+    const lookup = {
+      json: {
+        model: "m",
+        lookup: {
+          match: "exact", roasterCountry: "Denmark", processing: "Washed", variety: ["Pink Bourbon"],
+          sources: [], candidates: [], conflicts: [],
+        },
+      },
+    };
+    gw.on("POST /plugins/bag-lookup.reaplugin/lookup", () => lookup);
+    gw.on("POST /beans", () => ({ status: 201, json: { id: "bean-0001" } }));
+    gw.on("POST /beans/bean-0001/batches", () => ({
+      status: 201, json: { id: "batch-1", beanId: "bean-0001" },
+    }));
+    gw.on("PUT /workflow", () => ({ status: 200, json: {} }));
+    const shot = { previewUrl: "data:,", bytes: 1, width: 1, height: 1 };
+    mockPrepareBagPhoto
+      .mockResolvedValueOnce({ ...shot, base64: "RlJPTlQ=" })
+      .mockResolvedValueOnce({ ...shot, base64: "QkFDSw==" });
+
+    const onClose = vi.fn();
+    render(<BagModal onClose={onClose} />, { wrapper: queryWrapper() });
+    fireEvent.change(await screen.findByLabelText("Photo library"), {
+      target: { files: [new File(["a"], "front.jpg"), new File(["b"], "back.jpg")] },
+    });
+    await screen.findByLabelText("Replace photo 2");
+    return { gw, onClose, lookup };
+  }
+
+  async function saveScan() {
+    fireEvent.click(await screen.findByRole("button", { name: "Scan & fill" }));
+    await screen.findByText("Filled from bag & roaster page.");
+    fireEvent.click(screen.getByRole("button", { name: "Save & load bag" }));
+  }
+
+  test("closes after saving when the archive is unconfigured", async () => {
+    const { gw, onClose } = await scanForArchive(false);
+    await saveScan();
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(screen.queryByText(/archive/i)).toBeNull();
+    expect(gw.calls).not.toContain("POST /plugins/packaging-archive.reaplugin/add");
+  });
+
+  test("ignores a country returned after the roaster changed", async () => {
+    const { gw, lookup } = await scanForArchive();
+    gw.on("POST /plugins/bag-lookup.reaplugin/lookup", () => {
+      fireEvent.change(screen.getByLabelText("Roaster"), { target: { value: "Sey" } });
+      return lookup;
+    });
+    await saveScan();
+    await screen.findByText("Sey — El Vergel");
+    expect(screen.queryByText(/Roasted in Denmark/)).toBeNull();
+  });
+
+  test("keeps the dialog open during add and allows retry after a plugin error", async () => {
+    const { gw, onClose } = await scanForArchive();
+    await saveScan();
+    const add = await screen.findByRole("button", { name: "Add to archive" });
+    let respond: ((response: Response) => void) | undefined;
+    vi.spyOn(globalThis, "fetch").mockImplementationOnce(() =>
+      new Promise<Response>((resolve) => { respond = resolve; }),
+    );
+    fireEvent.click(add);
+    await screen.findByText("Adding…");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.getByLabelText("Close").matches(":disabled")).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    if (!respond) throw new Error("Add request never started");
+    respond(Response.json({ error: "Archive full" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Archive full");
+    expect(add.matches(":disabled")).toBe(false);
+    gw.on("POST /plugins/packaging-archive.reaplugin/add", () => ({ json: { rebuilding: false } }));
+    fireEvent.click(add);
+    await screen.findByText(/^Added, but your site/);
+  });
+
+  test("offers a saved scan to the archive, sends the picked photo with looked-up facts, and can undo", async () => {
+    const { gw, onClose } = await scanForArchive();
+    const add = vi.fn(() => ({ json: { rebuilding: true } }));
+    gw.on("POST /plugins/packaging-archive.reaplugin/add", add);
+    const remove = vi.fn(() => ({ json: { rebuilding: true } }));
+    gw.on("POST /plugins/packaging-archive.reaplugin/remove", remove);
+    await saveScan();
+    await screen.findByRole("heading", { name: "Add to your packaging archive?" });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(add).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Photo 1" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Photo 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to archive" }));
+
+    await screen.findByText(/^Added\. It should be on your site/);
+    expect(add).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      id: "bean-0001", photo: "QkFDSw==", roaster: "La Cabra", name: "El Vergel",
+      roasterCountry: "Denmark", country: "Colombia", processing: "Washed", variety: ["Pink Bourbon"],
+    }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await screen.findByText(/^Removed\./);
+    expect(remove).toHaveBeenCalledExactlyOnceWith({ id: "bean-0001" });
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
 });

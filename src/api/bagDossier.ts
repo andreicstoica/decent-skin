@@ -20,6 +20,7 @@ export interface BagDossier {
   schema: 1;
   lookedUpAt?: string;
   model?: string;
+  roasterCountry?: string;
   farmStory?: string;
   producerNotes?: string;
   roasterRecipe?: RoasterRecipe | null;
@@ -164,6 +165,7 @@ export function readBagDossier(extras: Record<string, unknown> | null | undefine
   const sources = cleanSources(raw.sources);
   const lookedUpAt = cleanText(raw.lookedUpAt, 64);
   const model = cleanText(raw.model, 80);
+  const roasterCountry = cleanText(raw.roasterCountry, 80);
   const fieldSources = cleanFieldSources(raw.fieldSources);
 
   if (!farmStory && !producerNotes && !roasterRecipe && sources.length === 0 && !lookedUpAt && !fieldSources) {
@@ -173,6 +175,7 @@ export function readBagDossier(extras: Record<string, unknown> | null | undefine
     schema: 1,
     ...(lookedUpAt ? { lookedUpAt } : {}),
     ...(model ? { model } : {}),
+    ...(roasterCountry ? { roasterCountry } : {}),
     ...(farmStory ? { farmStory } : {}),
     ...(producerNotes ? { producerNotes } : {}),
     ...(roasterRecipe ? { roasterRecipe } : {}),

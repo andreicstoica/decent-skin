@@ -1680,6 +1680,23 @@ button, input, textarea, select { touch-action: manipulation; }
 }
 .bagscan__cand { display: flex; flex-direction: column; gap: 2px; }
 
+.bagarchive p { margin: 0; }
+.bagarchive .row__title + .row__sub { margin-top: 4px; }
+.bagarchive__photos { display: flex; gap: 12px; }
+.bagarchive__photo {
+  flex: 0 1 160px;
+  min-width: 0;
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  overflow: hidden;
+  background: hsl(var(--surface-sunken));
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+}
+.bagarchive__photo[aria-pressed="true"] { border-color: hsl(var(--accent-text)); }
+.bagarchive__photo[aria-pressed="false"] img { opacity: 0.6; }
+.bagarchive__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
 .bagmatch {
   display: flex;
   flex-wrap: wrap;

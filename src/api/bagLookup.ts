@@ -62,6 +62,8 @@ export interface BagCandidate {
 
 export interface BagLookupResult {
   match: "exact" | "likely" | "none";
+  /** Where the roaster is based. Older plugin versions leave it out. */
+  roasterCountry?: string | null;
   country: string | null;
   region: string | null;
   producer: string | null;
@@ -146,40 +148,44 @@ async function readPluginError(res: Response, fallback: string): Promise<string>
   return fallback;
 }
 
+export async function postToPlugin<T extends object>(
+  url: string,
+  body: unknown,
+  failure: string,
+  signal?: AbortSignal,
+): Promise<T> {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!res.ok) {
+    throw new Error(await readPluginError(res, `${failure} (${res.status}).`));
+  }
+  const reply: T | { error: string } = await res.json();
+  if ("error" in reply) throw new Error(reply.error || failure);
+  return reply;
+}
+
 export async function readBagPhotos(
   images: BagImageInput[],
   hint?: string,
   signal?: AbortSignal,
 ): Promise<{ model: string; read: BagReadResult }> {
-  const res = await fetch(pluginEndpoint("read"), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      images,
-      ...(hint?.trim() ? { hint: hint.trim() } : {}),
-    }),
+  return postToPlugin(
+    pluginEndpoint("read"),
+    { images, ...(hint?.trim() ? { hint: hint.trim() } : {}) },
+    "Bag read failed",
     signal,
-  });
-  if (!res.ok) {
-    throw new Error(await readPluginError(res, `Bag read failed (${res.status}).`));
-  }
-  return (await res.json()) as { model: string; read: BagReadResult };
+  );
 }
 
 export async function lookupBagOnline(
   query: BagLookupQuery,
   signal?: AbortSignal,
 ): Promise<{ model: string; lookup: BagLookupResult }> {
-  const res = await fetch(pluginEndpoint("lookup"), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(query),
-    signal,
-  });
-  if (!res.ok) {
-    throw new Error(await readPluginError(res, `Online lookup failed (${res.status}).`));
-  }
-  return (await res.json()) as { model: string; lookup: BagLookupResult };
+  return postToPlugin(pluginEndpoint("lookup"), query, "Online lookup failed", signal);
 }
 
 function setIfAllowed(
