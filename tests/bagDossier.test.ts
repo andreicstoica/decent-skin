@@ -9,8 +9,7 @@ import {
   sourceHostname,
   type BagDossier,
 } from "../src/api/bagDossier.ts";
-import { applyBagResult } from "../src/api/bagLookup.ts";
-import type { BagFormField, BagFormValues } from "../src/api/bagForm.ts";
+import { applyBagResult, type BagFormField, type BagFormValues } from "../src/api/bagForm.ts";
 import type { BeanWithBatches } from "../src/api/useBeans.ts";
 
 const baseValues = (): BagFormValues => ({

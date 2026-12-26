@@ -62,9 +62,9 @@ describe("bagFormReducer & state helpers", () => {
     sessionStorage.setItem(
       DRAFT_KEY,
       JSON.stringify({
-        values: { roaster: "La Cabra", name: 123, decaf: true },
-        touched: ["roaster", "notAField"],
-        fieldSources: { roaster: "user", evil: "bag" },
+        values: { roaster: "La Cabra", name: 123, decaf: true, frozen: true },
+        touched: ["roaster", "notAField", "frozen"],
+        fieldSources: { roaster: "user", evil: "bag", frozen: "user" },
         dossier: {
           schema: 1,
           farmStory: "Washed Huila.",
@@ -81,6 +81,7 @@ describe("bagFormReducer & state helpers", () => {
     expect(draft?.values.roaster).toBe("La Cabra");
     expect(draft?.values.name).toBe("");
     expect(draft?.values.decaf).toBe(true);
+    expect(draft?.values.frozen).toBe(true);
     expect(draft?.touched).toEqual(["roaster"]);
     expect(draft?.fieldSources).toEqual({ roaster: "user" });
     expect(draft?.dossier?.sources).toEqual([{ title: "Good", url: "https://lacabra.com/lot" }]);

@@ -2,6 +2,7 @@ import { useEffect, useId, useReducer, useRef, useState, type InputHTMLAttribute
 import { buildArchiveBag, useArchiveActions, useArchiveReady, type ArchiveBag } from "../api/bagArchive";
 import { findMatchingBean, hasDossierContent, mergeBagExtras, parseAltitudeInput } from "../api/bagDossier";
 import {
+  applyBagResult,
   bagFormReducer,
   buildBagDossier,
   buildBatchInput,
@@ -14,7 +15,6 @@ import {
   type BagFormValues,
 } from "../api/bagForm";
 import {
-  applyBagResult,
   lookupBagOnline,
   readBagPhotos,
   useBagLookupStatus,
