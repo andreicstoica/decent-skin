@@ -8,7 +8,7 @@ function createPlugin(host) {
   "use strict";
 
   const PLUGIN_ID = "bag-lookup.reaplugin";
-  const PLUGIN_VERSION = "0.1.4";
+  const PLUGIN_VERSION = "0.1.5";
   const PROTOCOL_VERSION = 1;
   const DEFAULT_MODEL = "gemini-helium";
   const DEFAULT_DAILY_LIMIT = 20;
@@ -130,8 +130,9 @@ function createPlugin(host) {
   function lacksYear(rawText) {
     const numbers = rawText.match(/\d+/g) || [];
     if (numbers.some((n) => n.length > 2)) return false;
+    if (numbers.length === 2) return /\d\s*[/.-]\s*\d/.test(rawText);
     const namesMonth = /jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec/i.test(rawText);
-    return numbers.length === (namesMonth ? 1 : 2);
+    return numbers.length === 1 && namesMonth && !/['\u2019]\s*\d/.test(rawText);
   }
 
   /** Coffee cannot be roasted in the future, so a missing year is the latest one that fits. */
