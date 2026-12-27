@@ -63,6 +63,46 @@ describe("holding temperature", () => {
   });
 });
 
+describe("countdown", () => {
+  afterEach(() => resetTelemetryStore());
+
+  const left = (seconds: number | null, currentTemp: number, targetTemp = 88) => {
+    pushTimeToReady({ status: seconds === null ? "insufficient_data" : "heating", currentTemp, targetTemp, remainingTimeMs: seconds === null ? null : seconds * 1000 });
+    const { result, unmount } = renderHook(() => useTelemetrySelector((t) => heatUpLabel(t.timeToReady, "idle")));
+    unmount();
+    return result.current;
+  };
+
+  test("never goes back up while the group warms", () => {
+    expect([left(30, 80), left(10, 84), left(20, 85), left(null, 85.1), left(10, 85.5), left(30, 85.4)])
+      .toEqual(["Ready in 0:30", "Ready in 0:10", "Ready in 0:10", "Heating", "Ready in 0:10", "Ready in 0:10"]);
+  });
+
+  test("an estimate that has run out becomes Heating", () => {
+    vi.useFakeTimers();
+    left(10, 86);
+    vi.advanceTimersByTime(9_000);
+    expect(left(30, 86.5)).toBe("Ready in 0:10");
+    vi.advanceTimersByTime(9_000);
+    left(30, 87);
+    vi.advanceTimersByTime(3_000);
+    expect(left(30, 87.2)).toBe("Heating");
+  });
+
+  test("starts over after heating stalls", () => {
+    left(10, 86);
+    pushTimeToReady({ status: "not_heating", currentTemp: 86, targetTemp: 88, remainingTimeMs: null });
+    expect(left(40, 86.2)).toBe("Ready in 0:40");
+  });
+
+  test("starts over after a real drop or a new target", () => {
+    left(10, 86);
+    expect(left(40, 83.5)).toBe("Ready in 0:40");
+    left(10, 86);
+    expect(left(30, 86, 92)).toBe("Ready in 0:30");
+  });
+});
+
 describe("useTimeToReady", () => {
   test("drops the last frame after 10 seconds of silence", async () => {
     vi.useFakeTimers();

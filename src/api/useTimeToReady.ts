@@ -14,9 +14,15 @@ export interface TimeToReadyFrame {
   message?: string | null;
   currentTemp?: number;
   targetTemp?: number;
+  /** Set by `steadyFrame`: the shortest estimate and highest temperature of this warm-up. */
+  shortestMs?: number;
+  shortestAt?: number;
+  hottest?: number;
 }
 
 const SETTLED_DIP_CELSIUS = 2;
+/** One step of the plugin's 10 s rounding. */
+const ESTIMATE_GRACE_MS = 10_000;
 
 /**
  * The plugin starts over as soon as the group dips under its target, so a
@@ -29,6 +35,31 @@ export function holdReached(previous: TimeToReadyFrame | null, next: TimeToReady
   if (typeof currentTemp !== "number" || typeof targetTemp !== "number") return next;
   if (previous.targetTemp !== targetTemp || currentTemp < targetTemp - SETTLED_DIP_CELSIUS) return next;
   return { ...next, status: "reached", remainingTimeMs: 0 };
+}
+
+/**
+ * The plugin rounds to 10 s and raises its estimate when heating slows near the
+ * target, so the raw number jumps up and down. Only count down, until heating
+ * stops, the target changes or the group really cools. An estimate that has run
+ * out was wrong, so it gives way to plain "Heating".
+ */
+export function steadyFrame(previous: TimeToReadyFrame | null, raw: TimeToReadyFrame): TimeToReadyFrame {
+  const next = holdReached(previous, raw);
+  const { currentTemp, targetTemp, remainingTimeMs } = next;
+  if (next.status === "reached" || next.status === "not_heating" || typeof currentTemp !== "number" || typeof targetTemp !== "number") return next;
+  const same = previous?.hottest !== undefined && previous.targetTemp === targetTemp &&
+    currentTemp >= previous.hottest - SETTLED_DIP_CELSIUS;
+  const hottest = Math.max(currentTemp, same ? previous.hottest! : currentTemp);
+  let shortestMs = same ? previous.shortestMs : undefined;
+  let shortestAt = same ? previous.shortestAt : undefined;
+  if (next.status !== "heating" || typeof remainingTimeMs !== "number" || remainingTimeMs <= 0) return { ...next, hottest, shortestMs, shortestAt };
+  const now = Date.now();
+  if (shortestMs === undefined || shortestAt === undefined || remainingTimeMs < shortestMs) {
+    shortestMs = remainingTimeMs;
+    shortestAt = now;
+  }
+  const ranOut = now - shortestAt > shortestMs + ESTIMATE_GRACE_MS;
+  return { ...next, hottest, shortestMs, shortestAt, remainingTimeMs: ranOut ? null : shortestMs };
 }
 
 export function formatReadyIn(remainingTimeMs: number | null | undefined): string | null {
