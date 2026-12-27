@@ -19,6 +19,7 @@ import { isRefillRequired, type WaterInfo } from "../api/useWater";
 import { BREW_MODES, isBrewMode, type BrewMode, type MachineSnapshot, type MachineSubstate } from "../api/types";
 import { useMachineSettings } from "../api/useDecaidSettings";
 import { useCountdown } from "../api/useCountdown";
+import { usePassed } from "../api/usePassed";
 import { useFlushPresets } from "../api/useFlushPresets";
 import { ConnectScaleIcon } from "../components/ui/icons";
 
@@ -28,7 +29,7 @@ const PHASE: Partial<Record<MachineSubstate, string>> = {
   pouring: "Pouring",
   pouringDone: "Finished",
   pausedSteam: "Paused",
-  puffing: "Purging",
+  puffing: "Ready to purge",
   cleaningStart: "Cleaning",
   cleaningGroup: "Cleaning",
   cleaingGroup: "Cleaning",
@@ -210,6 +211,8 @@ function Grind({ setting, grinderId }: { setting?: string; grinderId?: string })
 }
 
 const NOTE_MS = 3000;
+// The machine reports several times a second while it runs.
+const CONTACT_LOST_MS = 3000;
 
 /**
  * Replace the empty readout with the connection action until a scale reports
@@ -502,8 +505,12 @@ export function BrewView({
   const { data: machine } = useMachineSettings();
   const { state, substate } = snapshot.state;
   const mode = state === "steamRinse" ? "steam" : isMode(state) ? state : null;
-  const purging = state === "steamRinse" || (state === "steam" && substate === "puffing");
-  const { stop, stopping, stopError } = useBrewStop(mode, purging);
+  // The DE1 reports the purge as pouringDone. Puffing comes before it: small
+  // puffs that go on until a second stop, so milk is never hit by the purge.
+  const purging = state === "steamRinse" || (state === "steam" && substate === "pouringDone");
+  const awaitingPurge = state === "steam" && substate === "puffing";
+  const { stop, stopping, stopError } = useBrewStop(mode, purging, awaitingPurge);
+  const contactLost = usePassed(mode && snapshot.timestamp, CONTACT_LOST_MS);
   const profileUploadFailed = useDeviceConnectionError()?.kind === "profileUploadFailed";
   const flushing = mode === "flush";
   const [pane, setPane] = useState<Mode>("espresso");
@@ -574,7 +581,7 @@ export function BrewView({
       {runningUtility ? <UtilityReadout key={runningUtility} mode={runningUtility}
         duration={runningUtility === "steam" ? workflow?.steamSettings?.duration : workflow?.hotWaterData?.duration}
         flushLeft={flushLeft} weight={scaleConnected ? weight : null} onStop={() => void stop()}
-        stopping={stopping} purging={purging} stopError={stopError} /> : idleUtility ? null : <div className="live">
+        stopping={stopping} purging={purging} awaitingPurge={awaitingPurge} reportedAt={snapshot.timestamp} contactLost={contactLost} stopError={stopError} /> : idleUtility ? null : <div className="live">
         <BrewGraph workflow={workflow} trace={trace} live={pulling} elapsed={elapsed} timestamp={pulling ? snapshot.timestamp : ""}>
           {(ghost) => !pulling ? (
             <div className="brew-plan">

@@ -106,6 +106,9 @@ Settings and forms. Label column: `.row__title` plus optional
 - Keep Stop available until the machine reports idle, even if a local
   timer reached zero (`UtilityReadout` shows "Waiting for machine to
   stop…").
+- Steam that ends on time does not purge. The DE1 reports `puffing` and waits
+  for a second stop, so show "Purge wand" and never send it automatically: the
+  wand may still be in milk. `pouringDone` is the purge.
 - A running mode (espresso, steam, hot water, flush) takes over the Brew
   screen: the top bar and the deck (mode bar, presets, dials) hide, and
   only live values and Stop remain. Idle panes show settings only, never an
