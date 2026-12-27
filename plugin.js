@@ -8,9 +8,9 @@ function createPlugin(host) {
   "use strict";
 
   const PLUGIN_ID = "bag-lookup.reaplugin";
-  const PLUGIN_VERSION = "0.1.3";
+  const PLUGIN_VERSION = "0.1.4";
   const PROTOCOL_VERSION = 1;
-  const DEFAULT_MODEL = "gemini-4-hydrogen";
+  const DEFAULT_MODEL = "gemini-helium";
   const DEFAULT_DAILY_LIMIT = 20;
   const MAX_DAILY_LIMIT = 500;
   const MAX_IMAGES = 2;
@@ -124,6 +124,33 @@ function createPlugin(host) {
       return null;
     }
     return `${m[1]}-${m[2]}-${m[3]}`;
+  }
+
+  /** Bags often print only month and day, such as "12/16" or "Dec 16". */
+  function lacksYear(rawText) {
+    const numbers = rawText.match(/\d+/g) || [];
+    if (numbers.some((n) => n.length > 2)) return false;
+    const namesMonth = /jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec/i.test(rawText);
+    return numbers.length === (namesMonth ? 1 : 2);
+  }
+
+  /** Coffee cannot be roasted in the future, so a missing year is the latest one that fits. */
+  function cleanRoastDate(value, rawText) {
+    const text = cleanString(value, 32);
+    if (!text) return null;
+    // One spare day covers a device clock behind the roaster's timezone.
+    const latest = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const yearless = /^--(\d{2}-\d{2})$/.exec(text);
+    const full = cleanIsoDate(text);
+    const monthDay = yearless ? yearless[1] : full && lacksYear(rawText || "") ? full.slice(5) : null;
+    if (!monthDay) return full && full <= latest ? full : null;
+    const thisYear = Number(latest.slice(0, 4));
+    // Eight years back always includes a February 29.
+    for (let year = thisYear; year >= thisYear - 8; year--) {
+      const date = cleanIsoDate(`${year}-${monthDay}`);
+      if (date && date <= latest) return date;
+    }
+    return null;
   }
 
   function cleanAltitude(value) {
@@ -347,7 +374,7 @@ function createPlugin(host) {
       "Extract only information that is actually printed, stamped, or handwritten on the bag.",
       "Rules:",
       "- Return null for any field not clearly shown. Never guess or invent missing values.",
-      "- For roastDate: return YYYY-MM-DD only when a stamped or printed roast date is legible (ignore 'best before' unless clearly a roast date); put the exact printed date text in roastDateRaw.",
+      "- For roastDate: return YYYY-MM-DD only when a stamped or printed roast date is legible (ignore 'best before' unless clearly a roast date); put the exact printed date text in roastDateRaw. If the year is not printed, return --MM-DD and never guess the year.",
       "- For altitude: return [minMeters, maxMeters] integers in meters above sea level (if a single elevation is shown, return [n, n]; convert masl/feet if explicitly labeled).",
       "- For weight: return numeric bag weight in grams (e.g. 250 for 250g, 340 for 12 oz).",
       "- For tastingNotes: concise comma-separated flavor descriptors printed on the bag.",
@@ -513,7 +540,7 @@ function createPlugin(host) {
       },
       sanitizeSharedBeanFields(raw),
       {
-        roastDate: cleanIsoDate(raw.roastDate),
+        roastDate: cleanRoastDate(raw.roastDate, cleanString(raw.roastDateRaw, 60)),
         roastDateRaw: cleanString(raw.roastDateRaw, 60),
         weight: cleanNumber(raw.weight, 10, 10000),
         bagNotes: cleanParagraph(raw.bagNotes, 800),
@@ -755,8 +782,8 @@ function createPlugin(host) {
       responseMimeType: "application/json",
       responseSchema: schema,
     };
-    if (/^gemini-4(?:[.-]|$)/i.test(model)) {
-      // Gemini 4 reasoning models ignore custom temperature and default to HIGH thinking.
+    if (/^gemini-(?:4|helium)(?:[.-]|$)/i.test(model)) {
+      // Gemini 4 and Helium reasoning models ignore custom temperature and default to HIGH thinking.
       config.thinkingConfig = { thinkingLevel };
     } else if (/^gemini-3(?:[.-]|$)/i.test(model)) {
       config.temperature = temperature;
