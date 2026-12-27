@@ -4,6 +4,7 @@ import { DEFAULT_FLUSH_PRESETS } from "../api/flushPresets";
 import { useUpdateWorkflow, useWorkflow } from "../api/useWorkflow";
 import { NumberSlider } from "./ui/NumberSlider";
 import { useCountdown } from "../api/useCountdown";
+import { usePassed } from "../api/usePassed";
 import type { useFlushPresets } from "../api/useFlushPresets";
 import "./FlushPanel.css";
 import "./UtilityReadout.css";
@@ -238,8 +239,27 @@ export function FlushPanel({ flushing, flush }: { flushing: boolean; flush: Retu
 const utilityNames = { steam: "Steam", hotWater: "Water", flush: "Flush" } as const;
 const runningNames = { steam: "Steaming", hotWater: "Hot water", flush: "Flushing" } as const;
 
+const PURGE_ARM_MS = 1000;
+// A recorded purge takes 2 to 6 seconds, including the pause before it.
+const PURGE_OVERDUE_MS = 15_000;
+
+/**
+ * Takes the place of Stop, so it is a separate button that stays off for a
+ * moment: a tap meant for Stop must not blow steam into the milk. It also needs
+ * a machine report newer than the one it appeared with, which may be an old one.
+ */
+function PurgeButton({ disabled, reportedAt, onPurge }: { disabled?: boolean; reportedAt: string; onPurge: () => void }) {
+  const [firstReport] = useState(reportedAt);
+  const armed = usePassed("armed", PURGE_ARM_MS) && reportedAt !== firstReport;
+  return (
+    <button type="button" className="utility-readout__stop" disabled={disabled || !armed} onClick={onPurge}>
+      Purge wand
+    </button>
+  );
+}
+
 /** The takeover shown while steam, hot water, or flush runs. */
-export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stopping, purging, stopError }: {
+export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stopping, purging, awaitingPurge, reportedAt, contactLost, stopError }: {
   mode: keyof typeof utilityNames;
   duration?: number;
   flushLeft: number;
@@ -247,6 +267,11 @@ export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stop
   onStop: () => void;
   stopping?: boolean;
   purging?: boolean;
+  awaitingPurge?: boolean;
+  /** Timestamp of the machine report shown. */
+  reportedAt: string;
+  /** No machine report lately: what is shown may be out of date. */
+  contactLost?: boolean;
   stopError?: string | null;
 }) {
   const flush = mode === "flush";
@@ -254,7 +279,15 @@ export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stop
   const secondsLeft = flush ? flushLeft : estimate;
   const hasTimer = flush || (Number.isFinite(duration) && (duration ?? 0) > 0);
   const timerLabel = "Remaining";
-  const transition = purging ? "Purging steam wand…" : stopping ? "Stopping…" : null;
+  const purgeOverdue = usePassed(purging ? "purging" : null, PURGE_OVERDUE_MS);
+  const transition = contactLost ? `Lost contact with the machine. ${
+    purging ? "The wand may be purging, keep clear."
+      : awaitingPurge ? "Take the milk away before you press stop on the group head."
+      : "Use the group head to stop."}`
+    : purging ? (purgeOverdue ? "Still purging? Stop it at the group head." : "Purging the wand. Keep clear.")
+    : awaitingPurge && stopping ? "Stop sent. The wand may purge, keep clear."
+    : awaitingPurge ? "Take the milk away, then purge the wand."
+    : stopping ? "Stopping…" : null;
   // Decaid programs these timeouts on the DE1. An on-screen zero is not
   // confirmation that the machine has stopped; keep Stop available until idle.
   const finishing = hasTimer && secondsLeft <= 0;
@@ -262,7 +295,7 @@ export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stop
   return (
     <section className="utility-readout" aria-label={`${utilityNames[mode]} readout`}>
       <div className="utility-readout__center">
-        <h2 className="utility-readout__mode">{runningNames[mode]}</h2>
+        <h2 className="utility-readout__mode">{awaitingPurge ? "Steam finished" : runningNames[mode]}</h2>
         {transition && <p className="utility-readout__status" role="status">{transition}</p>}
         {mode === "hotWater" && (
           <div className="utility-readout__metric">
@@ -280,9 +313,13 @@ export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stop
       </div>
       <div className="utility-readout__actions">
         {stopError && <p className="err" role="alert">{stopError}</p>}
-        <button type="button" className="utility-readout__stop" disabled={stopping || purging} onClick={onStop}>
-          {purging ? "Purging…" : stopping ? "Stopping…" : `Stop ${utilityNames[mode]}`}
-        </button>
+        {awaitingPurge ? (
+          <PurgeButton key="purge" reportedAt={reportedAt} disabled={stopping || contactLost} onPurge={onStop} />
+        ) : (
+          <button key="stop" type="button" className="utility-readout__stop" disabled={stopping || purging} onClick={onStop}>
+            {purging ? "Purging…" : stopping ? "Stopping…" : `Stop ${utilityNames[mode]}`}
+          </button>
+        )}
       </div>
     </section>
   );

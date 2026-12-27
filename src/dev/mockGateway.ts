@@ -347,6 +347,13 @@ function pressGroupHead(seconds?: number) {
   runFor(total, finishPull);
 }
 
+/** Like the DE1: a stop pauses, purges and then goes idle. A second one changes nothing. */
+function purgeSteam() {
+  if (state.substate === "pouringDone") return;
+  setMachine("steam", "pouringDone");
+  runFor(5, () => setMachine("idle"));
+}
+
 function requestState(next: string) {
   if (next === "espresso") throw new Error("The group head controller owns espresso start");
   if (next === "idle") {
@@ -355,9 +362,9 @@ function requestState(next: string) {
     else setMachine("idle");
     return;
   }
-  setMachine(next);
+  setMachine(next, next === "steam" ? "pouring" : "idle");
   const seconds = next === "flush" ? state.workflow.rinseData.duration : next === "steam" ? Number((state.workflow.steamSettings as Json).duration) : next === "hotWater" || next === "descaling" ? 30 : 0;
-  if (seconds > 0) runFor(seconds, () => setMachine("idle"));
+  if (seconds > 0) runFor(seconds, () => (next === "steam" ? runFor(3.8, () => setMachine("steam", "puffing")) : setMachine("idle")));
 }
 
 // ---- REST ----
@@ -387,7 +394,9 @@ function route(method: string, path: string, body: unknown): [number, unknown] {
   if (pathname === "/webui/skins/update" && method === "POST") return [200, { results: [{ item: "decent-skin", status: "alreadyCurrent" }] }];
   if (pathname.startsWith("/machine/state/") && method === "PUT") {
     try {
-      requestState(pathname.split("/").pop()!);
+      const next = pathname.split("/").pop()!;
+      if (next === "idle" && state.machine === "steam") purgeSteam();
+      else requestState(next);
       return [200, {}];
     } catch (error) {
       return [400, { error: String(error) }];
@@ -843,7 +852,7 @@ function render() {
     b.onclick = onClick;
     panel.append(b);
   };
-  button("Group head", () => (state.machine === "espresso" ? requestState("idle") : pressGroupHead()));
+  button("Group head", () => (state.machine === "espresso" ? requestState("idle") : state.machine === "steam" ? purgeSteam() : pressGroupHead()));
   button(scaleConnected ? "Scale on" : "Scale off", () => connectScale(!scaleConnected));
   const waterTag = water.currentLevel <= water.refillLevel ? "refill" : water.currentLevel / 70 < 0.15 ? "low" : "ok";
   button(`Water: ${waterTag}`, () => {
