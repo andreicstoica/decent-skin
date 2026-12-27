@@ -10,8 +10,25 @@ import { useJsonSocket } from "./useJsonSocket";
 export interface TimeToReadyFrame {
   remainingTimeMs?: number | null;
   heatingRate?: number | null;
-  status?: "heating" | "not_heating" | "insufficient_data" | (string & {});
+  status?: "heating" | "reached" | "not_heating" | "insufficient_data" | (string & {});
   message?: string | null;
+  currentTemp?: number;
+  targetTemp?: number;
+}
+
+const SETTLED_DIP_CELSIUS = 2;
+
+/**
+ * The plugin starts over as soon as the group dips under its target, so a
+ * machine holding temperature would flip between Ready and Heating. Once
+ * reached, stay reached until a real drop or a new target.
+ */
+export function holdReached(previous: TimeToReadyFrame | null, next: TimeToReadyFrame): TimeToReadyFrame {
+  const { currentTemp, targetTemp } = next;
+  if (previous?.status !== "reached" || next.status === "reached") return next;
+  if (typeof currentTemp !== "number" || typeof targetTemp !== "number") return next;
+  if (previous.targetTemp !== targetTemp || currentTemp < targetTemp - SETTLED_DIP_CELSIUS) return next;
+  return { ...next, status: "reached", remainingTimeMs: 0 };
 }
 
 export function formatReadyIn(remainingTimeMs: number | null | undefined): string | null {

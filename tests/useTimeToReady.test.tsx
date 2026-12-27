@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { formatReadyIn, heatUpLabel, useTimeToReady } from "../src/api/useTimeToReady.ts";
+import { pushTimeToReady, resetTelemetryStore, useTelemetrySelector } from "../src/api/telemetryStore.ts";
 import { fakeSockets } from "./support/gateway.ts";
 
 afterEach(() => vi.useRealTimers());
@@ -31,6 +32,34 @@ describe("heat-up label", () => {
   test("ignores frames while asleep or brewing", () => {
     expect(heatUpLabel({ status: "insufficient_data", remainingTimeMs: null }, "sleeping")).toBeNull();
     expect(heatUpLabel({ status: "heating", remainingTimeMs: 60_000 }, "espresso")).toBeNull();
+  });
+});
+
+describe("holding temperature", () => {
+  afterEach(() => resetTelemetryStore());
+
+  const label = (status: string, currentTemp: number, targetTemp = 88) => {
+    pushTimeToReady({ status, currentTemp, targetTemp, remainingTimeMs: status === "heating" ? 20_000 : null });
+    const { result, unmount } = renderHook(() => useTelemetrySelector((t) => heatUpLabel(t.timeToReady, "idle")));
+    unmount();
+    return result.current;
+  };
+
+  test("small dips after reaching the target do not bring Heating back", () => {
+    expect(label("insufficient_data", 87.9)).toBe("Heating");
+    expect(label("reached", 88.1)).toBeNull();
+    expect(label("insufficient_data", 87.9)).toBeNull();
+    expect(label("heating", 86.5)).toBeNull();
+    expect(label("reached", 88)).toBeNull();
+    expect(label("insufficient_data", 87.8)).toBeNull();
+  });
+
+  test("a real drop or a new target shows heating again", () => {
+    label("reached", 88);
+    expect(label("insufficient_data", 85.9)).toBe("Heating");
+    expect(label("heating", 87)).toBe("Ready in 0:20");
+    label("reached", 88);
+    expect(label("insufficient_data", 88, 89)).toBe("Heating");
   });
 });
 

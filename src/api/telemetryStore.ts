@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useSyncExternalStore } from "react";
 import { EXTRACTING, isScaleStatus, type MachineSnapshot, type ScaleFrame } from "./types";
 import { useJsonChannel } from "./useJsonSocket";
 import type { TracePoint } from "./useShotTrace";
-import type { TimeToReadyFrame } from "./useTimeToReady";
+import { holdReached, type TimeToReadyFrame } from "./useTimeToReady";
 import { waterInfo, type WaterInfo, type WaterLevels } from "./useWater";
 
 export type SocketStatus = "connecting" | "open" | "closed";
@@ -201,7 +201,7 @@ export function pushTimeToReady(next: TimeToReadyFrame) {
     state = { ...state, timeToReady: null };
     emit();
   }, 10_000);
-  state = { ...state, timeToReady: next };
+  state = { ...state, timeToReady: holdReached(state.timeToReady, next) };
   emit();
 }
 
