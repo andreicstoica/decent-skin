@@ -14,7 +14,7 @@ Decaid's port `8080`:
 - `GET /api/v1/plugins/bag-lookup.reaplugin/status` — reports protocol version, key
   readiness (`configured`), active model, and daily usage count without returning secrets.
 - `POST /api/v1/plugins/bag-lookup.reaplugin/read` — accepts 1–2 resized JPEG photos
-  (base64), calls Gemini (`gemini-4-hydrogen` by default) **without** web search, and returns structured label fields.
+  (base64), calls Gemini (`gemini-helium` by default) **without** web search, and returns structured label fields.
 - `POST /api/v1/plugins/bag-lookup.reaplugin/lookup` — accepts only text identity fields
   (roaster, coffee, origin), calls Gemini with Google Search grounding, and returns
   roaster product page links, rich origin/farm context, and structured brew notes.
