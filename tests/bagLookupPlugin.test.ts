@@ -111,7 +111,7 @@ describe("bag-lookup.reaplugin", () => {
     expect(parseBody(statusRes)).toMatchObject({
       protocolVersion: 1,
       configured: false,
-      model: "gemini-4-hydrogen",
+      model: "gemini-helium",
       dailyLimit: 42,
       dailyUsed: 0,
       busy: false,
@@ -257,7 +257,7 @@ describe("bag-lookup.reaplugin", () => {
     expect(res.status).toBe(200);
     expect(fetchCalls).toHaveLength(1);
     expect(fetchCalls[0].url).toBe(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent",
     );
     expect(fetchCalls[0].url).not.toContain("AIzaSecretKey123");
     const headers = fetchCalls[0].init?.headers as Record<string, string>;
@@ -501,6 +501,38 @@ describe("bag-lookup.reaplugin", () => {
     expect(stale.status).toBe(503);
     expect(parseBody(stale).code).toBe("plugin_reloaded");
     expect(parseBody(await instance.handleHttpRequest({ endpoint: "status", method: "GET" })).dailyUsed).toBe(0);
+  });
+
+  test.each([
+    ["2026-12-27", "--12-16", "12/16", "2026-12-16"],
+    ["2026-12-27", "2025-12-16", "12/16", "2026-12-16"],
+    ["2026-12-27", "2025-12-16", "Roasted Dec 16", "2026-12-16"],
+    ["2027-01-05", "--12-28", "12/28", "2026-12-28"],
+    ["2026-12-27", "--12-28", "12/28", "2026-12-28"],
+    ["2027-03-10", "--02-29", "2/29", "2024-02-29"],
+    ["2026-12-27", "2025-12-16", "12/16/25", "2025-12-16"],
+    ["2026-12-27", "2025-12-16", "16DEC25", "2025-12-16"],
+    ["2026-12-27", "2025-12-16", "121625", "2025-12-16"],
+    ["2026-12-27", "2025-12-16", "16 DIC 25", "2025-12-16"],
+    ["2026-12-27", "2025-12-16", "16 d\u00e9c. 25", "2025-12-16"],
+    ["2026-12-27", "2025-10-05", "05-OKT-25", "2025-10-05"],
+    ["2026-12-27", "2025-12-01", "Dec '25", "2025-12-01"],
+    ["2026-12-27", "2025-12-16", "Decaf 12/16", "2026-12-16"],
+    ["2026-12-27", "2027-03-01", "03/01/2027", null],
+    ["2026-12-27", "--13-40", "13/40", null],
+  ])("on %s reads roast date %s printed as '%s' as %s", async (today, roastDate, roastDateRaw, expected) => {
+    vi.useFakeTimers({ now: new Date(`${today}T12:00:00Z`) });
+    const text = JSON.stringify({ roastDate, roastDateRaw, confidence: "high", warnings: [] });
+    const { instance } = loadPluginInSandbox(async () =>
+      new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status: 200 }),
+    );
+    instance.onLoad({ geminiApiKey: "key" });
+    const res = await instance.handleHttpRequest({
+      endpoint: "read",
+      method: "POST",
+      body: { images: [{ mimeType: "image/jpeg", data: "AAAA" }] },
+    });
+    expect(parseBody(res).read).toMatchObject({ roastDate: expected, roastDateRaw });
   });
 
   test("ignores thought parts and configures thinkingLevel for gemini-4-hydrogen and gemini-3.8-flash", async () => {
