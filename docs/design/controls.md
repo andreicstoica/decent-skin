@@ -109,6 +109,12 @@ Settings and forms. Label column: `.row__title` plus optional
 - Steam that ends on time does not purge. The DE1 reports `puffing` and waits
   for a second stop, so show "Purge wand" and never send it automatically: the
   wand may still be in milk. `pouringDone` is the purge.
+- The top bar gives the group head and steam heater a row each (`HeatStatus`),
+  visible from every tab. Rejected: one line with both (no sense of progress)
+  and large readings in the Steam pane (pushes the controls down, unseen from
+  other tabs).
+- Opening the Steam pane never switches the steam heater on. When it is off,
+  offer "Turn on steam heater".
 - A running mode (espresso, steam, hot water, flush) takes over the Brew
   screen: the top bar and the deck (mode bar, presets, dials) hide, and
   only live values and Stop remain. Idle panes show settings only, never an

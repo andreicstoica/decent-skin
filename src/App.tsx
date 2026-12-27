@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { StateDots } from "./components/StateDots";
+import { HeatStatus } from "./components/HeatStatus";
 import { restUrl } from "./api/gateway";
 import { useHeartbeat } from "./api/usePresence";
 import { heatUpLabel } from "./api/useTimeToReady";
@@ -42,26 +42,13 @@ interface MachineStatusSlice {
   heating: string | null;
   temperature: number | null;
   target: number;
-}
-
-function HeatLabel({ label }: { label: string }) {
-  const [frame, setFrame] = useState({ current: label, previous: "" });
-  if (label !== frame.current) setFrame({ current: label, previous: frame.current });
-  const prefix = label.startsWith("Ready in ") && frame.previous.startsWith("Ready in ") ? "Ready in " : "";
-  return (
-    <span className="num heat-label">
-      {prefix}<span className="heat-label__slot" key={label}>
-        {frame.previous && <span aria-hidden="true" className="heat-label__out" data-previous={frame.previous.slice(prefix.length)} />}
-        <span className={frame.previous ? "heat-label__in" : undefined}>{label.slice(prefix.length)}</span>
-      </span>
-    </span>
-  );
+  steam: number | null;
 }
 
 function MachineStatus() {
-  const { state, heating, temperature, target } = useTelemetrySelector((s): MachineStatusSlice => {
+  const { state, heating, temperature, target, steam } = useTelemetrySelector((s): MachineStatusSlice => {
     const m = s.snapshot;
-    if (!m) return { state: null, heating: null, temperature: null, target: 0 };
+    if (!m) return { state: null, heating: null, temperature: null, target: 0, steam: null };
     const state = m.state.state;
     const heating = state === "idle" || state === "heating" || state === "preheating"
       ? heatUpLabel(s.timeToReady, state) : null;
@@ -72,23 +59,18 @@ function MachineStatus() {
       state, heating,
       temperature: show && Number.isFinite(current) && current > 0 ? Math.round(current) : null,
       target: show ? Math.round(group ? m.targetGroupTemperature : m.targetMixTemperature) : 0,
+      steam: show && Number.isFinite(m.steamTemperature) ? Math.round(m.steamTemperature) : null,
     };
   }, (a, b) => a.state === b.state && a.heating === b.heating &&
-    a.temperature === b.temperature && a.target === b.target);
+    a.temperature === b.temperature && a.target === b.target && a.steam === b.steam);
 
   if (!state) {
     return <span className="status status--off"><span className="status__dot" aria-hidden />Offline</span>;
   }
   if (state === "idle" || state === "heating" || state === "preheating") {
-    const ready = !heating && state === "idle";
     return (
-      <span className={ready ? "status status--ready" : "status status--matrix status--warm"}>
-        {ready ? <span className="status__dot" aria-hidden /> : (
-          <StateDots temperature={temperature} target={target} />
-        )}
-        {ready ? <span className="num">{stateLabel(state)}</span> : <HeatLabel label={heating ?? stateLabel(state)} />}
-        {temperature !== null && <span className="status__temp num">{temperature}°C</span>}
-      </span>
+      <HeatStatus groupReady={!heating && state === "idle"} countdown={heating?.startsWith("Ready in ") ? heating : null}
+        temperature={temperature} target={target} steam={steam} />
     );
   }
   const tone = RESTING.has(state) ? "off" : state === "error" ? "err" : "busy";

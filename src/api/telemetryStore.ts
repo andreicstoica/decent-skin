@@ -21,6 +21,8 @@ export interface TelemetryState {
   scale: ScaleState;
   waterLevels: WaterLevels | null;
   timeToReady: TimeToReadyFrame | null;
+  /** Steam heater temperature just before the running steam began; null when unknown. */
+  steamStartTemperature: number | null;
   trace: TracePoint[];
   elapsed: number;
 }
@@ -40,6 +42,7 @@ function initialState(): TelemetryState {
     },
     waterLevels: null,
     timeToReady: null,
+    steamStartTemperature: null,
     trace: EMPTY_TRACE,
     elapsed: 0,
   };
@@ -129,7 +132,11 @@ export function pushMachineSnapshot(next: MachineSnapshot) {
     }
   }
 
-  state = { ...state, snapshot: next, elapsed, trace };
+  const steamStartTemperature = next.state.state !== "steam" ? null
+    : state.snapshot?.state.state === "steam" ? state.steamStartTemperature
+    : state.snapshot?.steamTemperature ?? null;
+
+  state = { ...state, snapshot: next, elapsed, trace, steamStartTemperature };
   emit();
 }
 
