@@ -207,8 +207,8 @@ test("ready shows only mix temperature after espresso until recovery starts", as
     ws.push("/machine/snapshot", { ...makeSnapshot(0), state: { state: "espresso", substate: "pouring" } });
   });
   act(() => ws.push("/machine/snapshot", { ...makeSnapshot(1), mixTemperature: 91, groupTemperature: 89 }));
-  const status = screen.getByText("Ready").closest(".status");
-  expect(status?.textContent).toBe("Ready91°C");
+  const status = screen.getByText("Ready").closest(".heat__row");
+  expect(status?.textContent).toBe("GroupReady91°C");
   expect(status?.querySelector("svg")).toBeNull();
   act(() => ws.push("/plugins/time-to-ready.reaplugin/timeToReady", { status: "heating", remainingTimeMs: 8000 }));
   expect(screen.getByText("Ready in 0:08")).toBeTruthy();

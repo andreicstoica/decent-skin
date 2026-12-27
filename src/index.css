@@ -825,6 +825,8 @@ button, input, textarea, select { touch-action: manipulation; }
 /* ---- steam, water and flush panes on Brew ---- */
 
 .drink { display: flex; flex-direction: column; gap: 20px; padding: var(--band) var(--gutter); }
+.heater-off { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--hit); }
+.heater-off__t { font-size: var(--text-body); font-weight: 600; }
 .drink__dials { justify-content: flex-start; }
 .drink__live {
   display: flex;
@@ -2229,11 +2231,23 @@ button, input, textarea, select { touch-action: manipulation; }
 
 /* ---- machine state gauge ---- */
 
-.status--matrix {
-  flex: 1;
+.heat {
+  flex: 0 1 280px;
   min-width: 0;
-  gap: 8px;
+  min-height: var(--hit);
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
 }
+.heat__row { display: flex; align-items: center; gap: 6px; min-width: 0; color: hsl(var(--content-primary)); }
+.heat__row--heating { display: grid; grid-template-columns: 38px minmax(0, 126px) auto; gap: 8px; justify-content: start; }
+.heat__row--heating .dots { width: 100%; }
+.heat__name { flex: none; width: 40px; font-weight: 500; color: hsl(var(--content-secondary)); }
+.heat__value { color: hsl(var(--content-secondary)); }
 /* Sample the palette at 1% per measured °C. The clock never advances. */
 .dots {
   width: 159px;
@@ -2248,8 +2262,6 @@ button, input, textarea, select { touch-action: manipulation; }
   78%, 81% { color: hsl(var(--status-heat)); }
   92%, 100% { color: hsl(var(--status-ember)); }
 }
-.status__temp { color: hsl(var(--content-secondary)); border-left: var(--rule-w) solid hsl(var(--border-default)); margin-left: var(--space-1); padding-left: 9px; }
-.heat-label { min-width: 13ch; }
 .heat-label__slot { display: inline-grid; overflow: hidden; vertical-align: bottom; }
 .heat-label__slot > span { grid-area: 1 / 1; justify-self: start; }
 .heat-label__out { opacity: 0; }
@@ -2335,7 +2347,7 @@ button, input, textarea, select { touch-action: manipulation; }
   .settings .field > .seg .seg__b:first-child:nth-last-child(3) { min-width: 78px; }
   .deck .dial { gap: 4px; }
   .dial > .lbl { line-height: 1.2; }
-  .dial__v.num, .scale-setup .num, .read__v, .pick__n.num, .status__temp, .preset__s,
+  .dial__v.num, .scale-setup .num, .read__v, .pick__n.num, .preset__s,
   .shot__n.num, .bag__left.num, .fact__v.num, .utility-readout__number, .field__in.num {
     font-variant-numeric: tabular-nums;
     font-weight: 520;
@@ -2359,7 +2371,6 @@ button, input, textarea, select { touch-action: manipulation; }
 }
 
 @media (max-width: 1080px) {
-  .status--matrix .status__temp { display: none; }
   .topbar { gap: 8px; }
   .topbar__tabs { gap: 5px; }
   .tab { padding: 0 11px; }

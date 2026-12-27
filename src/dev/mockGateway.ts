@@ -273,7 +273,12 @@ let groupTemp = 92;
 let steamTemp = 140;
 let heatTick: number | undefined;
 
+const steamTarget = () => Number((state.workflow.steamSettings as Json).targetTemperature);
+
 setInterval(() => {
+  // The heater follows its target whenever the machine is awake; 0 is off.
+  const steamAim = state.machine === "sleeping" ? 0 : steamTarget();
+  steamTemp = steamAim > 0 ? Math.min(steamAim, steamTemp + 0.3 * state.speed) : Math.max(25, steamTemp - 0.05 * state.speed);
   const t = nominalSeconds();
   const curve = pull?.sample(t);
   if (curve && state.workflow.profile.beverage_type === "cleaning") {
@@ -723,13 +728,11 @@ function startHeatUp() {
     const left = totalMs - elapsed;
     groupTemp = 26 + (92 - 26) * p;
     mixTemp = 30 + (92 - 30) * p;
-    steamTemp = 35 + (140 - 35) * p;
     if (elapsed < 4_000) emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "insufficient_data", remainingTimeMs: null });
     else if (left > 0) emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "heating", remainingTimeMs: Math.ceil(left / 10_000) * 10_000 });
     else {
       groupTemp = 92;
       mixTemp = 92;
-      steamTemp = 140;
       emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "reached", remainingTimeMs: 0 });
       window.clearInterval(heatTick);
       heatTick = undefined;
@@ -760,7 +763,7 @@ function applyScenario(next: Scenario) {
   heatTick = undefined;
   groupTemp = 92;
   mixTemp = 92;
-  steamTemp = 140;
+  steamTemp = steamTarget();
   emit("/plugins/time-to-ready.reaplugin/timeToReady", { status: "reached", remainingTimeMs: 0 });
 
   if (next === "idle") {

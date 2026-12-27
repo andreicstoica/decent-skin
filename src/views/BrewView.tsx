@@ -19,6 +19,8 @@ import { isRefillRequired, type WaterInfo } from "../api/useWater";
 import { BREW_MODES, isBrewMode, type BrewMode, type MachineSnapshot, type MachineSubstate } from "../api/types";
 import { useMachineSettings } from "../api/useDecaidSettings";
 import { useCountdown } from "../api/useCountdown";
+import { steamStartedCold } from "../api/steamHeat";
+import { useTelemetrySelector } from "../api/telemetryStore";
 import { usePassed } from "../api/usePassed";
 import { useFlushPresets } from "../api/useFlushPresets";
 import { ConnectScaleIcon } from "../components/ui/icons";
@@ -510,6 +512,10 @@ export function BrewView({
   const purging = state === "steamRinse" || (state === "steam" && substate === "pouringDone");
   const awaitingPurge = state === "steam" && substate === "puffing";
   const { stop, stopping, stopError } = useBrewStop(mode, purging, awaitingPurge);
+  const steamStartTemperature = useTelemetrySelector((s) => s.steamStartTemperature);
+  const steamTarget = workflow?.steamSettings?.targetTemperature;
+  const coldSteam = mode === "steam" && steamStartedCold(steamStartTemperature, steamTarget)
+    ? `Steam was still warming up (${Math.round(steamStartTemperature)} of ${steamTarget}°C). It may start weak.` : null;
   const contactLost = usePassed(mode && snapshot.timestamp, CONTACT_LOST_MS);
   const profileUploadFailed = useDeviceConnectionError()?.kind === "profileUploadFailed";
   const flushing = mode === "flush";
@@ -581,7 +587,7 @@ export function BrewView({
       {runningUtility ? <UtilityReadout key={runningUtility} mode={runningUtility}
         duration={runningUtility === "steam" ? workflow?.steamSettings?.duration : workflow?.hotWaterData?.duration}
         flushLeft={flushLeft} weight={scaleConnected ? weight : null} onStop={() => void stop()}
-        stopping={stopping} purging={purging} awaitingPurge={awaitingPurge} reportedAt={snapshot.timestamp} contactLost={contactLost} stopError={stopError} /> : idleUtility ? null : <div className="live">
+        stopping={stopping} purging={purging} awaitingPurge={awaitingPurge} reportedAt={snapshot.timestamp} contactLost={contactLost} stopError={stopError} note={coldSteam} /> : idleUtility ? null : <div className="live">
         <BrewGraph workflow={workflow} trace={trace} live={pulling} elapsed={elapsed} timestamp={pulling ? snapshot.timestamp : ""}>
           {(ghost) => !pulling ? (
             <div className="brew-plan">

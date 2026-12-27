@@ -54,6 +54,8 @@ const Failed = () => (
 export function SteamPanel() {
   const { presets, active, applied, heaterOn, setHeater, select, update, failed } = useSteam();
   const heaterId = useId();
+  // Decided once: a row that came and went would slide a preset under a second tap.
+  const [offOnOpen] = useState(applied?.targetTemperature === 0);
   const activeId = matchesSteamPreset(active, applied) ? active.id : undefined;
   const defaults = DEFAULT_DRINK_PRESETS.steam.find((p) => p.id === active.id);
   const save = (patch: Partial<Omit<SteamPreset, "id">>, settled: () => void) =>
@@ -61,6 +63,12 @@ export function SteamPanel() {
 
   return (
     <div className="drink">
+      {offOnOpen && (
+        <div className="heater-off">
+          <span className="heater-off__t">Steam heater is {heaterOn ? "on" : "off"}</span>
+          {!heaterOn && <button type="button" className="btn" onClick={() => setHeater(true)}>Turn on steam heater</button>}
+        </div>
+      )}
       <div className="presets" role="group" aria-label="Steam size">
         {presets.map((preset) => (
           <PresetCard key={preset.id} label={preset.label} summary={presetSummary(preset)}
@@ -259,7 +267,7 @@ function PurgeButton({ disabled, reportedAt, onPurge }: { disabled?: boolean; re
 }
 
 /** The takeover shown while steam, hot water, or flush runs. */
-export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stopping, purging, awaitingPurge, reportedAt, contactLost, stopError }: {
+export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stopping, purging, awaitingPurge, reportedAt, contactLost, stopError, note }: {
   mode: keyof typeof utilityNames;
   duration?: number;
   flushLeft: number;
@@ -273,6 +281,7 @@ export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stop
   /** No machine report lately: what is shown may be out of date. */
   contactLost?: boolean;
   stopError?: string | null;
+  note?: string | null;
 }) {
   const flush = mode === "flush";
   const estimate = useCountdown(!flush, duration ?? 0);
@@ -310,6 +319,7 @@ export function UtilityReadout({ mode, duration, flushLeft, weight, onStop, stop
             {finishing && <span className="row__sub" role="status">Waiting for machine to stop…</span>}
           </div>
         )}
+        {note && !transition && <p className="utility-readout__status" role="status">{note}</p>}
       </div>
       <div className="utility-readout__actions">
         {stopError && <p className="err" role="alert">{stopError}</p>}
