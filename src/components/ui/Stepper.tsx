@@ -34,7 +34,9 @@ function useHoldRepeat(action: (() => void) | undefined) {
 
   const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (!latest.current) return;
-    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (event.button !== 0) return;
+    // Touch captures the pointer, which would hide the finger leaving the button.
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     stop(false);
     handledByPointer.current = true;
     latest.current();
@@ -67,7 +69,8 @@ function useHoldRepeat(action: (() => void) | undefined) {
     onPointerDown,
     onPointerUp: () => stop(false),
     onPointerCancel: () => stop(true),
-    onPointerLeave: () => stop(true),
+    // Touch fires pointerleave between pointerup and click: keep the flag so that click is ignored.
+    onPointerLeave: () => stop(false),
     onBlur: () => stop(true),
     onClick,
   };
