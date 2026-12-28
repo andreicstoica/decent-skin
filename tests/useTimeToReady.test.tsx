@@ -46,7 +46,7 @@ describe("holding temperature", () => {
   };
 
   test("small dips after reaching the target do not bring Heating back", () => {
-    expect(label("insufficient_data", 87.9)).toBe("Heating");
+    expect(label("insufficient_data", 87.4)).toBe("Heating");
     expect(label("reached", 88.1)).toBeNull();
     expect(label("insufficient_data", 87.9)).toBeNull();
     expect(label("heating", 86.5)).toBeNull();
@@ -75,7 +75,7 @@ describe("countdown", () => {
 
   test("never goes back up while the group warms", () => {
     expect([left(30, 80), left(10, 84), left(20, 85), left(null, 85.1), left(10, 85.5), left(30, 85.4)])
-      .toEqual(["Ready in 0:30", "Ready in 0:10", "Ready in 0:10", "Heating", "Ready in 0:10", "Ready in 0:10"]);
+      .toEqual(["Ready in 0:30", "Ready in 0:10", "Ready in 0:10", "Ready in 0:10", "Ready in 0:10", "Ready in 0:10"]);
   });
 
   test("an estimate that has run out becomes Heating", () => {
@@ -87,6 +87,29 @@ describe("countdown", () => {
     left(30, 87);
     vi.advanceTimersByTime(3_000);
     expect(left(30, 87.2)).toBe("Heating");
+  });
+
+  test("the last degrees go countdown, temperature, ready, and never back", () => {
+    vi.useFakeTimers();
+    expect(left(20, 86)).toBe("Ready in 0:20");
+    const waits = (seconds: number, temperature: number) => {
+      let shown: string | null = null;
+      for (let i = 0; i < seconds; i++) {
+        vi.advanceTimersByTime(1_000);
+        shown = left(null, temperature);
+      }
+      return shown;
+    };
+    expect(waits(20, 86.8)).toBe("Ready in 0:20");
+    expect(waits(11, 87.2)).toBe("Heating");
+    expect(left(10, 87.3)).toBe("Heating");
+    expect(left(5, 87.4)).toBe("Heating");
+    expect(left(5, 87.6)).toBeNull();
+    expect(left(5, 87.4)).toBeNull();
+  });
+
+  test("the plugin's 5 s floor is not shown as a countdown", () => {
+    expect([left(10, 86), left(5, 87)]).toEqual(["Ready in 0:10", "Heating"]);
   });
 
   test("starts over after heating stalls", () => {
