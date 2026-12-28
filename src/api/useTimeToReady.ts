@@ -14,34 +14,38 @@ export interface TimeToReadyFrame {
   message?: string | null;
   currentTemp?: number;
   targetTemp?: number;
-  /** Set by `steadyFrame`: the shortest estimate and highest temperature of this warm-up. */
+  /** Set by `steadyFrame`, for this warm-up: shortest estimate, highest temperature, and whether the countdown is over. */
   shortestMs?: number;
   shortestAt?: number;
   hottest?: number;
+  ranOut?: boolean;
 }
 
 const SETTLED_DIP_CELSIUS = 2;
 /** One step of the plugin's 10 s rounding. */
 const ESTIMATE_GRACE_MS = 10_000;
+/** The plugin never estimates less, and repeats this until the target is reached. */
+const ESTIMATE_FLOOR_MS = 5_000;
 
 /**
- * The plugin starts over as soon as the group dips under its target, so a
- * machine holding temperature would flip between Ready and Heating. Once
- * reached, stay reached until a real drop or a new target.
+ * The plugin waits for the exact target and starts over as soon as the group
+ * dips under it. Count the group as there once it shows the target in whole
+ * degrees, then stay reached until a real drop or a new target.
  */
 export function holdReached(previous: TimeToReadyFrame | null, next: TimeToReadyFrame): TimeToReadyFrame {
   const { currentTemp, targetTemp } = next;
-  if (previous?.status !== "reached" || next.status === "reached") return next;
-  if (typeof currentTemp !== "number" || typeof targetTemp !== "number") return next;
-  if (previous.targetTemp !== targetTemp || currentTemp < targetTemp - SETTLED_DIP_CELSIUS) return next;
-  return { ...next, status: "reached", remainingTimeMs: 0 };
+  if (next.status === "reached" || typeof currentTemp !== "number" || typeof targetTemp !== "number") return next;
+  const showsTarget = Math.round(currentTemp) >= Math.round(targetTemp);
+  const held = previous?.status === "reached" && previous.targetTemp === targetTemp &&
+    currentTemp >= targetTemp - SETTLED_DIP_CELSIUS;
+  return showsTarget || held ? { ...next, status: "reached", remainingTimeMs: 0 } : next;
 }
 
 /**
- * The plugin rounds to 10 s and raises its estimate when heating slows near the
- * target, so the raw number jumps up and down. Only count down, until heating
- * stops, the target changes or the group really cools. An estimate that has run
- * out was wrong, so it gives way to plain "Heating".
+ * The plugin rounds to 10 s, raises its estimate when heating slows near the
+ * target, and loses it for moments. Only count down, through those gaps, until
+ * heating stops, the target changes or the group really cools. An estimate that
+ * runs out was wrong, so the countdown is over for this warm-up.
  */
 export function steadyFrame(previous: TimeToReadyFrame | null, raw: TimeToReadyFrame): TimeToReadyFrame {
   const next = holdReached(previous, raw);
@@ -52,14 +56,15 @@ export function steadyFrame(previous: TimeToReadyFrame | null, raw: TimeToReadyF
   const hottest = Math.max(currentTemp, same ? previous.hottest! : currentTemp);
   let shortestMs = same ? previous.shortestMs : undefined;
   let shortestAt = same ? previous.shortestAt : undefined;
-  if (next.status !== "heating" || typeof remainingTimeMs !== "number" || remainingTimeMs <= 0) return { ...next, hottest, shortestMs, shortestAt };
   const now = Date.now();
-  if (shortestMs === undefined || shortestAt === undefined || remainingTimeMs < shortestMs) {
+  if (next.status === "heating" && typeof remainingTimeMs === "number" && remainingTimeMs > 0 &&
+    (shortestMs === undefined || remainingTimeMs < shortestMs)) {
     shortestMs = remainingTimeMs;
     shortestAt = now;
   }
-  const ranOut = now - shortestAt > shortestMs + ESTIMATE_GRACE_MS;
-  return { ...next, hottest, shortestMs, shortestAt, remainingTimeMs: ranOut ? null : shortestMs };
+  if (shortestMs === undefined || shortestAt === undefined) return { ...next, hottest };
+  const ranOut = (same && previous.ranOut) || shortestMs <= ESTIMATE_FLOOR_MS || now - shortestAt > shortestMs + ESTIMATE_GRACE_MS;
+  return { ...next, status: "heating", hottest, shortestMs, shortestAt, ranOut, remainingTimeMs: ranOut ? null : shortestMs };
 }
 
 export function formatReadyIn(remainingTimeMs: number | null | undefined): string | null {
