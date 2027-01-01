@@ -11,6 +11,9 @@ const limit = args.some((arg) => /^--(time-limit|reproduce)/.test(arg)) ? [] : [
 const scratch = process.env.FUZZ_OUTPUT ? null : mkdtempSync(join(tmpdir(), "cubby-fuzz-"));
 const output = process.env.FUZZ_OUTPUT ?? join(scratch, "trace");
 
+// Only a broken rule leaves a trace worth keeping.
+if (scratch) process.on("exit", (code) => { if (code !== 2) rmSync(scratch, { recursive: true, force: true }); });
+
 // Without these, NODE_ENV or a developer .env.local could point the page at a real machine.
 process.env.NODE_ENV = "development";
 process.env.VITE_GATEWAY_URL = "http://gateway.test";
@@ -18,7 +21,7 @@ process.env.VITE_GATEWAY_URL = "http://gateway.test";
 // Hot reload would restart the page under Bombadil when a file is saved.
 const server = await createServer({ mode: "mock", logLevel: "error", server: { host: "127.0.0.1", port: 5194, hmr: false } });
 await server.listen();
-if (!server.config.env.DEV || server.config.env.VITE_GATEWAY_URL !== "http://gateway.test") throw new Error("The mock gateway is not active");
+if (!server.config.env.DEV || server.config.env.MODE !== "mock" || server.config.env.VITE_GATEWAY_URL !== "http://gateway.test") throw new Error("The mock gateway is not active");
 
 let bombadil;
 // Bombadil starts its own children, so stop its whole process group. The server then closes below.
@@ -41,7 +44,5 @@ try {
   });
 } finally {
   await server.close();
-  // A failed run keeps its trace, which the printed replay command needs.
-  if (scratch && status === 0) rmSync(scratch, { recursive: true, force: true });
 }
 process.exit(status);

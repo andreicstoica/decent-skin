@@ -1,4 +1,4 @@
-import { always, eventually, next, now } from "@antithesishq/bombadil";
+import { always, eventually, type Formula, next, now } from "@antithesishq/bombadil";
 import { actions, extract, registerCustomAction, weighted } from "@antithesishq/bombadil/browser";
 import { isAction } from "@antithesishq/bombadil/actions";
 import { clicks, inputs, reload, scroll, viewports, waitOnce } from "@antithesishq/bombadil/browser/defaults/actions";
@@ -51,10 +51,13 @@ const screen = extract((state) => {
   };
 });
 
-export const noBrokenText = always(() => !/\bNaN\b|\bundefined\b|\[object Object\]|Invalid Date|Infinity/.test(text.current));
+export const noBrokenText = always(() => !/\bNaN\b|\bundefined\b|\[object Object\]|Invalid Date|\bInfinity\b/.test(text.current));
 
 const clockIsWrong = () => mock.current.machine !== null && !["sleeping", "schedIdle"].includes(mock.current.machine) && screen.current.asleep;
 export const wakingClearsTheSleepClock = always(now(clockIsWrong).implies(eventually(() => !clockIsWrong()).within(1, "seconds")));
+
+/** Within a few page states, about a third of a second. Counting states lets one slow action pass. */
+const soon = (holds: () => boolean, states = 15): Formula => next(() => holds() || (states > 1 && soon(holds, states - 1)));
 
 /**
  * A rating belongs to one shot: when another is saved, a new sheet replaces the one on screen.
@@ -67,6 +70,6 @@ export const eachShotGetsItsOwnRating = always(() => {
   return next(() => {
     const saved = mock.current.shotCount;
     return saved <= shotCount ||
-      eventually(() => screen.current.ratingSheet !== ratingSheet || mock.current.shotCount < saved).within(1, "seconds");
+      soon(() => screen.current.ratingSheet !== ratingSheet || mock.current.shotCount < saved);
   });
 });
