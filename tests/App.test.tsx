@@ -10,11 +10,11 @@ const measurement = (seconds: number, substate: string) => ({
 test("a shot that finishes while another is being rated starts with a blank rating", async () => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
   const gateway = fakeGateway();
-  const writes: Record<string, unknown> = {};
+  const writes: { id: string; body: unknown }[] = [];
   for (const id of ["shot-a", "shot-b"]) {
     gateway.on(`GET /shots/${id}`, () => ({ json: { id, measurements: [measurement(0, "preinfusion"), measurement(28, "pouring")] } }));
     gateway.on(`PUT /shots/${id}`, (body) => {
-      writes[id] = body;
+      writes.push({ id, body });
       return { json: {} };
     });
   }
@@ -36,5 +36,5 @@ test("a shot that finishes while another is being rated starts with a blank rati
 
   fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Notes for B" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await vi.waitFor(() => expect(writes).toEqual({ "shot-b": { annotations: { espressoNotes: "Notes for B" } } }));
+  await vi.waitFor(() => expect(writes).toEqual([{ id: "shot-b", body: { annotations: { espressoNotes: "Notes for B" } } }]));
 });

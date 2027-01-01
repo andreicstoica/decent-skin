@@ -8,11 +8,6 @@ import { createServer } from "vite";
 
 const args = process.argv.slice(2);
 const limit = args.some((arg) => /^--(time-limit|reproduce)/.test(arg)) ? [] : ["--time-limit", "60s"];
-const scratch = process.env.FUZZ_OUTPUT ? null : mkdtempSync(join(tmpdir(), "cubby-fuzz-"));
-const output = process.env.FUZZ_OUTPUT ?? join(scratch, "trace");
-
-// Only a broken rule leaves a trace worth keeping.
-if (scratch) process.on("exit", (code) => { if (code !== 2) rmSync(scratch, { recursive: true, force: true }); });
 
 // Without these, NODE_ENV or a developer .env.local could point the page at a real machine.
 process.env.NODE_ENV = "development";
@@ -32,6 +27,12 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
     } catch { /* It has already gone. */ }
   });
 }
+const scratch = process.env.FUZZ_OUTPUT ? null : mkdtempSync(join(tmpdir(), "cubby-fuzz-"));
+const output = process.env.FUZZ_OUTPUT ?? join(scratch, "trace");
+
+// Only a broken rule leaves a trace worth keeping.
+if (scratch) process.on("exit", (code) => { if (code !== 2) rmSync(scratch, { recursive: true, force: true }); });
+
 let status = 1;
 try {
   status = await new Promise((resolve, reject) => {
