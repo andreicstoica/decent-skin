@@ -10,8 +10,13 @@ const measurement = (seconds: number, substate: string) => ({
 test("a shot that finishes while another is being rated starts with a blank rating", async () => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
   const gateway = fakeGateway();
+  const writes: Record<string, unknown> = {};
   for (const id of ["shot-a", "shot-b"]) {
     gateway.on(`GET /shots/${id}`, () => ({ json: { id, measurements: [measurement(0, "preinfusion"), measurement(28, "pouring")] } }));
+    gateway.on(`PUT /shots/${id}`, (body) => {
+      writes[id] = body;
+      return { json: {} };
+    });
   }
   const sockets = fakeSockets();
   const finish = (shotId: string) => act(async () => {
@@ -22,9 +27,14 @@ test("a shot that finishes while another is being rated starts with a blank rati
   await finish("shot-a");
   fireEvent.change(await screen.findByLabelText("Notes"), { target: { value: "Notes for A" } });
   fireEvent.click(screen.getByRole("button", { name: "8" }));
+  expect(screen.getByRole("button", { name: "8" }).getAttribute("aria-pressed")).toBe("true");
   await finish("shot-b");
 
   await vi.waitFor(() => expect(screen.getByLabelText<HTMLTextAreaElement>("Notes").value).toBe(""));
   expect(screen.getByRole("button", { name: "8" }).getAttribute("aria-pressed")).toBe("false");
   expect(screen.getByRole("button", { name: "Skip" })).toBeTruthy();
+
+  fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Notes for B" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await vi.waitFor(() => expect(writes).toEqual({ "shot-b": { annotations: { espressoNotes: "Notes for B" } } }));
 });

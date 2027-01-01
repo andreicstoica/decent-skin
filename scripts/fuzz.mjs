@@ -1,14 +1,15 @@
 // `npm run fuzz`: Bombadil explores the skin at random against the simulated
 // Decaid and DE1, and checks the rules in fuzz/spec.ts. No machine is involved.
 import { spawn } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "vite";
 
 const args = process.argv.slice(2);
 const limit = args.some((arg) => /^--(time-limit|reproduce)/.test(arg)) ? [] : ["--time-limit", "60s"];
-const output = process.env.FUZZ_OUTPUT ?? join(mkdtempSync(join(tmpdir(), "cubby-fuzz-")), "trace");
+const scratch = process.env.FUZZ_OUTPUT ? null : mkdtempSync(join(tmpdir(), "cubby-fuzz-"));
+const output = process.env.FUZZ_OUTPUT ?? join(scratch, "trace");
 
 // Without these, NODE_ENV or a developer .env.local could point the page at a real machine.
 process.env.NODE_ENV = "development";
@@ -23,7 +24,9 @@ let bombadil;
 // Bombadil starts its own children, so stop its whole process group. The server then closes below.
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
   process.on(signal, () => {
-    if (bombadil && bombadil.exitCode === null && bombadil.signalCode === null) process.kill(-bombadil.pid, "SIGTERM");
+    try {
+      if (bombadil?.pid) process.kill(-bombadil.pid, "SIGTERM");
+    } catch { /* It has already gone. */ }
   });
 }
 let status = 1;
@@ -38,5 +41,7 @@ try {
   });
 } finally {
   await server.close();
+  // A failed run keeps its trace, which the printed replay command needs.
+  if (scratch && status === 0) rmSync(scratch, { recursive: true, force: true });
 }
 process.exit(status);

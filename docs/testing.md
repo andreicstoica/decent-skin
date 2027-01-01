@@ -58,8 +58,8 @@ click, type, reload and switch mock scenarios for 60 seconds against the
 mock gateway, and checks the rules in `fuzz/spec.ts` after every action.
 It needs Chrome; set `CHROME` to the executable if it is not installed in
 the usual place. Exit code 2 means a rule broke: the log names the rule and
-prints the command that replays the run. Pass `--time-limit 5m` after `--`
-for a longer run.
+prints the command that replays the run. Pass `--time-limit 2m` after `--`
+for a longer run; much longer and the mock's saved shots fill localStorage.
 
 Write a rule for what must always hold, not for one flow. Runs are random,
 so a clean one is not proof. Turn each bug it finds into a Vitest test.

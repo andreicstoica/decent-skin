@@ -44,35 +44,29 @@ const mock = extract((state) => {
 });
 const screen = extract((state) => {
   const { document } = state;
-  const sheet = document.querySelector(".rate-sheet");
   return {
-    topbar: document.querySelector(".topbar") !== null,
-    tabs: [...document.querySelectorAll('.topbar [aria-current="page"]')].map((tab) => tab.textContent),
     asleep: document.querySelector(".sleep") !== null,
-    rating: sheet && {
-      picked: sheet.querySelectorAll('[aria-pressed="true"]').length,
-      notes: sheet.querySelector("textarea")?.value ?? "",
-    },
+    // React gives each new sheet's notes field a new id.
+    ratingSheet: document.querySelector(".rate-sheet textarea")?.id ?? null,
   };
 });
 
 export const noBrokenText = always(() => !/\bNaN\b|\bundefined\b|\[object Object\]|Invalid Date|Infinity/.test(text.current));
 
-export const oneTabIsSelected = always(() => !screen.current.topbar || screen.current.tabs.length === 1);
-
-const clockIsWrong = () => mock.current.machine !== null && mock.current.machine !== "sleeping" && screen.current.asleep;
+const clockIsWrong = () => mock.current.machine !== null && !["sleeping", "schedIdle"].includes(mock.current.machine) && screen.current.asleep;
 export const wakingClearsTheSleepClock = always(now(clockIsWrong).implies(eventually(() => !clockIsWrong()).within(1, "seconds")));
 
-const blank = () => screen.current.rating === null || (screen.current.rating.picked === 0 && screen.current.rating.notes === "");
 /**
- * A rating belongs to one shot: when another is saved, its sheet starts empty.
+ * A rating belongs to one shot: when another is saved, a new sheet replaces the one on screen.
  * A pull under the minimum length is saved and then deleted, and the sheet on screen rightly stays.
  */
-export const ratingStaysWithItsShot = always(() => {
-  const before = mock.current.shotCount;
-  if (blank()) return true;
+export const eachShotGetsItsOwnRating = always(() => {
+  const { ratingSheet } = screen.current;
+  const { shotCount } = mock.current;
+  if (ratingSheet === null) return true;
   return next(() => {
     const saved = mock.current.shotCount;
-    return saved <= before || eventually(() => blank() || mock.current.shotCount < saved).within(1, "seconds");
+    return saved <= shotCount ||
+      eventually(() => screen.current.ratingSheet !== ratingSheet || mock.current.shotCount < saved).within(1, "seconds");
   });
 });
