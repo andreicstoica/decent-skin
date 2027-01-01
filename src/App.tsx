@@ -262,7 +262,7 @@ export default function App() {
       {showClock ? (
         <SleepScreen onWake={() => void changePower("idle")} waking={powerRequest !== null} error={powerError} />
       ) : finishedId ? (
-        <RateShotView id={finishedId} onDone={dismiss} />
+        <RateShotView key={finishedId} id={finishedId} onDone={dismiss} />
       ) : tab === "Shots" ? (
         <ShotsView />
       ) : tab === "Beans" ? (

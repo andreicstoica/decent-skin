@@ -51,6 +51,20 @@ run the timer. Like Decaid, the mock answers
 `finished` with an id for cleaning pulls but saves no record, and refuses
 `PUT /machine/state/espresso`. The build drops this module.
 
+## Random exploration
+
+`npm run fuzz` lets [Bombadil](https://antithesishq.github.io/bombadil/)
+click, type, reload and switch mock scenarios for 60 seconds against the
+mock gateway, and checks the rules in `fuzz/spec.ts` after every action.
+It needs Chrome; set `CHROME` to the executable if it is not installed in
+the usual place. Exit code 2 means a rule broke: the log names the rule and
+prints the command that replays the run. Pass `--time-limit 5m` after `--`
+for a longer run.
+
+Write a rule for what must always hold, not for one flow. Runs are random,
+so a clean one is not proof. Turn each bug it finds into a Vitest test.
+It is not part of CI.
+
 ## Next (planned, not built)
 
 Staged from a review of this repo. Each step is its own pull request.
